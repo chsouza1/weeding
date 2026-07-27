@@ -1,0 +1,431 @@
+"use client";
+
+import { adminApiFetch } from "@/lib/api";
+import { formatCurrency } from "@/lib/format";
+import type { Gift, MediaUpload } from "@/lib/types";
+import {
+  Gift as GiftIcon,
+  ImagePlus,
+  LoaderCircle,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
+} from "lucide-react";
+import { type FormEvent, useEffect, useState } from "react";
+
+type GiftForm = {
+  id?: string;
+  name: string;
+  description: string;
+  price: string;
+  imageUrl: string;
+  imagePublicId: string;
+  active: boolean;
+  displayOrder: string;
+};
+
+const emptyForm: GiftForm = {
+  name: "",
+  description: "",
+  price: "",
+  imageUrl: "",
+  imagePublicId: "",
+  active: true,
+  displayOrder: "0",
+};
+
+const toForm = (gift: Gift): GiftForm => ({
+  id: gift.id,
+  name: gift.name,
+  description: gift.description ?? "",
+  price: String(gift.price),
+  imageUrl: gift.imageUrl ?? "",
+  imagePublicId: gift.imagePublicId ?? "",
+  active: gift.active,
+  displayOrder: String(gift.displayOrder),
+});
+
+export default function AdminGiftsPage() {
+  const [gifts, setGifts] = useState<Gift[]>([]);
+  const [form, setForm] = useState<GiftForm | null>(null);
+  const [originalImagePublicId, setOriginalImagePublicId] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  async function loadGifts() {
+    setLoading(true);
+    try {
+      setGifts(await adminApiFetch<Gift[]>("admin/gifts"));
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "Não foi possível carregar os presentes.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    adminApiFetch<Gift[]>("admin/gifts")
+      .then(setGifts)
+      .catch((reason) =>
+        setError(
+          reason instanceof Error
+            ? reason.message
+            : "Não foi possível carregar os presentes.",
+        ),
+      )
+      .finally(() => setLoading(false));
+  }, []);
+
+  function openCreate() {
+    setForm({ ...emptyForm, displayOrder: String(gifts.length + 1) });
+    setOriginalImagePublicId("");
+    setError("");
+    setSuccess("");
+  }
+
+  function openEdit(gift: Gift) {
+    setForm(toForm(gift));
+    setOriginalImagePublicId(gift.imagePublicId ?? "");
+    setError("");
+    setSuccess("");
+  }
+
+  async function uploadImage(file: File) {
+    if (!form) return;
+    setUploading(true);
+    setError("");
+    try {
+      const data = new FormData();
+      data.append("file", file);
+      const media = await adminApiFetch<MediaUpload>("admin/media/images", {
+        method: "POST",
+        body: data,
+      });
+      setForm((current) =>
+        current
+          ? {
+              ...current,
+              imageUrl: media.url,
+              imagePublicId: media.publicId,
+            }
+          : current,
+      );
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "Não foi possível enviar a imagem.",
+      );
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (!form) return;
+    setSaving(true);
+    setError("");
+    setSuccess("");
+    try {
+      const body = {
+        name: form.name,
+        description: form.description || null,
+        price: Number(form.price.replace(",", ".")),
+        imageUrl: form.imageUrl || null,
+        imagePublicId: form.imagePublicId || null,
+        active: form.active,
+        displayOrder: Number(form.displayOrder),
+      };
+      const gift = await adminApiFetch<Gift>(
+        form.id ? `admin/gifts/${form.id}` : "admin/gifts",
+        {
+          method: form.id ? "PUT" : "POST",
+          body: JSON.stringify(body),
+        },
+      );
+
+      if (
+        originalImagePublicId &&
+        originalImagePublicId !== gift.imagePublicId
+      ) {
+        await adminApiFetch<void>(
+          `admin/media/images?publicId=${encodeURIComponent(originalImagePublicId)}`,
+          { method: "DELETE" },
+        ).catch(() => undefined);
+      }
+      setSuccess(form.id ? "Presente atualizado." : "Presente adicionado.");
+      setForm(null);
+      await loadGifts();
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "Não foi possível salvar o presente.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function removeGift(gift: Gift) {
+    if (
+      !window.confirm(
+        `Remover “${gift.name}” da lista? O histórico de pagamentos será preservado.`,
+      )
+    ) {
+      return;
+    }
+    setError("");
+    try {
+      await adminApiFetch<void>(`admin/gifts/${gift.id}`, {
+        method: "DELETE",
+      });
+      setSuccess("Presente removido da lista.");
+      await loadGifts();
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "Não foi possível remover o presente.",
+      );
+    }
+  }
+
+  if (loading && !gifts.length) {
+    return <div className="admin-loading"><LoaderCircle className="spin" /></div>;
+  }
+
+  return (
+    <>
+      <div className="admin-page-heading">
+        <div>
+          <p>Catálogo</p>
+          <h1>Lista de presentes</h1>
+          <span>Adicione itens simbólicos, valores e fotografias.</span>
+        </div>
+        {!form && (
+          <button type="button" className="button" onClick={openCreate}>
+            <Plus size={16} /> Adicionar presente
+          </button>
+        )}
+      </div>
+
+      {error && <div className="admin-alert" role="alert">{error}</div>}
+      {success && <div className="admin-alert admin-alert--success">{success}</div>}
+
+      {form ? (
+        <form className="admin-form-panel" onSubmit={save}>
+          <div className="admin-panel-header admin-form-panel-header">
+            <h2>{form.id ? "Editar presente" : "Novo presente"}</h2>
+            <button type="button" onClick={() => setForm(null)}>Fechar</button>
+          </div>
+          <div className="admin-form-grid">
+            <label className="admin-field admin-field--wide">
+              Nome do presente
+              <input
+                required
+                maxLength={160}
+                value={form.name}
+                onChange={(event) =>
+                  setForm({ ...form, name: event.target.value })
+                }
+                placeholder="Ex.: A geladeira dos sonhos"
+              />
+            </label>
+            <label className="admin-field admin-field--wide">
+              Descrição
+              <textarea
+                maxLength={4000}
+                value={form.description}
+                onChange={(event) =>
+                  setForm({ ...form, description: event.target.value })
+                }
+                placeholder="Conte de forma leve o que este presente representa."
+              />
+            </label>
+            <label className="admin-field">
+              Valor
+              <input
+                required
+                type="number"
+                min="0.01"
+                max="9999999999.99"
+                step="0.01"
+                value={form.price}
+                onChange={(event) =>
+                  setForm({ ...form, price: event.target.value })
+                }
+                placeholder="0,00"
+              />
+            </label>
+            <label className="admin-field">
+              Ordem de exibição
+              <input
+                required
+                type="number"
+                min="0"
+                max="100000"
+                value={form.displayOrder}
+                onChange={(event) =>
+                  setForm({ ...form, displayOrder: event.target.value })
+                }
+              />
+            </label>
+            <label className="admin-field admin-field--wide">
+              Fotografia
+              {form.imageUrl ? (
+                <span className="upload-preview">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={form.imageUrl} alt="Prévia do presente" />
+                  <button
+                    type="button"
+                    aria-label="Remover imagem"
+                    onClick={() =>
+                      setForm({ ...form, imageUrl: "", imagePublicId: "" })
+                    }
+                  >
+                    <X size={16} />
+                  </button>
+                </span>
+              ) : (
+                <span className="upload-zone">
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    disabled={uploading}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (file) void uploadImage(file);
+                    }}
+                  />
+                  {uploading ? (
+                    <LoaderCircle className="spin" />
+                  ) : (
+                    <ImagePlus />
+                  )}
+                  <strong>
+                    {uploading ? "Enviando para o Cloudinary..." : "Escolher imagem"}
+                  </strong>
+                  <span>JPG, PNG ou WebP. Máximo definido pelo backend.</span>
+                </span>
+              )}
+            </label>
+            <label className="admin-field admin-field--wide">
+              <span>
+                <input
+                  type="checkbox"
+                  checked={form.active}
+                  onChange={(event) =>
+                    setForm({ ...form, active: event.target.checked })
+                  }
+                  className="admin-checkbox"
+                />
+                Exibir este presente no site
+              </span>
+            </label>
+          </div>
+          <div className="admin-form-actions">
+            <button className="button" type="submit" disabled={saving || uploading}>
+              {saving && <LoaderCircle className="spin" />}
+              {saving ? "Salvando..." : "Salvar presente"}
+            </button>
+            <button
+              className="button button--secondary"
+              type="button"
+              onClick={() => setForm(null)}
+            >
+              Cancelar
+            </button>
+          </div>
+        </form>
+      ) : (
+        <section className="admin-panel">
+          <div className="admin-panel-header">
+            <h2>{gifts.length} itens cadastrados</h2>
+          </div>
+          {gifts.length ? (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Presente</th>
+                    <th>Valor</th>
+                    <th>Ordem</th>
+                    <th>Visibilidade</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {gifts.map((gift) => (
+                    <tr key={gift.id}>
+                      <td>
+                        <div className="gift-admin-name">
+                          <span className="gift-admin-thumb">
+                            {gift.imageUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={gift.imageUrl} alt="" />
+                            ) : (
+                              <GiftIcon />
+                            )}
+                          </span>
+                          <span>
+                            <strong>{gift.name}</strong>
+                            <small>{gift.description || "Sem descrição"}</small>
+                          </span>
+                        </div>
+                      </td>
+                      <td>{formatCurrency(Number(gift.price))}</td>
+                      <td>{gift.displayOrder}</td>
+                      <td>
+                        <span
+                          className={`status-pill status-pill--${gift.active ? "paid" : "pending"}`}
+                        >
+                          {gift.active ? "Ativo" : "Oculto"}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="admin-actions">
+                          <button
+                            type="button"
+                            className="icon-button"
+                            aria-label={`Editar ${gift.name}`}
+                            onClick={() => openEdit(gift)}
+                          >
+                            <Pencil />
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-button"
+                            aria-label={`Remover ${gift.name}`}
+                            onClick={() => void removeGift(gift)}
+                          >
+                            <Trash2 />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="empty-state">
+              <GiftIcon />
+              <h3>Comecem a montar a lista.</h3>
+              <p>Os presentes cadastrados aparecem automaticamente no site.</p>
+            </div>
+          )}
+        </section>
+      )}
+    </>
+  );
+}
