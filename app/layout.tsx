@@ -1,0 +1,59 @@
+import type { Metadata } from "next";
+import { Cormorant_Garamond, Manrope } from "next/font/google";
+import "./globals.css";
+
+const display = Cormorant_Garamond({
+  variable: "--font-cormorant",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+});
+
+const sans = Manrope({
+  variable: "--font-manrope",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
+
+export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  ),
+  title: {
+    default: "Annelise & Carlos — 10.04.27",
+    template: "%s | Annelise & Carlos",
+  },
+  description:
+    "Celebre conosco o casamento de Annelise e Carlos, em 10 de abril de 2027.",
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    title: "Annelise & Carlos — 10.04.27",
+    description: "Um dia para guardar para sempre. Celebre conosco.",
+    images: [
+      {
+        url: "/og.png",
+        width: 1734,
+        height: 909,
+        alt: "Annelise e Carlos — 10 de abril de 2027",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Annelise & Carlos — 10.04.27",
+    description: "Um dia para guardar para sempre. Celebre conosco.",
+    images: ["/og.png"],
+  },
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="pt-BR">
+      <body className={`${display.variable} ${sans.variable}`}>{children}</body>
+    </html>
+  );
+}
