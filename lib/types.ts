@@ -42,9 +42,17 @@ export type PixCheckout = {
   expirationDate: string | null;
 };
 
+export type CardCheckout = {
+  transactionId: string;
+  status: TransactionStatus;
+  amount: number;
+  checkoutUrl: string;
+};
+
 export type CheckoutStatus = {
   transactionId: string;
   status: TransactionStatus;
+  paymentMethod: "PIX" | "CREDIT_CARD";
   giftName: string;
   amount: number;
   paidAt: string | null;
@@ -65,6 +73,7 @@ export type GiftTransaction = {
   guestEmail: string;
   guestMessage: string | null;
   amount: number;
+  paymentMethod: "PIX" | "CREDIT_CARD";
   status: TransactionStatus;
   asaasPaymentId: string | null;
   paidAt: string | null;

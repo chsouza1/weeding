@@ -55,9 +55,9 @@ export default function AdminDashboardPage() {
       helper: "Transações pagas",
     },
     {
-      label: "Aguardando Pix",
+      label: "Aguardando pagamento",
       value: String(summary.pendingTransactions),
-      helper: "Cobranças pendentes",
+      helper: "Pix e cartão pendentes",
     },
     {
       label: "Presentes ativos",
@@ -104,6 +104,7 @@ export default function AdminDashboardPage() {
                   <th>Convidado</th>
                   <th>Presente</th>
                   <th>Valor</th>
+                  <th>Pagamento</th>
                   <th>Status</th>
                   <th>Data</th>
                 </tr>
@@ -117,6 +118,11 @@ export default function AdminDashboardPage() {
                     </td>
                     <td>{transaction.giftName}</td>
                     <td>{formatCurrency(Number(transaction.amount))}</td>
+                    <td>
+                      {transaction.paymentMethod === "CREDIT_CARD"
+                        ? "Cartão"
+                        : "Pix"}
+                    </td>
                     <td>
                       <span
                         className={`status-pill status-pill--${transaction.status.toLowerCase()}`}
@@ -134,7 +140,7 @@ export default function AdminDashboardPage() {
           <div className="empty-state">
             <Heart />
             <h3>Os primeiros presentes aparecerão aqui.</h3>
-            <p>Assim que um convidado gerar um Pix, a movimentação será registrada.</p>
+            <p>Assim que um convidado iniciar um pagamento, a movimentação será registrada.</p>
           </div>
         )}
       </section>

@@ -1,17 +1,25 @@
 "use client";
 
+import { TurnstileWidget } from "@/components/security/TurnstileWidget";
 import { apiFetch } from "@/lib/api";
 import { fallbackGifts } from "@/lib/fallback-data";
 import { formatCurrency } from "@/lib/format";
-import type { CheckoutStatus, Gift, PixCheckout } from "@/lib/types";
+import type {
+  CardCheckout,
+  CheckoutStatus,
+  Gift,
+  PixCheckout,
+} from "@/lib/types";
 import {
   ArrowLeft,
   Check,
   CheckCircle2,
   Clipboard,
+  CreditCard,
   Gift as GiftIcon,
   LoaderCircle,
   LockKeyhole,
+  QrCode,
 } from "lucide-react";
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
@@ -22,6 +30,8 @@ type FormData = {
   guestCpfCnpj: string;
   guestMessage: string;
 };
+
+type PaymentMethod = "pix" | "card";
 
 const emptyForm: FormData = {
   guestName: "",
@@ -50,6 +60,9 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
     fallbackGifts.find((item) => item.id === giftId) ?? null,
   );
   const [form, setForm] = useState<FormData>(emptyForm);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("pix");
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [checkout, setCheckout] = useState<PixCheckout | null>(null);
   const [paid, setPaid] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -86,37 +99,65 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
     return () => window.clearInterval(interval);
   }, [checkout]);
 
+  function choosePaymentMethod(method: PaymentMethod) {
+    if (method === paymentMethod) return;
+    setPaymentMethod(method);
+    setError("");
+    setTurnstileToken(null);
+    setTurnstileResetKey((current) => current + 1);
+    idempotencyKey.current = window.crypto.randomUUID();
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!gift) return;
+    if (!turnstileToken) {
+      setError("Conclua a verificação anti-robô antes de continuar.");
+      return;
+    }
     if (gift.id.startsWith("demo-")) {
       setError(
-        "Este é um presente de demonstração. Cadastre os presentes no painel e mantenha o backend ativo para testar o Pix.",
+        "Este é um presente de demonstração. Cadastre os presentes no painel e mantenha o backend ativo para testar o pagamento.",
       );
       return;
     }
     setLoading(true);
     setError("");
     try {
-      const result = await apiFetch<PixCheckout>("checkout/pix", {
-        method: "POST",
-        headers: { "Idempotency-Key": idempotencyKey.current },
-        body: JSON.stringify({
-          giftId: gift.id,
-          guestName: form.guestName,
-          guestEmail: form.guestEmail,
-          guestCpfCnpj: form.guestCpfCnpj.replace(/\D/g, ""),
-          guestMessage: form.guestMessage || null,
-        }),
-      });
-      setCheckout(result);
-      if (result.status === "PAID") setPaid(true);
+      const payload = {
+        giftId: gift.id,
+        guestName: form.guestName,
+        guestEmail: form.guestEmail,
+        guestCpfCnpj: form.guestCpfCnpj.replace(/\D/g, ""),
+        guestMessage: form.guestMessage || null,
+        turnstileToken,
+      };
+      const path = paymentMethod === "pix" ? "checkout/pix" : "checkout/card";
+
+      if (paymentMethod === "pix") {
+        const result = await apiFetch<PixCheckout>(path, {
+          method: "POST",
+          headers: { "Idempotency-Key": idempotencyKey.current },
+          body: JSON.stringify(payload),
+        });
+        setCheckout(result);
+        if (result.status === "PAID") setPaid(true);
+      } else {
+        const result = await apiFetch<CardCheckout>(path, {
+          method: "POST",
+          headers: { "Idempotency-Key": idempotencyKey.current },
+          body: JSON.stringify(payload),
+        });
+        window.location.assign(result.checkoutUrl);
+      }
     } catch (reason) {
       setError(
         reason instanceof Error
           ? reason.message
-          : "Não foi possível gerar o Pix.",
+          : "Não foi possível iniciar o pagamento.",
       );
+      setTurnstileToken(null);
+      setTurnstileResetKey((current) => current + 1);
     } finally {
       setLoading(false);
     }
@@ -124,7 +165,18 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
 
   async function copyPix() {
     if (!checkout?.pixCopyPaste) return;
-    await navigator.clipboard.writeText(checkout.pixCopyPaste);
+    try {
+      await navigator.clipboard.writeText(checkout.pixCopyPaste);
+    } catch {
+      const textarea = document.createElement("textarea");
+      textarea.value = checkout.pixCopyPaste;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      textarea.remove();
+    }
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2_000);
   }
@@ -179,20 +231,34 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
               </div>
             </div>
             <div className="qr-panel">
-              {checkout.qrCodeBase64 && (
-                // The QR image is produced by Asaas and has no meaningful alt text.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={imageSource} alt="QR Code do Pix" />
-              )}
-              <label>Pix Copia e Cola</label>
-              <div className="copy-field">
-                <span>{checkout.pixCopyPaste}</span>
-                <button type="button" onClick={copyPix}>
-                  {copied ? <Check /> : <Clipboard />}
-                  {copied ? "Copiado" : "Copiar"}
-                </button>
+              <div className="qr-panel-inner">
+                {checkout.qrCodeBase64 && (
+                  <div className="qr-code-frame">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={imageSource} alt="QR Code para pagamento por Pix" />
+                  </div>
+                )}
+                <label htmlFor="pix-copy-paste">Pix Copia e Cola</label>
+                <div className="copy-field">
+                  <input
+                    id="pix-copy-paste"
+                    readOnly
+                    value={checkout.pixCopyPaste ?? ""}
+                    aria-label="Código Pix Copia e Cola"
+                    onFocus={(event) => event.currentTarget.select()}
+                  />
+                  <button type="button" onClick={copyPix}>
+                    {copied ? <Check /> : <Clipboard />}
+                    {copied ? "Copiado" : "Copiar código"}
+                  </button>
+                </div>
+                <span className="copy-feedback" aria-live="polite">
+                  {copied ? "Código Pix copiado para a área de transferência." : ""}
+                </span>
+                <small>
+                  <LockKeyhole size={13} /> Pagamento processado pelo Asaas
+                </small>
               </div>
-              <small><LockKeyhole size={13} /> Pagamento processado pelo Asaas</small>
             </div>
           </div>
         </section>
@@ -215,7 +281,7 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
             <strong>{gift ? formatCurrency(Number(gift.price)) : "—"}</strong>
             <div>
               <LockKeyhole size={15} />
-              O valor será enviado diretamente aos noivos por Pix.
+              Pagamento seguro por Pix ou cartão, processado pelo Asaas.
             </div>
           </aside>
 
@@ -224,6 +290,29 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
               <p className="eyebrow">seu carinho</p>
               <h2>Conte para nós quem está presenteando.</h2>
             </div>
+            <fieldset className="payment-methods">
+              <legend>Forma de pagamento</legend>
+              <button
+                type="button"
+                className={paymentMethod === "pix" ? "is-selected" : ""}
+                aria-pressed={paymentMethod === "pix"}
+                onClick={() => choosePaymentMethod("pix")}
+              >
+                <QrCode />
+                <span><strong>Pix</strong><small>Confirmação automática</small></span>
+                <i>{paymentMethod === "pix" && <Check />}</i>
+              </button>
+              <button
+                type="button"
+                className={paymentMethod === "card" ? "is-selected" : ""}
+                aria-pressed={paymentMethod === "card"}
+                onClick={() => choosePaymentMethod("card")}
+              >
+                <CreditCard />
+                <span><strong>Cartão de crédito</strong><small>Ambiente seguro Asaas</small></span>
+                <i>{paymentMethod === "card" && <Check />}</i>
+              </button>
+            </fieldset>
             <label>
               Seu nome
               <input
@@ -277,13 +366,26 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
                 placeholder="Deixe aqui seus votos e seu carinho (opcional)"
               />
             </label>
+            <TurnstileWidget
+              action="gift_checkout"
+              onTokenChange={setTurnstileToken}
+              resetKey={turnstileResetKey}
+            />
             {error && <div className="form-error" role="alert">{error}</div>}
-            <button className="button" type="submit" disabled={loading || !gift}>
+            <button
+              className="button"
+              type="submit"
+              disabled={loading || !gift || !turnstileToken}
+            >
               {loading ? <LoaderCircle className="spin" /> : null}
-              {loading ? "Gerando Pix..." : "Continuar para o Pix"}
+              {loading
+                ? "Preparando pagamento..."
+                : paymentMethod === "pix"
+                  ? "Gerar QR Code Pix"
+                  : "Ir para o pagamento seguro"}
             </button>
             <p className="form-security">
-              <LockKeyhole size={14} /> Ambiente seguro e valor conferido pelo
+              <LockKeyhole size={14} /> Valor e confirmação conferidos pelo
               servidor
             </p>
           </form>
