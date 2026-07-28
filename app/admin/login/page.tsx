@@ -73,7 +73,7 @@ export default function AdminLoginPage() {
             <span>A</span><i>&</i><span>C</span>
           </div>
           <h2>Bem-vindos.</h2>
-          <p>Entre com o acesso configurado no backend.</p>
+          <p>area administrativa somente os noivos tem acesso.</p>
           <label className="admin-field">
             E-mail
             <input

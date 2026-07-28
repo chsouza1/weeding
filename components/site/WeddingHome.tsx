@@ -147,8 +147,7 @@ export function WeddingHome() {
             <h2>Presentes que viram memórias.</h2>
           </div>
           <p>
-            Escolha um presente simbólico. O valor é enviado com segurança por
-            Pix e ajuda a construir o nosso começo.
+            Escolha um presente simbólico.
           </p>
         </div>
 

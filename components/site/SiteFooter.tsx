@@ -12,21 +12,13 @@ export function SiteFooter() {
         <Link href="/admin/login">Área dos noivos</Link>
       </div>
       <small>
-        Fotografias editoriais por{" "}
+        Desenvolvido pelo Noivo{" "}
         <a
-          href="https://www.pexels.com/photo/elegant-wedding-table-with-candle-and-flowers-29040986/"
+          href="https://github.com/chsouza1/"
           target="_blank"
           rel="noreferrer"
         >
-          Jonathan Borba
-        </a>
-        {" "}no{" "}
-        <a
-          href="https://www.pexels.com/photo/elegant-wedding-table-setting-with-candles-19986488/"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Pexels
+          Carlos Henrique
         </a>
       </small>
     </footer>
