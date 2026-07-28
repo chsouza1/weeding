@@ -1,7 +1,7 @@
 import type { Gift, SiteSettings } from "./types";
 
 export const fallbackSettings: SiteSettings = {
-  brideName: "Annelise",
+  brideName: "Anne",
   groomName: "Carlos",
   eventDate: "2027-04-10",
   eventTime: "16:30",
@@ -21,7 +21,7 @@ export const fallbackGifts: Gift[] = [
     id: "demo-geladeira",
     name: "A geladeira dos sonhos",
     description:
-      "Para guardar os jantares de domingo, os brindes e todas as sobremesas que o Carlos prometer fazer.",
+      "Para guardar os jantares de domingo, os brindes e todos os churrascos que o Carlos prometer fazer.",
     price: 850,
     imageUrl: null,
     active: true,

@@ -1,14 +1,15 @@
 @import "tailwindcss";
 
 :root {
-  --cream: #f4f0e8;
-  --paper: #fbf9f5;
-  --ink: #20382f;
-  --ink-soft: #4f625a;
-  --sage: #98a695;
-  --sage-light: #d8ded3;
-  --forest: #183c32;
-  --gold: #b79562;
+  --cream: #f3f0e6;
+  --paper: #fbfaf5;
+  --ink: #23372f;
+  --ink-soft: #58675f;
+  --sage: #8b9b84;
+  --sage-light: #dfe4d8;
+  --meadow: #e8ecdf;
+  --forest: #1f4437;
+  --gold: #ad8d5d;
   --line: rgba(32, 56, 47, 0.18);
   --danger: #9d3838;
   --success: #2e6c52;
@@ -240,16 +241,18 @@ img {
   flex-direction: column;
   overflow: hidden;
   background:
-    linear-gradient(90deg, rgba(12, 35, 29, 0.76), rgba(12, 35, 29, 0.2) 55%, rgba(12, 35, 29, 0.32)),
-    var(--hero-image) center / cover no-repeat;
+    linear-gradient(90deg, rgba(14, 38, 30, 0.78), rgba(14, 38, 30, 0.22) 58%, rgba(14, 38, 30, 0.08)),
+    linear-gradient(0deg, rgba(14, 38, 30, 0.32), transparent 45%),
+    var(--hero-image) center 58% / cover no-repeat;
   color: white;
 }
 
-.hero-grain {
+.hero-wash {
   position: absolute;
   inset: 0;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.18'/%3E%3C/svg%3E");
-  opacity: 0.16;
+  background:
+    radial-gradient(circle at 76% 24%, rgba(252, 247, 225, 0.15), transparent 26%),
+    linear-gradient(115deg, rgba(164, 179, 143, 0.1), transparent 48%);
   pointer-events: none;
 }
 
@@ -349,7 +352,7 @@ img {
 .welcome-heading h2,
 .section-heading-row h2,
 .event-intro h2,
-.story-copy h2,
+.guestbook-heading h2,
 .closing-section h2,
 .page-hero h1,
 .checkout-form h2,
@@ -389,81 +392,163 @@ img {
   font-style: italic;
 }
 
-.story-section {
+.guestbook-section {
   display: grid;
-  min-height: 750px;
-  grid-template-columns: 1fr 1fr;
-  background: var(--paper);
+  min-height: 820px;
+  grid-template-columns: minmax(330px, 0.72fr) minmax(0, 1.28fr);
+  background: var(--meadow);
 }
 
-.story-image {
+.guestbook-photo {
   position: relative;
-  min-height: 620px;
+  min-height: 720px;
   overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(18, 46, 36, 0.03), rgba(18, 46, 36, 0.48)),
+    url("/images/country-ceremony.jpg") center 62% / cover no-repeat;
 }
 
-.story-image::after {
+.guestbook-photo::after {
   position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, transparent 65%, rgba(20, 42, 34, 0.5));
+  inset: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.52);
   content: "";
+  pointer-events: none;
 }
 
-.story-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.story-image-caption {
+.guestbook-photo span {
   position: absolute;
   z-index: 2;
-  bottom: 40px;
-  left: 44px;
+  right: 52px;
+  bottom: 48px;
+  left: 52px;
   color: white;
+  font-family: var(--font-display), serif;
+  font-size: 24px;
+  font-style: italic;
+  text-align: center;
+}
+
+.guestbook-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(78px, 8vw, 128px) clamp(32px, 7vw, 110px);
+}
+
+.guestbook-heading {
+  max-width: 720px;
+}
+
+.guestbook-heading h2 {
+  max-width: 650px;
+  font-size: clamp(52px, 5.6vw, 82px);
+}
+
+.guestbook-heading > p:last-child {
+  max-width: 520px;
+  margin: 28px 0 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.9;
+}
+
+.guestbook-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 48px;
+}
+
+.guestbook-card {
+  display: flex;
+  min-height: 260px;
+  border: 1px solid rgba(31, 68, 55, 0.15);
+  background: rgba(251, 250, 245, 0.82);
+  padding: 26px;
+  flex-direction: column;
+  box-shadow: 0 18px 50px rgba(31, 68, 55, 0.06);
+}
+
+.guestbook-card > svg,
+.guestbook-empty > svg {
+  width: 22px;
+  height: 22px;
+  color: var(--gold);
+  stroke-width: 1.35;
+}
+
+.guestbook-card blockquote {
+  flex: 1;
+  margin: 24px 0 30px;
+  color: var(--forest);
   font-family: var(--font-display), serif;
   font-size: 22px;
   font-style: italic;
+  line-height: 1.28;
 }
 
-.story-copy {
-  display: flex;
-  max-width: 610px;
-  flex-direction: column;
-  justify-content: center;
-  padding: clamp(80px, 9vw, 140px);
+.guestbook-card footer {
+  border-top: 1px solid var(--line);
+  padding-top: 17px;
 }
 
-.story-copy h2 {
-  margin-bottom: 38px;
-  font-size: clamp(50px, 5.4vw, 76px);
+.guestbook-card strong,
+.guestbook-card span {
+  display: block;
 }
 
-.story-copy > p:not(.eyebrow) {
+.guestbook-card strong {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.guestbook-card span {
+  margin-top: 4px;
+  color: var(--ink-soft);
+  font-size: 9px;
+}
+
+.guestbook-empty {
+  display: grid;
+  max-width: 760px;
+  grid-template-columns: auto 1fr;
+  gap: 28px;
+  align-items: start;
+  margin-top: 48px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 34px 0;
+}
+
+.guestbook-empty h3 {
+  margin: -5px 0 8px;
+  font-family: var(--font-display), serif;
+  font-size: 30px;
+  font-weight: 500;
+}
+
+.guestbook-empty p {
+  max-width: 570px;
   margin: 0;
   color: var(--ink-soft);
-  font-size: 14px;
-  line-height: 1.95;
+  font-size: 13px;
+  line-height: 1.8;
 }
 
-.ornament {
-  display: flex;
-  width: 190px;
+.guestbook-link {
+  display: inline-flex;
+  width: max-content;
   align-items: center;
-  gap: 15px;
-  margin-top: 48px;
-  color: var(--gold);
-}
-
-.ornament span {
-  height: 1px;
-  flex: 1;
-  background: var(--gold);
-  opacity: 0.55;
-}
-
-.ornament i {
-  font-size: 12px;
+  gap: 9px;
+  margin-top: 34px;
+  border-bottom: 1px solid var(--forest);
+  padding-bottom: 6px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
 }
 
 .event-section {
@@ -2209,8 +2294,16 @@ img {
     gap: 28px;
   }
 
-  .story-copy {
-    padding: 70px 55px;
+  .guestbook-content {
+    padding: 70px 48px;
+  }
+
+  .guestbook-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .guestbook-card {
+    min-height: 220px;
   }
 
   .gifts-grid {
@@ -2285,12 +2378,17 @@ img {
     padding-top: 0;
   }
 
-  .story-section {
+  .guestbook-section {
     grid-template-columns: 1fr;
   }
 
-  .story-image {
-    min-height: 600px;
+  .guestbook-photo {
+    min-height: 560px;
+    background-position: center 65%;
+  }
+
+  .guestbook-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .event-grid {
@@ -2378,7 +2476,7 @@ img {
 @media (max-width: 600px) {
   .home-hero {
     min-height: 660px;
-    background-position: 58% center;
+    background-position: center;
   }
 
   .hero-copy {
@@ -2412,12 +2510,31 @@ img {
     grid-column: 1;
   }
 
-  .story-image {
-    min-height: 460px;
+  .guestbook-photo {
+    min-height: 430px;
   }
 
-  .story-copy {
-    padding: 75px 24px;
+  .guestbook-photo::after {
+    inset: 16px;
+  }
+
+  .guestbook-photo span {
+    right: 34px;
+    bottom: 34px;
+    left: 34px;
+  }
+
+  .guestbook-content {
+    padding: 72px 24px;
+  }
+
+  .guestbook-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .guestbook-empty {
+    grid-template-columns: 1fr;
+    gap: 20px;
   }
 
   .event-grid article {

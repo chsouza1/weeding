@@ -3,8 +3,15 @@
 import { apiFetch } from "@/lib/api";
 import { fallbackGifts, fallbackSettings } from "@/lib/fallback-data";
 import { formatDate, normalizeTime } from "@/lib/format";
-import type { Gift, SiteSettings } from "@/lib/types";
-import { ArrowDown, ArrowRight, Church, MapPin, PartyPopper } from "lucide-react";
+import type { Gift, GuestMessage, SiteSettings } from "@/lib/types";
+import {
+  ArrowDown,
+  ArrowRight,
+  Church,
+  MapPin,
+  PartyPopper,
+  Quote,
+} from "lucide-react";
 import Link from "next/link";
 import { type CSSProperties, useEffect, useState } from "react";
 import { Countdown } from "./Countdown";
@@ -15,23 +22,32 @@ import { SiteHeader } from "./SiteHeader";
 export function WeddingHome() {
   const [settings, setSettings] = useState<SiteSettings>(fallbackSettings);
   const [gifts, setGifts] = useState<Gift[]>(fallbackGifts);
+  const [messages, setMessages] = useState<GuestMessage[]>([]);
 
   useEffect(() => {
-    Promise.all([
+    Promise.allSettled([
       apiFetch<SiteSettings>("public/site"),
       apiFetch<Gift[]>("public/gifts"),
+      apiFetch<GuestMessage[]>("public/messages"),
     ])
-      .then(([site, giftList]) => {
-        setSettings(site);
-        if (giftList.length) setGifts(giftList);
-      })
-      .catch(() => {
-        // The editorial preview stays available while the API is offline.
+      .then(([siteResult, giftResult, messageResult]) => {
+        if (siteResult.status === "fulfilled") {
+          setSettings(siteResult.value);
+        }
+        if (
+          giftResult.status === "fulfilled" &&
+          giftResult.value.length
+        ) {
+          setGifts(giftResult.value);
+        }
+        if (messageResult.status === "fulfilled") {
+          setMessages(messageResult.value);
+        }
       });
   }, []);
 
   const heroImage =
-    settings.heroImageUrl?.trim() || "/images/wedding-table.jpg";
+    settings.heroImageUrl?.trim() || "/images/country-ceremony-wide.jpg";
 
   return (
     <main>
@@ -40,7 +56,7 @@ export function WeddingHome() {
         style={{ "--hero-image": `url("${heroImage}")` } as CSSProperties}
       >
         <SiteHeader light />
-        <div className="hero-grain" aria-hidden="true" />
+        <div className="hero-wash" aria-hidden="true" />
         <div className="hero-copy">
           <p className="hero-kicker">Nós vamos nos casar</p>
           <h1>
@@ -51,13 +67,13 @@ export function WeddingHome() {
           <div className="hero-rule" />
           <p className="hero-date">10 · 04 · 2027</p>
         </div>
-        <a href="#historia" className="scroll-cue" aria-label="Conheça nossa história">
+        <a href="#mural" className="scroll-cue" aria-label="Conheça o nosso mural de recados">
           <span>descubra</span>
           <ArrowDown size={17} />
         </a>
       </section>
 
-      <section className="welcome-section" id="historia">
+      <section className="welcome-section">
         <div className="section-index">01</div>
         <div className="welcome-heading">
           <p className="eyebrow">o nosso sim</p>
@@ -69,24 +85,58 @@ export function WeddingHome() {
         </div>
       </section>
 
-      <section className="story-section">
-        <div className="story-image">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/wedding-detail.jpg"
-            alt="Mesa de casamento com velas e folhagens"
-          />
-          <div className="story-image-caption">amor nos detalhes</div>
+      <section className="guestbook-section" id="mural">
+        <div className="guestbook-photo">
+          <span>entre o céu e o campo</span>
         </div>
-        <div className="story-copy">
-          <p className="eyebrow">a nossa história</p>
-          <h2>Foi sem pressa.<br />Foi para sempre.</h2>
-          <p>{settings.coupleStory}</p>
-          <div className="ornament" aria-hidden="true">
-            <span />
-            <i>✦</i>
-            <span />
+
+        <div className="guestbook-content">
+          <div className="guestbook-heading">
+            <p className="eyebrow">mural de recados</p>
+            <h2>Palavras que ficam com a gente.</h2>
+            <p>
+              Os carinhos deixados pelos nossos convidados ganham um lugar
+              especial por aqui.
+            </p>
           </div>
+
+          {messages.length ? (
+            <div className="guestbook-grid" aria-label="Recados dos convidados">
+              {messages.slice(0, 3).map((message) => (
+                <article
+                  className="guestbook-card"
+                  key={`${message.guestName}-${message.createdAt}`}
+                >
+                  <Quote aria-hidden="true" />
+                  <blockquote>“{message.message}”</blockquote>
+                  <footer>
+                    <strong>{message.guestName}</strong>
+                    <span>
+                      {new Intl.DateTimeFormat("pt-BR", {
+                        day: "2-digit",
+                        month: "long",
+                      }).format(new Date(message.createdAt))}
+                    </span>
+                  </footer>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="guestbook-empty">
+              <Quote aria-hidden="true" />
+              <div>
+                <h3>O primeiro recado pode ser o seu.</h3>
+                <p>
+                  Ao escolher um presente, você também pode deixar algumas
+                  palavras para nós. Elas aparecerão aqui depois da confirmação.
+                </p>
+              </div>
+            </div>
+          )}
+
+          <Link href="/presentes" className="guestbook-link">
+            Deixar um recado <ArrowRight size={16} />
+          </Link>
         </div>
       </section>
 

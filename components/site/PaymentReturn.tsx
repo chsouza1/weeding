@@ -27,7 +27,8 @@ export function PaymentReturn({ transactionId, result }: PaymentReturnProps) {
         setStatus(response);
         if (response.status === "PAID") return;
       } catch {
-        setError("Não foi possível consultar a confirmação agora.");
+        setError("Ah que pena ouve um problema ao fazer seu processamento do pagamento. \n "+
+          "tente novamente mais tarde");
       }
       attempts += 1;
       if (attempts < 20) window.setTimeout(check, 3_000);
@@ -55,7 +56,7 @@ export function PaymentReturn({ transactionId, result }: PaymentReturnProps) {
           {cancelled
             ? "O pagamento foi cancelado."
             : paid
-              ? "Recebemos seu carinho."
+              ? "Recebemos seu presente."
               : "Seu pagamento está sendo processado."}
         </h1>
         <p>

@@ -42,7 +42,7 @@ export function Countdown({
   }, [target]);
 
   return (
-    <div className="countdown" aria-label="Contagem regressiva para o casamento">
+    <div className="countdown" aria-label="Contagem regressiva para o grande dia">
       {(
         [
           ["dias", remaining.days],

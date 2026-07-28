@@ -187,7 +187,7 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
         <div className="success-card">
           <span className="success-icon"><CheckCircle2 /></span>
           <p className="eyebrow">pagamento confirmado</p>
-          <h1>Recebemos seu carinho.</h1>
+          <h1>Recebemos seu presente.</h1>
           <p>
             Obrigado por fazer parte deste momento. Uma confirmação também foi
             enviada para o seu e-mail.
@@ -287,7 +287,7 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
 
           <form className="checkout-form" onSubmit={submit}>
             <div>
-              <p className="eyebrow">seu carinho</p>
+              <p className="eyebrow">seu presente</p>
               <h2>Conte para nós quem está presenteando.</h2>
             </div>
             <fieldset className="payment-methods">
@@ -363,7 +363,7 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
                 onChange={(event) =>
                   setForm({ ...form, guestMessage: event.target.value })
                 }
-                placeholder="Deixe aqui seus votos e seu carinho (opcional)"
+                placeholder="Deixe aqui sua mensagem de carinho para nós. (opcional)"
               />
             </label>
             <TurnstileWidget

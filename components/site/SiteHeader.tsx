@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 const links = [
-  { href: "/#historia", label: "Nossa história" },
+  { href: "/#mural", label: "Mural de recados" },
   { href: "/#detalhes", label: "O grande dia" },
   { href: "/presentes", label: "Lista de presentes" },
 ];
@@ -15,7 +15,7 @@ export function SiteHeader({ light = false }: { light?: boolean }) {
 
   return (
     <header className={`site-header ${light ? "site-header--light" : ""}`}>
-      <Link href="/" className="brand-mark" aria-label="Annelise e Carlos">
+      <Link href="/" className="brand-mark" aria-label="Anne e Carlos">
         <span>A</span>
         <i>&</i>
         <span>C</span>

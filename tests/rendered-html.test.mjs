@@ -46,11 +46,11 @@ test("inclui metadados sociais e remove o preview inicial", async () => {
     "utf8",
   );
 
-  assert.match(html, /property="og:image" content="http:\/\/localhost:3000\/og\.png"/i);
+  assert.match(html, /property="og:image" content="http:\/\/localhost:3000\/og-country\.png"/i);
   assert.match(html, /name="twitter:card" content="summary_large_image"/i);
   assert.match(layout, /NEXT_PUBLIC_SITE_URL/);
   await assert.doesNotReject(
-    access(new URL("../public/og.png", import.meta.url)),
+    access(new URL("../public/og-country.png", import.meta.url)),
   );
   await assert.rejects(
     access(new URL("../app/_sites-preview", import.meta.url)),

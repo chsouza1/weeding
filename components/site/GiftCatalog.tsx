@@ -37,8 +37,7 @@ export function GiftCatalog() {
           <h1>O melhor presente é ter você por perto.</h1>
           <p>
             Mas, se quiser contribuir com o nosso começo, escolha uma das
-            lembranças abaixo. Cada item é simbólico e o pagamento é feito por
-            Pix.
+            lembrancinhas abaixo.
           </p>
         </div>
         <Heart className="page-hero-icon" strokeWidth={1} />
@@ -47,8 +46,7 @@ export function GiftCatalog() {
       <section className="catalog-section">
         {usingPreview && (
           <div className="preview-note">
-            Prévia do catálogo — conecte o backend para carregar os presentes
-            cadastrados no painel.
+            Prévia do catálogo
           </div>
         )}
         <div className="gifts-grid gifts-grid--catalog">

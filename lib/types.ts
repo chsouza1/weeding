@@ -25,6 +25,12 @@ export type Gift = {
   updatedAt?: string;
 };
 
+export type GuestMessage = {
+  guestName: string;
+  message: string;
+  createdAt: string;
+};
+
 export type TransactionStatus =
   | "CREATING"
   | "PENDING"

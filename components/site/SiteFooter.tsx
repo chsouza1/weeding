@@ -6,7 +6,7 @@ export function SiteFooter() {
       <div className="footer-monogram" aria-hidden="true">
         A <i>&</i> C
       </div>
-      <p>Com carinho, Annelise e Carlos</p>
+      <p>Com carinho, Anne e Carlos</p>
       <div className="footer-links">
         <Link href="/presentes">Lista de presentes</Link>
         <Link href="/admin/login">Área dos noivos</Link>

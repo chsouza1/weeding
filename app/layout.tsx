@@ -31,9 +31,9 @@ export const metadata: Metadata = {
     description: "Um dia para guardar para sempre. Celebre conosco.",
     images: [
       {
-        url: "/og.png",
-        width: 1734,
-        height: 909,
+        url: "/og-country.png",
+        width: 1659,
+        height: 948,
         alt: "Annelise e Carlos — 10 de abril de 2027",
       },
     ],
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Annelise & Carlos — 10.04.27",
     description: "Um dia para guardar para sempre. Celebre conosco.",
-    images: ["/og.png"],
+    images: ["/og-country.png"],
   },
 };
 
