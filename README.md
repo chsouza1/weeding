@@ -34,6 +34,7 @@ npm install
 npm run dev
 npm run lint
 npm run build
+npm run build:vercel
 npm test
 ```
 
@@ -50,3 +51,9 @@ credenciais de administrador configuradas no backend.
 
 Os presentes de demonstração aparecem somente quando a API está offline e não
 geram cobrança.
+
+## Deploy na Vercel
+
+O `vercel.json` mantém o build da Vercel separado do build Vinext/Sites. Na
+Vercel, deixe o diretório de saída no padrão do Next.js, sem configurar
+manualmente `dist` ou `.next`.
