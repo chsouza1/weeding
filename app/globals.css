@@ -356,7 +356,7 @@ img {
   overflow: hidden;
   background:
     linear-gradient(180deg, rgba(18, 46, 36, 0.02), rgba(18, 46, 36, 0.26)),
-    url("/images/paroquia-sao-pedro-umbara.webp") center center / cover no-repeat;
+    url("/images/paroquia-sao-pedro-umbara.png") center center / cover no-repeat;
 }
 
 .guestbook-photo::after {
