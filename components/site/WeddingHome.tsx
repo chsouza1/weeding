@@ -13,7 +13,7 @@ import {
   Quote,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import { Countdown } from "./Countdown";
 import { GiftCard } from "./GiftCard";
 import { SiteFooter } from "./SiteFooter";
@@ -46,17 +46,27 @@ export function WeddingHome() {
       });
   }, []);
 
+  const heroImage =
+    settings.heroImageUrl?.trim() || "/images/country-sunset-hero.png";
+
   return (
     <main>
-      <section className="home-hero">
-        <img
-          className="hero-banner-image"
-          src="/og-country.png"
-          alt="Annelise e Carlos — 10 de abril de 2027, em uma paisagem de campo"
-          width="1659"
-          height="948"
-        />
+      <section
+        className="home-hero"
+        style={{ "--hero-image": `url("${heroImage}")` } as CSSProperties}
+      >
         <SiteHeader light />
+        <div className="hero-wash" aria-hidden="true" />
+        <div className="hero-copy">
+          <p className="hero-kicker">Nós vamos nos casar</p>
+          <h1>
+            <span>{settings.brideName}</span>
+            <i>&</i>
+            <span>{settings.groomName}</span>
+          </h1>
+          <div className="hero-rule" />
+          <p className="hero-date">10 · 04 · 2027</p>
+        </div>
         <a href="#mural" className="scroll-cue" aria-label="Conheça o nosso mural de recados">
           <span>descubra</span>
           <ArrowDown size={17} />
