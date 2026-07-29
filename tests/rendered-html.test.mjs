@@ -31,11 +31,11 @@ test("renderiza a página do casamento no servidor", async () => {
   const html = await response.text();
   assert.match(html, /<html lang="pt-BR">/i);
   assert.match(html, /<title>Annelise &amp; Carlos — 10\.04\.27<\/title>/i);
-  assert.match(html, /Nós vamos nos casar/i);
   assert.match(html, /Annelise/i);
   assert.match(html, /Carlos/i);
   assert.match(html, /Lista de presentes/i);
   assert.match(html, /src="\/og-country\.png"/i);
+  assert.doesNotMatch(html, /class="hero-copy"/i);
   assert.match(html, /Paróquia São Pedro do Umbará/i);
   assert.doesNotMatch(html, /entre o céu e o campo/i);
   assert.doesNotMatch(html, /Your site is taking shape|codex-preview/i);
