@@ -85,10 +85,21 @@ export function WeddingHome() {
         </div>
       </section>
 
+      <section className="save-the-date-art" aria-label="Annelise e Carlos, 10 de abril de 2027">
+        <img
+          src="/og-country.png"
+          alt="Annelise e Carlos — 10 de abril de 2027, em uma paisagem de campo"
+          width="1659"
+          height="948"
+        />
+      </section>
+
       <section className="guestbook-section" id="mural">
-        <div className="guestbook-photo">
-          <span>entre o céu e o campo</span>
-        </div>
+        <div
+          className="guestbook-photo"
+          role="img"
+          aria-label="Fachada da Paróquia São Pedro do Umbará"
+        />
 
         <div className="guestbook-content">
           <div className="guestbook-heading">

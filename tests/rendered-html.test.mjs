@@ -35,6 +35,9 @@ test("renderiza a página do casamento no servidor", async () => {
   assert.match(html, /Annelise/i);
   assert.match(html, /Carlos/i);
   assert.match(html, /Lista de presentes/i);
+  assert.match(html, /src="\/og-country\.png"/i);
+  assert.match(html, /Paróquia São Pedro do Umbará/i);
+  assert.doesNotMatch(html, /entre o céu e o campo/i);
   assert.doesNotMatch(html, /Your site is taking shape|codex-preview/i);
 });
 

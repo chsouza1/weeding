@@ -392,6 +392,33 @@ img {
   font-style: italic;
 }
 
+.save-the-date-art {
+  position: relative;
+  overflow: hidden;
+  background: var(--forest);
+  padding: clamp(18px, 3.2vw, 48px);
+}
+
+.save-the-date-art::before {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 18% 22%, rgba(189, 161, 99, 0.14), transparent 28%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.035), transparent 46%);
+  content: "";
+  pointer-events: none;
+}
+
+.save-the-date-art img {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid rgba(213, 186, 123, 0.6);
+  box-shadow: 0 28px 90px rgba(8, 27, 20, 0.32);
+}
+
 .guestbook-section {
   display: grid;
   min-height: 820px;
@@ -404,8 +431,8 @@ img {
   min-height: 720px;
   overflow: hidden;
   background:
-    linear-gradient(180deg, rgba(18, 46, 36, 0.03), rgba(18, 46, 36, 0.48)),
-    url("/images/country-ceremony.jpg") center 62% / cover no-repeat;
+    linear-gradient(180deg, rgba(18, 46, 36, 0.02), rgba(18, 46, 36, 0.26)),
+    url("/images/paroquia-sao-pedro-umbara.webp") center center / cover no-repeat;
 }
 
 .guestbook-photo::after {
@@ -414,19 +441,6 @@ img {
   border: 1px solid rgba(255, 255, 255, 0.52);
   content: "";
   pointer-events: none;
-}
-
-.guestbook-photo span {
-  position: absolute;
-  z-index: 2;
-  right: 52px;
-  bottom: 48px;
-  left: 52px;
-  color: white;
-  font-family: var(--font-display), serif;
-  font-size: 24px;
-  font-style: italic;
-  text-align: center;
 }
 
 .guestbook-content {
@@ -2516,12 +2530,6 @@ img {
 
   .guestbook-photo::after {
     inset: 16px;
-  }
-
-  .guestbook-photo span {
-    right: 34px;
-    bottom: 34px;
-    left: 34px;
   }
 
   .guestbook-content {
