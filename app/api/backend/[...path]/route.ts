@@ -22,6 +22,8 @@ async function proxy(
     "authorization",
     "content-type",
     "idempotency-key",
+    "x-album-token",
+    "x-album-csrf",
     "accept",
   ]) {
     const value = request.headers.get(name);
@@ -41,6 +43,8 @@ async function proxy(
     if (contentType) responseHeaders.set("content-type", contentType);
     const location = response.headers.get("location");
     if (location) responseHeaders.set("location", location);
+    const disposition = response.headers.get("content-disposition");
+    if (disposition) responseHeaders.set("content-disposition", disposition);
     return new Response(response.body, {
       status: response.status,
       headers: responseHeaders,

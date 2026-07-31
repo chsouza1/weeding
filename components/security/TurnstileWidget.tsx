@@ -27,7 +27,11 @@ declare global {
 }
 
 type TurnstileWidgetProps = {
-  action: "admin_login" | "gift_checkout";
+  action:
+    | "admin_login"
+    | "gift_checkout"
+    | "album_upload"
+    | "album_comment";
   onTokenChange: (token: string | null) => void;
   resetKey: number;
 };

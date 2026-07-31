@@ -104,3 +104,62 @@ export type MediaUpload = {
   url: string;
   publicId: string;
 };
+
+export type AlbumEvent = {
+  slug: string;
+  name: string;
+  eventDate: string | null;
+  status: "OPEN" | "CLOSED";
+  uploadsEnabled: boolean;
+  approvedPhotos: number;
+  guests: number;
+};
+
+export type AlbumProfile = {
+  id: string;
+  displayName: string;
+  avatarUrl: string | null;
+};
+
+export type AlbumSession = {
+  token: string;
+  csrfToken: string;
+  profile: AlbumProfile;
+  event: AlbumEvent;
+};
+
+export type AlbumPhoto = {
+  id: string;
+  imageUrl: string;
+  width: number;
+  height: number;
+  author: AlbumProfile;
+  likes: number;
+  likedByMe: boolean;
+  comments: number;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  createdAt: string;
+};
+
+export type AlbumPhotoPage = PageResponse<AlbumPhoto>;
+
+export type AlbumComment = {
+  id: string;
+  author: AlbumProfile;
+  body: string;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  createdAt: string;
+};
+
+export type AlbumUpload = {
+  photos: AlbumPhoto[];
+  pendingReview: boolean;
+};
+
+export type AlbumAdminSummary = {
+  event: AlbumEvent;
+  pendingPhotos: number;
+  pendingComments: number;
+  totalLikes: number;
+  totalComments: number;
+};

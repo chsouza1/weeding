@@ -9,6 +9,7 @@ import {
   LogOut,
   Menu,
   MessageSquareText,
+  Images,
   Settings2,
   X,
 } from "lucide-react";
@@ -21,6 +22,7 @@ const navigation = [
   { href: "/admin/presentes", label: "Presentes", icon: Gift },
   { href: "/admin/site", label: "Conteúdo do site", icon: Settings2 },
   { href: "/admin/mensagens", label: "Mensagens", icon: MessageSquareText },
+  { href: "/admin/album", label: "Álbum do casamento", icon: Images },
 ];
 
 export function AdminShell({ children }: { children: ReactNode }) {
