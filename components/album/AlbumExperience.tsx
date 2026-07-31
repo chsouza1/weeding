@@ -614,20 +614,26 @@ export function AlbumExperience({ slug }: { slug: string }) {
                   <img src={photo.imageUrl} alt={`Momento compartilhado por ${photo.author.displayName}`} loading="lazy" />
                 </button>
                 <footer>
-                  <button type="button" className={photo.likedByMe ? "is-liked" : ""} onClick={() => void toggleLike(photo)} aria-label="Curtir foto">
-                    <Heart fill={photo.likedByMe ? "currentColor" : "none"} /> <span>{photo.likes}</span>
+                  <div className="album-post-actions">
+                    <button type="button" className={photo.likedByMe ? "is-liked" : ""} onClick={() => void toggleLike(photo)} aria-label={photo.likedByMe ? "Descurtir foto" : "Curtir foto"}>
+                      <Heart fill={photo.likedByMe ? "currentColor" : "none"} />
+                    </button>
+                    <button type="button" onClick={() => setActivePhoto(photo)} aria-label="Abrir comentários">
+                      <MessageCircle />
+                    </button>
+                    <button type="button" className="album-post-open" onClick={() => setActivePhoto(photo)}>Ampliar foto</button>
+                  </div>
+                  <strong className="album-post-likes">{photo.likes} {photo.likes === 1 ? "curtida" : "curtidas"}</strong>
+                  <button type="button" className="album-post-comments-link" onClick={() => setActivePhoto(photo)}>
+                    {photo.comments ? `Ver ${photo.comments === 1 ? "o comentário" : `os ${photo.comments} comentários`}` : "Adicionar um comentário"}
                   </button>
-                  <button type="button" onClick={() => setActivePhoto(photo)} aria-label="Abrir comentários">
-                    <MessageCircle /> <span>{photo.comments}</span>
-                  </button>
-                  <button type="button" className="album-post-open" onClick={() => setActivePhoto(photo)}>Ver momento</button>
                 </footer>
               </article>
             ))}
           </div>
         ) : (
           <div className="album-empty">
-            <Camera /><h3>A primeira memória pode ser sua.</h3><p>Quando as fotos forem aprovadas, elas aparecerão aqui para todos.</p>
+            <Camera /><h3>A primeira memória pode ser sua.</h3><p>Assim que alguém enviar uma foto, ela aparecerá aqui para todos.</p>
           </div>
         )}
         <div ref={sentinelRef} className="album-sentinel">

@@ -3075,7 +3075,7 @@ img {
 }
 
 .album-feed-section {
-  max-width: 1120px;
+  max-width: 760px;
   margin: 0 auto;
   padding: 0 24px 100px;
 }
@@ -3131,8 +3131,10 @@ img {
 
 .album-feed {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 22px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 30px;
+  max-width: 650px;
+  margin: 0 auto;
 }
 
 .album-post {
@@ -3146,8 +3148,13 @@ img {
 .album-post > header {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 11px;
+  gap: 11px;
+  padding: 13px 15px;
+}
+
+.album-post > header .album-avatar {
+  width: 40px;
+  height: 40px;
 }
 
 .album-post > header > div {
@@ -3157,31 +3164,35 @@ img {
 
 .album-post > header strong {
   overflow: hidden;
-  font-size: 10px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .album-post > header small {
   color: var(--ink-soft);
-  font-size: 7px;
+  font-size: 8px;
   text-transform: lowercase;
 }
 
 .album-post-image {
-  display: block;
+  display: grid;
   width: 100%;
+  min-height: 240px;
   padding: 0;
   overflow: hidden;
   border: 0;
   background: #e3e5df;
   cursor: zoom-in;
+  place-items: center;
 }
 
 .album-post-image img {
-  width: 100%;
-  aspect-ratio: 4 / 5;
-  object-fit: cover;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 78vh;
+  object-fit: contain;
   transition: transform 500ms ease;
 }
 
@@ -3190,14 +3201,49 @@ img {
 }
 
 .album-post > footer {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  min-height: 48px;
-  padding: 8px 12px;
+  display: grid;
+  gap: 3px;
+  padding: 9px 14px 14px;
 }
 
-.album-post > footer button,
+.album-post-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 47px;
+}
+
+.album-post-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 45px;
+  height: 45px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  transition: background 160ms ease, transform 160ms ease;
+}
+
+.album-post-actions button:hover {
+  background: var(--meadow);
+}
+
+.album-post-actions button:active {
+  transform: scale(0.9);
+}
+
+.album-post-actions svg,
+.album-comments-actions svg {
+  width: 28px;
+  height: 28px;
+  stroke-width: 1.8;
+}
+
 .album-comments-actions button {
   display: inline-flex;
   align-items: center;
@@ -3210,22 +3256,41 @@ img {
   font-weight: 700;
 }
 
-.album-post > footer svg,
 .album-comments-actions svg {
   width: 18px;
+  height: 18px;
 }
 
-.album-post > footer button.is-liked,
+.album-post-actions button.is-liked,
 .album-comments-actions button.is-liked {
   color: #a64242;
 }
 
-.album-post > footer .album-post-open {
+.album-post-actions .album-post-open {
+  width: auto;
+  height: 38px;
   margin-left: auto;
+  padding: 0 8px;
+  border-radius: 3px;
   color: var(--gold);
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+.album-post-likes {
+  padding: 0 5px;
+  font-size: 12px;
+}
+
+.album-post-comments-link {
+  justify-self: start;
+  padding: 2px 5px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font-size: 11px;
 }
 
 .album-feed-loading,
@@ -3649,7 +3714,7 @@ img {
   }
 
   .album-feed {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .album-lightbox {
@@ -3759,9 +3824,13 @@ img {
   }
 
   .album-post-image img {
-    aspect-ratio: auto;
-    max-height: 72vh;
+    max-height: 75vh;
     object-fit: contain;
+  }
+
+  .album-post-actions svg {
+    width: 29px;
+    height: 29px;
   }
 
   .album-empty,
