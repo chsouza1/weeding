@@ -22,6 +22,7 @@ import {
   ShieldCheck,
   Trash2,
   Unlock,
+  Users,
   X,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
@@ -29,7 +30,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 const slug = process.env.NEXT_PUBLIC_ALBUM_SLUG ?? "annelise-e-carlos-2027";
 
-type Filter = "ALL" | "PENDING" | "APPROVED" | "REJECTED";
+type Filter = "ALL" | "APPROVED";
 
 function formatMoment(value: string) {
   return new Intl.DateTimeFormat("pt-BR", {
@@ -48,7 +49,7 @@ export default function AdminAlbumPage() {
   const [summary, setSummary] = useState<AlbumAdminSummary | null>(null);
   const [photos, setPhotos] = useState<AlbumPhoto[]>([]);
   const [comments, setComments] = useState<AlbumComment[]>([]);
-  const [filter, setFilter] = useState<Filter>("PENDING");
+  const [filter, setFilter] = useState<Filter>("APPROVED");
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState("");
   const [error, setError] = useState("");
@@ -83,24 +84,6 @@ export default function AdminAlbumPage() {
   useEffect(() => {
     window.queueMicrotask(() => void load());
   }, [load]);
-
-  async function moderatePhoto(photo: AlbumPhoto, status: "APPROVED" | "REJECTED") {
-    const key = `${photo.id}-${status}`;
-    setWorking(key);
-    setError("");
-    try {
-      await adminApiFetch<void>(
-        `admin/album/events/${slug}/photos/${photo.id}/moderation`,
-        { method: "PATCH", body: JSON.stringify({ status, reason: null }) },
-      );
-      setSuccess(status === "APPROVED" ? "Foto aprovada e publicada." : "Foto rejeitada.");
-      await load();
-    } catch (caught) {
-      setError(reason(caught, "Não foi possível revisar a foto."));
-    } finally {
-      setWorking("");
-    }
-  }
 
   async function removePhoto(photo: AlbumPhoto) {
     if (!window.confirm("Excluir esta foto definitivamente do álbum?")) return;
@@ -192,7 +175,7 @@ export default function AdminAlbumPage() {
         <div>
           <p>Memórias compartilhadas</p>
           <h1>Álbum do casamento</h1>
-          <span>Aprove fotos e comentários, acompanhe a participação e imprima o QR Code.</span>
+          <span>Acompanhe as fotos publicadas, remova o que desejar e imprima o QR Code.</span>
         </div>
         <div className="album-admin-heading-actions">
           <button type="button" className="button button--secondary" onClick={() => void load()} disabled={loading}>
@@ -209,7 +192,7 @@ export default function AdminAlbumPage() {
 
       <section className="album-admin-stats">
         <article><Images /><div><strong>{summary?.event.approvedPhotos ?? 0}</strong><span>fotos publicadas</span></div></article>
-        <article><ShieldCheck /><div><strong>{summary?.pendingPhotos ?? 0}</strong><span>fotos para revisar</span></div></article>
+        <article><Users /><div><strong>{summary?.event.guests ?? 0}</strong><span>convidados participando</span></div></article>
         <article><Heart /><div><strong>{summary?.totalLikes ?? 0}</strong><span>curtidas</span></div></article>
         <article><MessageCircle /><div><strong>{summary?.totalComments ?? 0}</strong><span>comentários</span></div></article>
       </section>
@@ -257,11 +240,11 @@ export default function AdminAlbumPage() {
 
       <section className="admin-panel album-review-panel">
         <div className="admin-panel-header album-review-heading">
-          <div><h2>Fotos do álbum</h2><span>{photos.length} itens nesta visualização</span></div>
+          <div><h2>Fotos publicadas</h2><span>As fotos aparecem automaticamente. Remova apenas o que não quiser manter.</span></div>
           <div className="album-review-filters">
-            {(["PENDING", "APPROVED", "REJECTED", "ALL"] as Filter[]).map((value) => (
+            {(["APPROVED", "ALL"] as Filter[]).map((value) => (
               <button key={value} type="button" className={filter === value ? "is-active" : ""} onClick={() => setFilter(value)}>
-                {{ PENDING: "Para revisar", APPROVED: "Publicadas", REJECTED: "Rejeitadas", ALL: "Todas" }[value]}
+                {{ APPROVED: "No álbum", ALL: "Todas" }[value]}
               </button>
             ))}
           </div>
@@ -281,15 +264,16 @@ export default function AdminAlbumPage() {
                   </small>
                 </div>
                 <div className="album-admin-photo-actions">
-                  {photo.status !== "APPROVED" && <button type="button" className="is-approve" disabled={!!working} onClick={() => void moderatePhoto(photo, "APPROVED")}><Check /> Aprovar</button>}
-                  {photo.status !== "REJECTED" && <button type="button" className="is-reject" disabled={!!working} onClick={() => void moderatePhoto(photo, "REJECTED")}><X /> Rejeitar</button>}
-                  <button type="button" className="is-delete" disabled={!!working} onClick={() => void removePhoto(photo)} aria-label="Excluir foto"><Trash2 /></button>
+                  <button type="button" className="is-delete" disabled={!!working} onClick={() => void removePhoto(photo)}>
+                    {working === `${photo.id}-delete` ? <LoaderCircle className="spin" /> : <Trash2 />}
+                    Remover do álbum
+                  </button>
                 </div>
               </article>
             ))}
           </div>
         ) : (
-          <div className="empty-state"><Images /><h3>Nenhuma foto nesta fila.</h3><p>Os novos envios aparecerão aqui para revisão.</p></div>
+          <div className="empty-state"><Images /><h3>O álbum ainda está vazio.</h3><p>As fotos enviadas pelos convidados aparecerão aqui automaticamente.</p></div>
         )}
       </section>
 

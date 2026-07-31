@@ -25,7 +25,6 @@ import {
   MessageCircle,
   Pencil,
   Send,
-  Sparkles,
   Upload,
   UserRound,
   X,
@@ -362,7 +361,6 @@ export function AlbumExperience({ slug }: { slug: string }) {
           try {
             body = JSON.parse(request.responseText) as AlbumUpload | { detail?: string };
           } catch {
-            // handled by the generic message below
           }
           if (request.status >= 200 && request.status < 300 && body && "photos" in body) {
             resolve(body);
@@ -448,7 +446,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
       setComment("");
       setCommentReset((current) => current + 1);
     } catch (reason) {
-      setError(messageFrom(reason, "Não foi possível enviar o comentário."));
+      setError(messageFrom(reason, "Eita parece que houve um problema :(, por favor tente novamente mais tarde."));
       setCommentReset((current) => current + 1);
     } finally {
       setSendingComment(false);
@@ -503,7 +501,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
 
       <section className="album-intro">
         <div>
-          <p><Sparkles /> Cada olhar, cada abraço, cada instante</p>
+          <p> Cada olhar, cada abraço, cada instante</p>
           <h1>O nosso dia,<br /><em>pelos seus olhos.</em></h1>
           <span>
             Fotografe, compartilhe e ajude a guardar as memórias que só quem estava lá poderia ver.
@@ -664,7 +662,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
                 <input autoFocus required maxLength={60} value={name} onChange={(change) => setName(change.target.value)} placeholder="Ex.: Tia Ana" />
               </label>
               <button className="album-upload-button" type="submit" disabled={savingProfile || !name.trim()}>
-                {savingProfile ? <LoaderCircle className="spin" /> : onboarding ? <Sparkles /> : <Check />}
+                {savingProfile ? <LoaderCircle className="spin" /> : !onboarding ? <Check /> : null}
                 {savingProfile ? "Salvando..." : onboarding ? "Entrar no álbum" : "Salvar perfil"}
               </button>
             </form>
