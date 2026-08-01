@@ -45,6 +45,10 @@ type PreparedPhoto = {
   preview: string;
 };
 
+type UploadingPhoto = PreparedPhoto & {
+  author: AlbumProfile;
+};
+
 const storageKey = (slug: string) => `wedding_album_session_${slug}`;
 
 function headers(session: AlbumSession | null, write = false) {
@@ -144,6 +148,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
   const [prepared, setPrepared] = useState<PreparedPhoto[]>([]);
   const [preparing, setPreparing] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadingPhotos, setUploadingPhotos] = useState<UploadingPhoto[]>([]);
   const [progress, setProgress] = useState(0);
   const [uploadToken, setUploadToken] = useState<string | null>(null);
   const [uploadReset, setUploadReset] = useState(0);
@@ -155,6 +160,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
   const [sendingComment, setSendingComment] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
+  const uploadingPostRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     apiFetch<AlbumEvent>(`album/events/${encodeURIComponent(slug)}`)
@@ -223,6 +229,11 @@ export function AlbumExperience({ slug }: { slug: string }) {
     observer.observe(element);
     return () => observer.disconnect();
   }, [hasMore, loadPage, loadingFeed, loadingMore, page]);
+
+  useEffect(() => {
+    if (!uploadingPhotos.length) return;
+    uploadingPostRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [uploadingPhotos.length]);
 
   useEffect(() => {
     if (!activePhoto) return;
@@ -340,6 +351,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
     }
     if (!prepared.length || !uploadToken) return;
     setUploading(true);
+    setUploadingPhotos(prepared.map((item) => ({ ...item, author: session.profile })));
     setProgress(0);
     setError("");
     try {
@@ -373,6 +385,17 @@ export function AlbumExperience({ slug }: { slug: string }) {
         request.onerror = () => reject(new Error("A conexão foi interrompida durante o envio."));
         request.send(data);
       });
+      const published = result.photos.filter((photo) => photo.status === "APPROVED");
+      if (published.length) {
+        setPhotos((current) => [
+          ...published,
+          ...current.filter((photo) => !published.some((item) => item.id === photo.id)),
+        ]);
+        setEvent((current) => current
+          ? { ...current, approvedPhotos: current.approvedPhotos + published.length }
+          : current);
+      }
+      setUploadingPhotos([]);
       clearPrepared();
       setUploadReset((current) => current + 1);
       setNotice(
@@ -380,8 +403,8 @@ export function AlbumExperience({ slug }: { slug: string }) {
           ? "Fotos recebidas! Elas aparecerão após a aprovação dos noivos."
           : "Fotos publicadas no álbum!",
       );
-      await loadPage(0, true);
     } catch (reason) {
+      setUploadingPhotos([]);
       setError(messageFrom(reason, "Não foi possível enviar as fotos."));
       setUploadReset((current) => current + 1);
     } finally {
@@ -599,10 +622,37 @@ export function AlbumExperience({ slug }: { slug: string }) {
           </div>
         </div>
 
-        {loadingFeed ? (
+        {loadingFeed && !uploadingPhotos.length ? (
           <div className="album-feed-loading"><LoaderCircle className="spin" /><span>Revelando as memórias...</span></div>
-        ) : photos.length ? (
+        ) : photos.length || uploadingPhotos.length ? (
           <div className="album-feed">
+            {uploadingPhotos.map((photo, index) => (
+              <article
+                className="album-post album-post--uploading"
+                key={photo.id}
+                ref={index === 0 ? uploadingPostRef : undefined}
+                aria-busy="true"
+              >
+                <header>
+                  <Avatar profile={photo.author} />
+                  <div><strong>{photo.author.displayName}</strong><small>enviando agora</small></div>
+                </header>
+                <div className="album-post-image">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={photo.preview} alt="Prévia da foto sendo enviada" />
+                  <span className="album-uploading-badge">
+                    <LoaderCircle className="spin" />
+                    {progress < 100 ? `Enviando ${progress}%` : "Processando..."}
+                  </span>
+                </div>
+                <footer className="album-post-upload-footer">
+                  <div className="album-post-upload-track">
+                    <span style={{ width: `${Math.max(progress, progress === 100 ? 100 : 4)}%` }} />
+                  </div>
+                  <strong>{progress < 100 ? "Sua foto já está no feed" : "Só mais um instante..."}</strong>
+                </footer>
+              </article>
+            ))}
             {photos.map((photo) => (
               <article className="album-post" key={photo.id}>
                 <header>
