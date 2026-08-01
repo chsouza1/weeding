@@ -37,6 +37,7 @@ export type TransactionStatus =
   | "PAID"
   | "FAILED"
   | "EXPIRED"
+  | "CANCELLED"
   | "REFUNDED";
 
 export type PixCheckout = {
@@ -46,6 +47,7 @@ export type PixCheckout = {
   pixCopyPaste: string | null;
   qrCodeBase64: string | null;
   expirationDate: string | null;
+  expiresAt: string | null;
 };
 
 export type CardCheckout = {
@@ -62,6 +64,7 @@ export type CheckoutStatus = {
   giftName: string;
   amount: number;
   paidAt: string | null;
+  expiresAt: string | null;
 };
 
 export type DashboardSummary = {
@@ -83,6 +86,7 @@ export type GiftTransaction = {
   status: TransactionStatus;
   asaasPaymentId: string | null;
   paidAt: string | null;
+  expiresAt: string | null;
   createdAt: string;
 };
 

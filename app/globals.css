@@ -1382,8 +1382,16 @@ img {
 
 .payment-waiting > span {
   display: inline-flex;
-  animation: spin 1.3s linear infinite;
   color: var(--gold);
+}
+
+.payment-waiting:not(.is-expired) > span {
+  animation: spin 1.3s linear infinite;
+}
+
+.payment-waiting.is-expired {
+  border-color: rgba(255, 255, 255, 0.32);
+  background: rgba(0, 0, 0, 0.08);
 }
 
 .payment-waiting strong,
@@ -1523,6 +1531,40 @@ img {
   margin-top: 8px;
   color: var(--ink-soft);
   font-size: 9px;
+}
+
+.pix-expired-card {
+  text-align: center;
+}
+
+.pix-expired-card > span {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 26px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  place-items: center;
+  color: var(--danger);
+}
+
+.pix-expired-card > span svg {
+  width: 30px;
+  height: 30px;
+}
+
+.pix-expired-card h2 {
+  margin: 0;
+  font-family: var(--font-display), serif;
+  font-size: 38px;
+  font-weight: 500;
+}
+
+.pix-expired-card p {
+  margin: 16px auto 26px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.7;
 }
 
 .checkout-success {
@@ -2030,10 +2072,53 @@ img {
 }
 
 .status-pill--failed,
+.status-pill--expired,
+.status-pill--cancelled,
 .status-pill--refunded {
   border-color: rgba(157, 56, 56, 0.25);
   background: #f8e9e5;
   color: var(--danger);
+}
+
+.transaction-actions {
+  display: flex;
+  min-width: 98px;
+}
+
+.transaction-action {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--forest);
+  padding: 7px 10px;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.transaction-action--cancel {
+  border-color: rgba(157, 56, 56, 0.25);
+  color: var(--danger);
+}
+
+.transaction-action:hover:not(:disabled) {
+  background: var(--sage-light);
+}
+
+.transaction-action:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.transaction-action svg {
+  width: 14px;
+  height: 14px;
 }
 
 .empty-state {

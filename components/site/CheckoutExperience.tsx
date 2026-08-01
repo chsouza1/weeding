@@ -14,7 +14,9 @@ import {
   ArrowLeft,
   Check,
   CheckCircle2,
+  CircleX,
   Clipboard,
+  Clock3,
   CreditCard,
   Gift as GiftIcon,
   LoaderCircle,
@@ -55,6 +57,15 @@ const maskDocument = (value: string) => {
     .replace(/(\d{4})(\d{1,2})$/, "$1-$2");
 };
 
+const formatCountdown = (totalSeconds: number) => {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(
+    2,
+    "0",
+  )}`;
+};
+
 export function CheckoutExperience({ giftId }: { giftId: string }) {
   const [gift, setGift] = useState<Gift | null>(
     fallbackGifts.find((item) => item.id === giftId) ?? null,
@@ -67,6 +78,7 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
   const [paid, setPaid] = useState(false);
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
   const [error, setError] = useState("");
   const idempotencyKey = useRef<string>("");
 
@@ -79,16 +91,27 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
       });
   }, [giftId]);
 
+  const transactionId = checkout?.transactionId;
+  const transactionStatus = checkout?.status;
+
   useEffect(() => {
-    if (!checkout || checkout.status === "PAID") return;
+    if (
+      !transactionId ||
+      !transactionStatus ||
+      !["CREATING", "PENDING"].includes(transactionStatus)
+    ) return;
     const interval = window.setInterval(() => {
-      apiFetch<CheckoutStatus>(`checkout/${checkout.transactionId}/status`)
+      apiFetch<CheckoutStatus>(`checkout/${transactionId}/status`)
         .then((status) => {
+          setCheckout((current) =>
+            current
+              ? { ...current, status: status.status, expiresAt: status.expiresAt }
+              : current,
+          );
           if (status.status === "PAID") {
             setPaid(true);
-            setCheckout((current) =>
-              current ? { ...current, status: "PAID" } : current,
-            );
+            window.clearInterval(interval);
+          } else if (!["CREATING", "PENDING"].includes(status.status)) {
             window.clearInterval(interval);
           }
         })
@@ -97,7 +120,19 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
         });
     }, 3_000);
     return () => window.clearInterval(interval);
-  }, [checkout]);
+  }, [transactionId, transactionStatus]);
+
+  useEffect(() => {
+    if (!checkout?.expiresAt) return;
+    const expirationTime = new Date(checkout.expiresAt).getTime();
+    const updateCountdown = () => {
+      setRemainingSeconds(
+        Math.max(0, Math.ceil((expirationTime - Date.now()) / 1_000)),
+      );
+    };
+    const interval = window.setInterval(updateCountdown, 1_000);
+    return () => window.clearInterval(interval);
+  }, [checkout?.expiresAt]);
 
   function choosePaymentMethod(method: PaymentMethod) {
     if (method === paymentMethod) return;
@@ -141,6 +176,16 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
           body: JSON.stringify(payload),
         });
         setCheckout(result);
+        setRemainingSeconds(
+          result.expiresAt
+            ? Math.max(
+                0,
+                Math.ceil(
+                  (new Date(result.expiresAt).getTime() - Date.now()) / 1_000,
+                ),
+              )
+            : null,
+        );
         if (result.status === "PAID") setPaid(true);
       } else {
         const result = await apiFetch<CardCheckout>(path, {
@@ -164,7 +209,7 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
   }
 
   async function copyPix() {
-    if (!checkout?.pixCopyPaste) return;
+    if (!checkout?.pixCopyPaste || remainingSeconds === 0) return;
     try {
       await navigator.clipboard.writeText(checkout.pixCopyPaste);
     } catch {
@@ -179,6 +224,16 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
     }
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2_000);
+  }
+
+  function generateAnotherPix() {
+    setCheckout(null);
+    setRemainingSeconds(null);
+    setCopied(false);
+    setError("");
+    setTurnstileToken(null);
+    setTurnstileResetKey((current) => current + 1);
+    idempotencyKey.current = window.crypto.randomUUID();
   }
 
   if (paid) {
@@ -201,6 +256,10 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
   }
 
   if (checkout) {
+    const pixExpired =
+      checkout.status === "EXPIRED" ||
+      checkout.status === "CANCELLED" ||
+      remainingSeconds === 0;
     const imageSource = checkout.qrCodeBase64?.startsWith("data:")
       ? checkout.qrCodeBase64
       : `data:image/png;base64,${checkout.qrCodeBase64}`;
@@ -218,11 +277,21 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
                 Escaneie o QR Code ou use o Pix Copia e Cola. A confirmação
                 acontece automaticamente nesta tela.
               </p>
-              <div className="payment-waiting">
-                <span><LoaderCircle /></span>
+              <div
+                className={`payment-waiting ${pixExpired ? "is-expired" : ""}`}
+              >
+                <span>{pixExpired ? <CircleX /> : <LoaderCircle />}</span>
                 <div>
-                  <strong>Aguardando pagamento</strong>
-                  <small>Não feche esta página</small>
+                  <strong>
+                    {pixExpired ? "Pix expirado" : "Aguardando pagamento"}
+                  </strong>
+                  <small>
+                    {pixExpired
+                      ? "A cobrança foi cancelada por segurança"
+                      : remainingSeconds === null
+                        ? "Preparando contagem regressiva"
+                        : `Expira em ${formatCountdown(remainingSeconds)}`}
+                  </small>
                 </div>
               </div>
               <div className="checkout-summary">
@@ -232,32 +301,57 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
             </div>
             <div className="qr-panel">
               <div className="qr-panel-inner">
-                {checkout.qrCodeBase64 && (
-                  <div className="qr-code-frame">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={imageSource} alt="QR Code para pagamento por Pix" />
+                {pixExpired ? (
+                  <div className="pix-expired-card" role="status">
+                    <span><Clock3 /></span>
+                    <h2>Este Pix venceu.</h2>
+                    <p>
+                      O código tinha validade de 15 minutos e não pode mais ser
+                      utilizado. Gere outro para continuar.
+                    </p>
+                    <button
+                      type="button"
+                      className="button"
+                      onClick={generateAnotherPix}
+                    >
+                      Gerar novo Pix
+                    </button>
                   </div>
+                ) : (
+                  <>
+                    {checkout.qrCodeBase64 && (
+                      <div className="qr-code-frame">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={imageSource}
+                          alt="QR Code para pagamento por Pix"
+                        />
+                      </div>
+                    )}
+                    <label htmlFor="pix-copy-paste">Pix Copia e Cola</label>
+                    <div className="copy-field">
+                      <input
+                        id="pix-copy-paste"
+                        readOnly
+                        value={checkout.pixCopyPaste ?? ""}
+                        aria-label="Código Pix Copia e Cola"
+                        onFocus={(event) => event.currentTarget.select()}
+                      />
+                      <button type="button" onClick={copyPix}>
+                        {copied ? <Check /> : <Clipboard />}
+                        {copied ? "Copiado" : "Copiar código"}
+                      </button>
+                    </div>
+                    <span className="copy-feedback" aria-live="polite">
+                      {copied
+                        ? "Código Pix copiado para a área de transferência."
+                        : ""}
+                    </span>
+                    <small>
+                      <LockKeyhole size={13} /> Pagamento processado pelo Asaas
+                    </small>
+                  </>
                 )}
-                <label htmlFor="pix-copy-paste">Pix Copia e Cola</label>
-                <div className="copy-field">
-                  <input
-                    id="pix-copy-paste"
-                    readOnly
-                    value={checkout.pixCopyPaste ?? ""}
-                    aria-label="Código Pix Copia e Cola"
-                    onFocus={(event) => event.currentTarget.select()}
-                  />
-                  <button type="button" onClick={copyPix}>
-                    {copied ? <Check /> : <Clipboard />}
-                    {copied ? "Copiado" : "Copiar código"}
-                  </button>
-                </div>
-                <span className="copy-feedback" aria-live="polite">
-                  {copied ? "Código Pix copiado para a área de transferência." : ""}
-                </span>
-                <small>
-                  <LockKeyhole size={13} /> Pagamento processado pelo Asaas
-                </small>
               </div>
             </div>
           </div>

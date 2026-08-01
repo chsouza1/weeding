@@ -7,7 +7,7 @@ import type {
   GiftTransaction,
   PageResponse,
 } from "@/lib/types";
-import { Heart } from "lucide-react";
+import { Ban, Heart, LoaderCircle, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -22,12 +22,25 @@ export default function AdminDashboardPage() {
   const [summary, setSummary] = useState(emptySummary);
   const [transactions, setTransactions] = useState<GiftTransaction[]>([]);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [workingId, setWorkingId] = useState<string | null>(null);
+
+  async function loadDashboard() {
+    const [summaryData, transactionData] = await Promise.all([
+      adminApiFetch<DashboardSummary>("admin/dashboard/summary"),
+      adminApiFetch<PageResponse<GiftTransaction>>(
+        "admin/dashboard/transactions?page=0&size=100",
+      ),
+    ]);
+    setSummary(summaryData);
+    setTransactions(transactionData.content);
+  }
 
   useEffect(() => {
     Promise.all([
       adminApiFetch<DashboardSummary>("admin/dashboard/summary"),
       adminApiFetch<PageResponse<GiftTransaction>>(
-        "admin/dashboard/transactions?page=0&size=8",
+        "admin/dashboard/transactions?page=0&size=100",
       ),
     ])
       .then(([summaryData, transactionData]) => {
@@ -42,6 +55,58 @@ export default function AdminDashboardPage() {
         ),
       );
   }, []);
+
+  async function cancelTransaction(transaction: GiftTransaction) {
+    if (!window.confirm(`Cancelar o pagamento de ${transaction.guestName}?`)) {
+      return;
+    }
+    setWorkingId(transaction.id);
+    setError("");
+    setNotice("");
+    try {
+      await adminApiFetch<GiftTransaction>(
+        `admin/dashboard/transactions/${transaction.id}/cancel`,
+        { method: "POST" },
+      );
+      await loadDashboard();
+      setNotice(
+        "Pagamento cancelado no Asaas. Agora ele pode ser removido da lista.",
+      );
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "Não foi possível cancelar o pagamento.",
+      );
+    } finally {
+      setWorkingId(null);
+    }
+  }
+
+  async function removeTransaction(transaction: GiftTransaction) {
+    if (!window.confirm(`Remover o pedido de ${transaction.guestName} desta lista?`)) {
+      return;
+    }
+    setWorkingId(transaction.id);
+    setError("");
+    setNotice("");
+    try {
+      await adminApiFetch<void>(
+        `admin/dashboard/transactions/${transaction.id}`,
+        { method: "DELETE" },
+      );
+      await loadDashboard();
+      setNotice("Pedido removido da lista. O registro financeiro continua preservado.");
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "Não foi possível remover o pedido.",
+      );
+    } finally {
+      setWorkingId(null);
+    }
+  }
 
   const stats = [
     {
@@ -80,6 +145,7 @@ export default function AdminDashboardPage() {
       </div>
 
       {error && <div className="admin-alert">{error}</div>}
+      {notice && <div className="admin-alert admin-alert--success">{notice}</div>}
 
       <section className="admin-stats" aria-label="Resumo">
         {stats.map((stat) => (
@@ -93,8 +159,8 @@ export default function AdminDashboardPage() {
 
       <section className="admin-panel">
         <div className="admin-panel-header">
-          <h2>Movimentações recentes</h2>
-          <Link href="/admin/mensagens">Ver todas</Link>
+          <h2>Pedidos de presentes</h2>
+          <Link href="/admin/mensagens">Ver mensagens</Link>
         </div>
         {transactions.length ? (
           <div className="admin-table-wrap">
@@ -107,6 +173,7 @@ export default function AdminDashboardPage() {
                   <th>Pagamento</th>
                   <th>Status</th>
                   <th>Data</th>
+                  <th>Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -131,6 +198,39 @@ export default function AdminDashboardPage() {
                       </span>
                     </td>
                     <td>{formatDateTime(transaction.createdAt)}</td>
+                    <td>
+                      <div className="transaction-actions">
+                        {["CREATING", "PENDING"].includes(transaction.status) ? (
+                          <button
+                            type="button"
+                            className="transaction-action transaction-action--cancel"
+                            disabled={workingId === transaction.id}
+                            onClick={() => void cancelTransaction(transaction)}
+                          >
+                            {workingId === transaction.id ? (
+                              <LoaderCircle className="spin" />
+                            ) : (
+                              <Ban />
+                            )}
+                            Cancelar
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="transaction-action"
+                            disabled={workingId === transaction.id}
+                            onClick={() => void removeTransaction(transaction)}
+                          >
+                            {workingId === transaction.id ? (
+                              <LoaderCircle className="spin" />
+                            ) : (
+                              <Trash2 />
+                            )}
+                            Remover
+                          </button>
+                        )}
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>

@@ -25,5 +25,6 @@ export const statusLabel: Record<string, string> = {
   PAID: "Pago",
   FAILED: "Falhou",
   EXPIRED: "Expirado",
+  CANCELLED: "Cancelado",
   REFUNDED: "Estornado",
 };
