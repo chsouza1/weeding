@@ -6,6 +6,7 @@ import type {
   AlbumComment,
   AlbumEvent,
   AlbumPhoto,
+  AlbumPhotoImage,
   AlbumPhotoPage,
   AlbumProfile,
   AlbumSession,
@@ -43,6 +44,8 @@ type PreparedPhoto = {
   id: string;
   file: File;
   preview: string;
+  width: number;
+  height: number;
 };
 
 type UploadingPhoto = PreparedPhoto & {
@@ -61,6 +64,14 @@ function headers(session: AlbumSession | null, write = false) {
 
 function messageFrom(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
+}
+
+function albumUploadUrl(slug: string) {
+  const path = `album/events/${encodeURIComponent(slug)}/photos`;
+  if (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") {
+    return `/api/backend/${path}`;
+  }
+  return `https://api.anneliseecarlos.site/api/v1/${path}`;
 }
 
 function initials(name: string) {
@@ -100,7 +111,7 @@ async function prepareImage(file: File): Promise<PreparedPhoto> {
   } catch {
     throw new Error(`Não foi possível abrir ${file.name}. Use JPG, PNG, WebP ou uma foto compatível.`);
   }
-  const maximum = 2200;
+  const maximum = 2000;
   const scale = Math.min(1, maximum / Math.max(bitmap.width, bitmap.height));
   const width = Math.max(1, Math.round(bitmap.width * scale));
   const height = Math.max(1, Math.round(bitmap.height * scale));
@@ -117,7 +128,7 @@ async function prepareImage(file: File): Promise<PreparedPhoto> {
     canvas.toBlob(
       (result) => (result ? resolve(result) : reject(new Error("Falha ao comprimir a imagem."))),
       "image/jpeg",
-      0.84,
+      0.82,
     ),
   );
   const base = file.name.replace(/\.[^.]+$/, "").slice(0, 80) || "foto";
@@ -126,7 +137,130 @@ async function prepareImage(file: File): Promise<PreparedPhoto> {
     id: `${file.name}-${file.lastModified}-${crypto.randomUUID()}`,
     file: compressed,
     preview: URL.createObjectURL(compressed),
+    width,
+    height,
   };
+}
+
+type CarouselImage = AlbumPhotoImage;
+
+function imagesFor(photo: AlbumPhoto): CarouselImage[] {
+  return photo.images?.length
+    ? photo.images
+    : [{ id: photo.id, imageUrl: photo.imageUrl, width: photo.width, height: photo.height }];
+}
+
+function AlbumCarousel({
+  images,
+  alt,
+  onOpen,
+  uploading = false,
+  progress = 0,
+}: {
+  images: CarouselImage[];
+  alt: string;
+  onOpen?: (index: number) => void;
+  uploading?: boolean;
+  progress?: number;
+}) {
+  const [index, setIndex] = useState(0);
+  const touchStart = useRef<number | null>(null);
+  const didSwipe = useRef(false);
+  const cover = images[0];
+  const ratio = cover
+    ? Math.min(1.91, Math.max(0.8, cover.width / cover.height))
+    : 1;
+
+  function move(direction: -1 | 1) {
+    setIndex((value) => Math.min(images.length - 1, Math.max(0, value + direction)));
+  }
+
+  return (
+    <div
+      className="album-post-image album-carousel"
+      style={{ aspectRatio: String(ratio) }}
+      onTouchStart={(event) => {
+        didSwipe.current = false;
+        touchStart.current = event.touches[0]?.clientX ?? null;
+      }}
+      onTouchEnd={(event) => {
+        if (touchStart.current === null) return;
+        const distance = (event.changedTouches[0]?.clientX ?? touchStart.current) - touchStart.current;
+        if (Math.abs(distance) > 45) {
+          didSwipe.current = true;
+          move(distance > 0 ? -1 : 1);
+        }
+        touchStart.current = null;
+      }}
+    >
+      <div
+        className="album-carousel-track"
+        style={{ transform: `translateX(-${index * 100}%)` }}
+      >
+        {images.map((image, imageIndex) =>
+          onOpen ? (
+            <button
+              type="button"
+              className="album-carousel-slide"
+              key={image.id}
+              onClick={() => {
+                if (didSwipe.current) {
+                  didSwipe.current = false;
+                  return;
+                }
+                onOpen(imageIndex);
+              }}
+              aria-label={`${alt}, imagem ${imageIndex + 1} de ${images.length}`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={image.imageUrl} alt="" loading="lazy" />
+            </button>
+          ) : (
+            <span className="album-carousel-slide" key={image.id}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={image.imageUrl} alt="" />
+            </span>
+          ),
+        )}
+      </div>
+      {images.length > 1 && (
+        <>
+          <span className="album-carousel-count">{index + 1}/{images.length}</span>
+          {index > 0 && (
+            <button
+              type="button"
+              className="album-carousel-arrow album-carousel-arrow--left"
+              onClick={() => move(-1)}
+              aria-label="Foto anterior"
+            >
+              <ChevronLeft />
+            </button>
+          )}
+          {index < images.length - 1 && (
+            <button
+              type="button"
+              className="album-carousel-arrow album-carousel-arrow--right"
+              onClick={() => move(1)}
+              aria-label="Próxima foto"
+            >
+              <ChevronRight />
+            </button>
+          )}
+          <div className="album-carousel-dots" aria-hidden="true">
+            {images.map((image, dotIndex) => (
+              <span className={dotIndex === index ? "is-active" : ""} key={image.id} />
+            ))}
+          </div>
+        </>
+      )}
+      {uploading && (
+        <span className="album-uploading-badge">
+          <LoaderCircle className="spin" />
+          {progress < 100 ? `Enviando ${progress}%` : "Processando..."}
+        </span>
+      )}
+    </div>
+  );
 }
 
 export function AlbumExperience({ slug }: { slug: string }) {
@@ -153,6 +287,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
   const [uploadToken, setUploadToken] = useState<string | null>(null);
   const [uploadReset, setUploadReset] = useState(0);
   const [activePhoto, setActivePhoto] = useState<AlbumPhoto | null>(null);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [comments, setComments] = useState<AlbumComment[]>([]);
   const [comment, setComment] = useState("");
   const [commentToken, setCommentToken] = useState<string | null>(null);
@@ -360,7 +495,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
       data.append("turnstileToken", uploadToken);
       const result = await new Promise<AlbumUpload>((resolve, reject) => {
         const request = new XMLHttpRequest();
-        request.open("POST", `/api/backend/album/events/${encodeURIComponent(slug)}/photos`);
+        request.open("POST", albumUploadUrl(slug));
         request.setRequestHeader("X-Album-Token", session.token);
         request.setRequestHeader("X-Album-CSRF", session.csrfToken);
         request.upload.onprogress = (progressEvent) => {
@@ -481,16 +616,21 @@ export function AlbumExperience({ slug }: { slug: string }) {
     else inputRef.current?.click();
   }
 
+  function openPhoto(photo: AlbumPhoto, imageIndex = 0) {
+    setComments([]);
+    setComment("");
+    setActiveImageIndex(imageIndex);
+    setActivePhoto(photo);
+  }
+
   function movePhoto(direction: -1 | 1) {
     if (!activePhoto) return;
-    const index = photos.findIndex((photo) => photo.id === activePhoto.id);
-    const next = photos[index + direction];
-    if (next) {
-      setComments([]);
-      setComment("");
-      setActivePhoto(next);
-    }
+    const lastIndex = imagesFor(activePhoto).length - 1;
+    setActiveImageIndex((index) => Math.min(lastIndex, Math.max(0, index + direction)));
   }
+
+  const activeImages = activePhoto ? imagesFor(activePhoto) : [];
+  const activeImage = activeImages[activeImageIndex] ?? activeImages[0];
 
   return (
     <main className="album-page">
@@ -626,55 +766,59 @@ export function AlbumExperience({ slug }: { slug: string }) {
           <div className="album-feed-loading"><LoaderCircle className="spin" /><span>Revelando as memórias...</span></div>
         ) : photos.length || uploadingPhotos.length ? (
           <div className="album-feed">
-            {uploadingPhotos.map((photo, index) => (
+            {uploadingPhotos.length > 0 && (
               <article
                 className="album-post album-post--uploading"
-                key={photo.id}
-                ref={index === 0 ? uploadingPostRef : undefined}
+                key={uploadingPhotos[0].id}
+                ref={uploadingPostRef}
                 aria-busy="true"
               >
                 <header>
-                  <Avatar profile={photo.author} />
-                  <div><strong>{photo.author.displayName}</strong><small>enviando agora</small></div>
+                  <Avatar profile={uploadingPhotos[0].author} />
+                  <div><strong>{uploadingPhotos[0].author.displayName}</strong><small>enviando agora</small></div>
                 </header>
-                <div className="album-post-image">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={photo.preview} alt="Prévia da foto sendo enviada" />
-                  <span className="album-uploading-badge">
-                    <LoaderCircle className="spin" />
-                    {progress < 100 ? `Enviando ${progress}%` : "Processando..."}
-                  </span>
-                </div>
+                <AlbumCarousel
+                  images={uploadingPhotos.map((photo) => ({
+                    id: photo.id,
+                    imageUrl: photo.preview,
+                    width: photo.width,
+                    height: photo.height,
+                  }))}
+                  alt="Prévia das fotos sendo enviadas"
+                  uploading
+                  progress={progress}
+                />
                 <footer className="album-post-upload-footer">
                   <div className="album-post-upload-track">
                     <span style={{ width: `${Math.max(progress, progress === 100 ? 100 : 4)}%` }} />
                   </div>
-                  <strong>{progress < 100 ? "Sua foto já está no feed" : "Só mais um instante..."}</strong>
+                  <strong>{progress < 100 ? "Sua publicação já está no feed" : "Só mais um instante..."}</strong>
                 </footer>
               </article>
-            ))}
+            )}
             {photos.map((photo) => (
               <article className="album-post" key={photo.id}>
                 <header>
                   <Avatar profile={photo.author} />
                   <div><strong>{photo.author.displayName}</strong><small>{new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(photo.createdAt))}</small></div>
                 </header>
-                <button type="button" className="album-post-image" onClick={() => setActivePhoto(photo)} aria-label={`Abrir foto de ${photo.author.displayName}`}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={photo.imageUrl} alt={`Momento compartilhado por ${photo.author.displayName}`} loading="lazy" />
-                </button>
+                <AlbumCarousel
+                  images={imagesFor(photo)}
+                  alt={`Momento compartilhado por ${photo.author.displayName}`}
+                  onOpen={(imageIndex) => openPhoto(photo, imageIndex)}
+                />
                 <footer>
                   <div className="album-post-actions">
                     <button type="button" className={photo.likedByMe ? "is-liked" : ""} onClick={() => void toggleLike(photo)} aria-label={photo.likedByMe ? "Descurtir foto" : "Curtir foto"}>
                       <Heart fill={photo.likedByMe ? "currentColor" : "none"} />
                     </button>
-                    <button type="button" onClick={() => setActivePhoto(photo)} aria-label="Abrir comentários">
+                    <button type="button" onClick={() => openPhoto(photo)} aria-label="Abrir comentários">
                       <MessageCircle />
                     </button>
-                    <button type="button" className="album-post-open" onClick={() => setActivePhoto(photo)}>Ampliar foto</button>
+                    <button type="button" className="album-post-open" onClick={() => openPhoto(photo)}>Ampliar foto</button>
                   </div>
                   <strong className="album-post-likes">{photo.likes} {photo.likes === 1 ? "curtida" : "curtidas"}</strong>
-                  <button type="button" className="album-post-comments-link" onClick={() => setActivePhoto(photo)}>
+                  <button type="button" className="album-post-comments-link" onClick={() => openPhoto(photo)}>
                     {photo.comments ? `Ver ${photo.comments === 1 ? "o comentário" : `os ${photo.comments} comentários`}` : "Adicionar um comentário"}
                   </button>
                 </footer>
@@ -730,10 +874,19 @@ export function AlbumExperience({ slug }: { slug: string }) {
       {activePhoto && (
         <div className="album-lightbox" role="dialog" aria-modal="true" aria-label="Foto e comentários">
           <button type="button" className="album-lightbox-close" onClick={() => setActivePhoto(null)}><X /></button>
-          <button type="button" className="album-lightbox-arrow album-lightbox-arrow--left" onClick={() => movePhoto(-1)}><ChevronLeft /></button>
+          {activeImageIndex > 0 && (
+            <button type="button" className="album-lightbox-arrow album-lightbox-arrow--left" onClick={() => movePhoto(-1)} aria-label="Foto anterior"><ChevronLeft /></button>
+          )}
           <div className="album-lightbox-image">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={activePhoto.imageUrl} alt={`Foto de ${activePhoto.author.displayName}`} />
+            {activeImage && (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={activeImage.imageUrl} alt={`Foto de ${activePhoto.author.displayName}`} />
+                {activeImages.length > 1 && (
+                  <span className="album-lightbox-count">{activeImageIndex + 1}/{activeImages.length}</span>
+                )}
+              </>
+            )}
           </div>
           <aside className="album-comments-panel">
             <header><Avatar profile={activePhoto.author} /><div><strong>{activePhoto.author.displayName}</strong><small>Compartilhou este momento</small></div></header>
@@ -751,7 +904,9 @@ export function AlbumExperience({ slug }: { slug: string }) {
               <div><input maxLength={300} value={comment} onChange={(change) => setComment(change.target.value)} placeholder="Escreva um carinho..." /><button type="submit" disabled={!comment.trim() || !commentToken || sendingComment} aria-label="Enviar comentário">{sendingComment ? <LoaderCircle className="spin" /> : <Send />}</button></div>
             </form>
           </aside>
-          <button type="button" className="album-lightbox-arrow album-lightbox-arrow--right" onClick={() => movePhoto(1)}><ChevronRight /></button>
+          {activeImageIndex < activeImages.length - 1 && (
+            <button type="button" className="album-lightbox-arrow album-lightbox-arrow--right" onClick={() => movePhoto(1)} aria-label="Próxima foto"><ChevronRight /></button>
+          )}
         </div>
       )}
     </main>

@@ -86,7 +86,12 @@ export default function AdminAlbumPage() {
   }, [load]);
 
   async function removePhoto(photo: AlbumPhoto) {
-    if (!window.confirm("Excluir esta foto definitivamente do álbum?")) return;
+    const amount = photo.images?.length ?? 1;
+    if (!window.confirm(
+      amount > 1
+        ? `Excluir esta publicação e suas ${amount} fotos definitivamente do álbum?`
+        : "Excluir esta foto definitivamente do álbum?",
+    )) return;
     setWorking(`${photo.id}-delete`);
     setError("");
     try {
@@ -94,6 +99,24 @@ export default function AdminAlbumPage() {
         method: "DELETE",
       });
       setSuccess("Foto excluída do álbum e do armazenamento.");
+      await load();
+    } catch (caught) {
+      setError(reason(caught, "Não foi possível excluir a foto."));
+    } finally {
+      setWorking("");
+    }
+  }
+
+  async function removeImage(photo: AlbumPhoto, imageId: string) {
+    if (!window.confirm("Excluir somente esta foto da publicação?")) return;
+    setWorking(`${imageId}-delete`);
+    setError("");
+    try {
+      await adminApiFetch<void>(
+        `admin/album/events/${slug}/photos/${photo.id}/images/${imageId}`,
+        { method: "DELETE" },
+      );
+      setSuccess("Foto removida da publicação e do armazenamento.");
       await load();
     } catch (caught) {
       setError(reason(caught, "Não foi possível excluir a foto."));
@@ -254,8 +277,36 @@ export default function AdminAlbumPage() {
           <div className="album-admin-grid">
             {photos.map((photo) => (
               <article key={photo.id}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={photo.imageUrl} alt={`Foto enviada por ${photo.author.displayName}`} />
+                <div className="album-admin-images">
+                  {(photo.images?.length
+                    ? photo.images
+                    : [{ id: photo.id, imageUrl: photo.imageUrl }]
+                  ).map((image) => (
+                    <span key={image.id}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={image.imageUrl} alt={`Foto enviada por ${photo.author.displayName}`} />
+                      {(photo.images?.length ?? 1) > 1 && (
+                        <button
+                          type="button"
+                          disabled={!!working}
+                          onClick={() => void removeImage(photo, image.id)}
+                          aria-label="Remover somente esta foto"
+                        >
+                          {working === `${image.id}-delete` ? (
+                            <LoaderCircle className="spin" />
+                          ) : (
+                            <Trash2 />
+                          )}
+                        </button>
+                      )}
+                    </span>
+                  ))}
+                </div>
+                {(photo.images?.length ?? 1) > 1 && (
+                  <span className="album-admin-carousel-badge">
+                    <Images /> {photo.images?.length} fotos
+                  </span>
+                )}
                 <div className="album-admin-photo-info">
                   <strong>{photo.author.displayName}</strong>
                   <span>{formatMoment(photo.createdAt)}</span>

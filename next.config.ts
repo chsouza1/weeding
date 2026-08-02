@@ -14,7 +14,7 @@ const nextConfig: NextConfig = {
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: blob: https://res.cloudinary.com",
               "font-src 'self' data:",
-              "connect-src 'self' https://challenges.cloudflare.com",
+              "connect-src 'self' https://api.anneliseecarlos.site https://challenges.cloudflare.com",
               "frame-src https://challenges.cloudflare.com",
               "object-src 'none'",
               "base-uri 'self'",

@@ -3261,6 +3261,7 @@ img {
 }
 
 .album-post-image {
+  position: relative;
   display: grid;
   width: 100%;
   min-height: 240px;
@@ -3270,6 +3271,100 @@ img {
   background: #e3e5df;
   cursor: zoom-in;
   place-items: center;
+}
+
+.album-carousel-track {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  transition: transform 300ms ease;
+  will-change: transform;
+}
+
+.album-carousel {
+  touch-action: pan-y;
+}
+
+.album-carousel-slide {
+  display: grid;
+  min-width: 100%;
+  height: 100%;
+  flex: 0 0 100%;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+  place-items: center;
+}
+
+.album-carousel-arrow {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 50%;
+  background: rgba(20, 37, 31, 0.72);
+  box-shadow: 0 4px 18px rgba(8, 20, 15, 0.22);
+  color: #fff;
+  cursor: pointer;
+  place-items: center;
+  backdrop-filter: blur(7px);
+}
+
+.album-carousel-arrow--left {
+  left: 12px;
+}
+
+.album-carousel-arrow--right {
+  right: 12px;
+}
+
+.album-carousel-arrow svg {
+  width: 20px;
+  height: 20px;
+}
+
+.album-carousel-count,
+.album-lightbox-count {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  right: 12px;
+  min-width: 43px;
+  border-radius: 16px;
+  background: rgba(20, 37, 31, 0.78);
+  color: #fff;
+  padding: 7px 10px;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+  backdrop-filter: blur(7px);
+}
+
+.album-carousel-dots {
+  position: absolute;
+  z-index: 3;
+  bottom: 12px;
+  left: 50%;
+  display: flex;
+  gap: 5px;
+  transform: translateX(-50%);
+}
+
+.album-carousel-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 1px 4px rgba(8, 20, 15, 0.25);
+}
+
+.album-carousel-dots span.is-active {
+  background: #fff;
 }
 
 .album-post-image img {
@@ -3679,6 +3774,7 @@ img {
 }
 
 .album-lightbox-image {
+  position: relative;
   display: grid;
   min-width: 0;
   padding: 46px;
@@ -3690,6 +3786,11 @@ img {
   height: 100%;
   max-height: calc(100vh - 92px);
   object-fit: contain;
+}
+
+.album-lightbox-count {
+  top: 18px;
+  right: 18px;
 }
 
 .album-lightbox-close,
@@ -4304,17 +4405,74 @@ img {
 }
 
 .album-admin-grid > article {
+  position: relative;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 4px;
   background: #fff;
 }
 
-.album-admin-grid > article > img {
+.album-admin-carousel-badge {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  display: inline-flex;
+  min-height: 27px;
+  align-items: center;
+  gap: 5px;
+  border-radius: 15px;
+  background: rgba(20, 37, 31, 0.78);
+  color: #fff;
+  padding: 5px 9px;
+  font-size: 8px;
+  font-weight: 700;
+  backdrop-filter: blur(6px);
+}
+
+.album-admin-carousel-badge svg {
+  width: 12px;
+  height: 12px;
+}
+
+.album-admin-images {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+
+.album-admin-images > span {
+  position: relative;
+  min-width: 100%;
+  scroll-snap-align: start;
+}
+
+.album-admin-images img {
+  display: block;
   width: 100%;
   aspect-ratio: 1;
   background: var(--meadow);
   object-fit: cover;
+}
+
+.album-admin-images button {
+  position: absolute;
+  right: 9px;
+  bottom: 9px;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  background: rgba(157, 56, 56, 0.86);
+  color: #fff;
+  cursor: pointer;
+  place-items: center;
+  backdrop-filter: blur(6px);
+}
+
+.album-admin-images button svg {
+  width: 14px;
+  height: 14px;
 }
 
 .album-admin-photo-info {

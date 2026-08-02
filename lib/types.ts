@@ -132,11 +132,19 @@ export type AlbumSession = {
   event: AlbumEvent;
 };
 
+export type AlbumPhotoImage = {
+  id: string;
+  imageUrl: string;
+  width: number;
+  height: number;
+};
+
 export type AlbumPhoto = {
   id: string;
   imageUrl: string;
   width: number;
   height: number;
+  images?: AlbumPhotoImage[];
   author: AlbumProfile;
   likes: number;
   likedByMe: boolean;
