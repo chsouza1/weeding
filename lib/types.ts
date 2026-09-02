@@ -21,8 +21,34 @@ export type Gift = {
   imagePublicId?: string | null;
   active: boolean;
   displayOrder: number;
+  receiptType: "PIX" | "LOJA_EXTERNA";
+  externalUrl: string | null;
+  partnerStore: "MAGAZINE_LUIZA" | "HAVAN" | "CAMICADO" | "OUTRA" | null;
   createdAt?: string;
   updatedAt?: string;
+};
+
+export type Guest = {
+  id: string;
+  name: string;
+  inviteCode: string;
+  allowedCompanions: number;
+  confirmedCompanions: number;
+  attendanceConfirmed: boolean;
+  rsvpStatus: "PENDENTE" | "CONFIRMADO" | "RECUSADO";
+  phone: string | null;
+  whatsappStatus: "PENDENTE" | "ENVIANDO" | "ENVIADO" | "ERRO";
+  whatsappError: string | null;
+  whatsappSentAt: string | null;
+  respondedAt: string | null;
+  createdAt: string;
+};
+
+export type RsvpGuest = {
+  name: string;
+  allowedCompanions: number;
+  confirmedCompanions: number;
+  status: "PENDENTE" | "CONFIRMADO" | "RECUSADO";
 };
 
 export type GuestMessage = {

@@ -4,10 +4,14 @@ Site de casamento em Next.js/React com:
 
 - página pública responsiva e conteúdo carregado pela API;
 - catálogo de presentes simbólicos;
+- presentes por PIX ou redirecionamento para Magalu, Havan, Camicado e outras lojas;
+- convite virtual com envelope, Save the Date, RSVP, traje, manual e mapas;
+- tema claro/escuro com padrão do sistema e preferência persistida;
 - checkout por Pix e cartão de crédito integrado ao Spring Boot/Asaas;
 - Cloudflare Turnstile no pagamento e no login administrativo;
 - painel administrativo protegido por JWT;
 - CRUD de presentes e upload de imagens pelo backend/Cloudinary;
+- gestão de convidados e disparo em lote pelo WhatsApp;
 - edição dos textos e detalhes do evento;
 - dashboard de pagamentos e mensagens dos convidados.
 
@@ -54,6 +58,7 @@ credenciais de administrador configuradas no backend.
 - cartão: `POST /api/v1/checkout/card`
 - retorno do cartão: `/checkout/retorno`
 - imagens: enviadas pelo painel ao backend, que integra com o Cloudinary
+- convidados e RSVP: `/api/v1/admin/convidados` e `/api/v1/rsvp/**`
 - pagamentos: criados e confirmados exclusivamente pelo backend/Asaas
 
 O cartão abre o Checkout hospedado do Asaas; o site não recebe nem armazena

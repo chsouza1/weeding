@@ -51,8 +51,14 @@ export const adminHeaders = (): Record<string, string> => {
   return token ? { Authorization: `Bearer ${token}` } : {};
 };
 
-export const clearAdminSession = () => {
+export const clearAdminSession = async () => {
   if (typeof window !== "undefined") {
+    const token = window.sessionStorage.getItem("wedding_admin_token");
+    await fetch("/api/backend/admin/auth/logout", {
+      method: "POST",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      keepalive: true,
+    }).catch(() => undefined);
     window.sessionStorage.removeItem("wedding_admin_token");
     window.sessionStorage.removeItem("wedding_admin_expires");
   }
@@ -76,7 +82,7 @@ export async function adminApiFetch<T>(
       error.status === 401 &&
       typeof window !== "undefined"
     ) {
-      clearAdminSession();
+      void clearAdminSession();
       window.location.assign("/admin/login");
     }
     throw error;

@@ -25,10 +25,13 @@ async function proxy(
     "x-album-token",
     "x-album-csrf",
     "accept",
+    "cookie",
+    "x-forwarded-for",
   ]) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }
+  headers.set("x-forwarded-proto", request.nextUrl.protocol.replace(":", ""));
 
   const hasBody = !["GET", "HEAD"].includes(request.method);
   try {
@@ -45,6 +48,8 @@ async function proxy(
     if (location) responseHeaders.set("location", location);
     const disposition = response.headers.get("content-disposition");
     if (disposition) responseHeaders.set("content-disposition", disposition);
+    const setCookie = response.headers.get("set-cookie");
+    if (setCookie) responseHeaders.set("set-cookie", setCookie);
     return new Response(response.body, {
       status: response.status,
       headers: responseHeaders,

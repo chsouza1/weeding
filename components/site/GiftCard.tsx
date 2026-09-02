@@ -4,6 +4,7 @@ import {
   BedDouble,
   Coffee,
   CookingPot,
+  ExternalLink,
   House,
   Plane,
   Refrigerator,
@@ -42,7 +43,13 @@ export function GiftCard({ gift, index = 0 }: { gift: Gift; index?: number }) {
         <p>{gift.description}</p>
         <div className="gift-card-footer">
           <strong>{formatCurrency(Number(gift.price))}</strong>
-          <Link href={`/checkout/${gift.id}`}>Presentear</Link>
+          {gift.receiptType === "LOJA_EXTERNA" && gift.externalUrl ? (
+            <a href={gift.externalUrl} target="_blank" rel="noopener noreferrer">
+              Ir para {gift.partnerStore === "MAGAZINE_LUIZA" ? "Magalu" : gift.partnerStore === "CAMICADO" ? "Camicado" : gift.partnerStore === "HAVAN" ? "Havan" : "a loja"} <ExternalLink size={13} />
+            </a>
+          ) : (
+            <Link href={`/checkout/${gift.id}`}>Presentear via PIX</Link>
+          )}
         </div>
       </div>
     </article>

@@ -23,6 +23,9 @@ type GiftForm = {
   imagePublicId: string;
   active: boolean;
   displayOrder: string;
+  receiptType: "PIX" | "LOJA_EXTERNA";
+  externalUrl: string;
+  partnerStore: "MAGAZINE_LUIZA" | "HAVAN" | "CAMICADO" | "OUTRA";
 };
 
 const emptyForm: GiftForm = {
@@ -33,6 +36,9 @@ const emptyForm: GiftForm = {
   imagePublicId: "",
   active: true,
   displayOrder: "0",
+  receiptType: "PIX",
+  externalUrl: "",
+  partnerStore: "MAGAZINE_LUIZA",
 };
 
 const toForm = (gift: Gift): GiftForm => ({
@@ -44,6 +50,9 @@ const toForm = (gift: Gift): GiftForm => ({
   imagePublicId: gift.imagePublicId ?? "",
   active: gift.active,
   displayOrder: String(gift.displayOrder),
+  receiptType: gift.receiptType ?? "PIX",
+  externalUrl: gift.externalUrl ?? "",
+  partnerStore: gift.partnerStore ?? "MAGAZINE_LUIZA",
 });
 
 export default function AdminGiftsPage() {
@@ -144,6 +153,9 @@ export default function AdminGiftsPage() {
         imagePublicId: form.imagePublicId || null,
         active: form.active,
         displayOrder: Number(form.displayOrder),
+        receiptType: form.receiptType,
+        externalUrl: form.receiptType === "LOJA_EXTERNA" ? form.externalUrl : null,
+        partnerStore: form.receiptType === "LOJA_EXTERNA" ? form.partnerStore : null,
       };
       const gift = await adminApiFetch<Gift>(
         form.id ? `admin/gifts/${form.id}` : "admin/gifts",
@@ -280,6 +292,28 @@ export default function AdminGiftsPage() {
                 }
               />
             </label>
+            <label className="admin-field">
+              Forma de recebimento
+              <select value={form.receiptType} onChange={(event) => setForm({ ...form, receiptType: event.target.value as GiftForm["receiptType"] })}>
+                <option value="PIX">PIX pelo site</option>
+                <option value="LOJA_EXTERNA">Lista em loja externa</option>
+              </select>
+            </label>
+            {form.receiptType === "LOJA_EXTERNA" && <>
+              <label className="admin-field">
+                Loja parceira
+                <select value={form.partnerStore} onChange={(event) => setForm({ ...form, partnerStore: event.target.value as GiftForm["partnerStore"] })}>
+                  <option value="MAGAZINE_LUIZA">Magazine Luiza</option>
+                  <option value="HAVAN">Havan</option>
+                  <option value="CAMICADO">Camicado</option>
+                  <option value="OUTRA">Outra</option>
+                </select>
+              </label>
+              <label className="admin-field admin-field--wide">
+                URL da lista externa
+                <input required type="url" pattern="https://.*" maxLength={1000} value={form.externalUrl} onChange={(event) => setForm({ ...form, externalUrl: event.target.value })} placeholder="https://..." />
+              </label>
+            </>}
             <label className="admin-field admin-field--wide">
               Fotografia
               {form.imageUrl ? (
@@ -360,6 +394,7 @@ export default function AdminGiftsPage() {
                     <th>Presente</th>
                     <th>Valor</th>
                     <th>Ordem</th>
+                    <th>Recebimento</th>
                     <th>Visibilidade</th>
                     <th>Ações</th>
                   </tr>
@@ -385,6 +420,7 @@ export default function AdminGiftsPage() {
                       </td>
                       <td>{formatCurrency(Number(gift.price))}</td>
                       <td>{gift.displayOrder}</td>
+                      <td>{gift.receiptType === "LOJA_EXTERNA" ? (gift.partnerStore ?? "Loja externa").replaceAll("_", " ") : "PIX"}</td>
                       <td>
                         <span
                           className={`status-pill status-pill--${gift.active ? "paid" : "pending"}`}

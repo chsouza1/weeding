@@ -18,6 +18,7 @@ import { Countdown } from "./Countdown";
 import { GiftCard } from "./GiftCard";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
+import { Reveal } from "@/components/motion/Reveal";
 
 export function WeddingHome() {
   const [settings, setSettings] = useState<SiteSettings>(fallbackSettings);
@@ -205,7 +206,7 @@ export function WeddingHome() {
 
         <div className="gifts-grid">
           {gifts.slice(0, 3).map((gift, index) => (
-            <GiftCard gift={gift} index={index} key={gift.id} />
+            <Reveal delay={index * 90} key={gift.id}><GiftCard gift={gift} index={index} /></Reveal>
           ))}
         </div>
 

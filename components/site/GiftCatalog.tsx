@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { GiftCard } from "./GiftCard";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
+import { Reveal } from "@/components/motion/Reveal";
 
 export function GiftCatalog() {
   const [gifts, setGifts] = useState<Gift[]>(fallbackGifts);
@@ -51,7 +52,7 @@ export function GiftCatalog() {
         )}
         <div className="gifts-grid gifts-grid--catalog">
           {gifts.map((gift, index) => (
-            <GiftCard gift={gift} index={index} key={gift.id} />
+            <Reveal delay={Math.min(index, 5) * 70} key={gift.id}><GiftCard gift={gift} index={index} /></Reveal>
           ))}
         </div>
       </section>
