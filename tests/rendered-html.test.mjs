@@ -35,7 +35,10 @@ test("renderiza a página do casamento no servidor", async () => {
   assert.match(html, /Carlos/i);
   assert.match(html, /Lista de presentes/i);
   assert.match(html, /country-sunset-hero\.png/i);
-  assert.match(html, /class="hero-copy"/i);
+  assert.match(html, /class="wedding-envelope-cover"/i);
+  assert.match(html, /class="wax-seal-button"/i);
+  assert.match(html, /class="invitation-card"/i);
+  assert.match(html, /class="classic-monogram"/i);
   assert.match(html, /Nós vamos nos casar/i);
   assert.match(html, /Paróquia São Pedro do Umbará/i);
   assert.doesNotMatch(html, /entre o céu e o campo/i);
