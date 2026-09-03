@@ -26,6 +26,7 @@ import {
   MessageCircle,
   Pencil,
   Send,
+  Sparkles,
   Upload,
   UserRound,
   X,
@@ -149,6 +150,27 @@ function imagesFor(photo: AlbumPhoto): CarouselImage[] {
     ? photo.images
     : [{ id: photo.id, imageUrl: photo.imageUrl, width: photo.width, height: photo.height }];
 }
+
+const fallbackHighlights: CarouselImage[] = [
+  {
+    id: "wedding-highlight-1",
+    imageUrl: "/images/wedding-detail.jpg",
+    width: 1200,
+    height: 1800,
+  },
+  {
+    id: "wedding-highlight-2",
+    imageUrl: "/images/country-ceremony-wide.jpg",
+    width: 1920,
+    height: 1080,
+  },
+  {
+    id: "wedding-highlight-3",
+    imageUrl: "/images/wedding-table.jpg",
+    width: 1800,
+    height: 1200,
+  },
+];
 
 function AlbumCarousel({
   images,
@@ -631,6 +653,8 @@ export function AlbumExperience({ slug }: { slug: string }) {
 
   const activeImages = activePhoto ? imagesFor(activePhoto) : [];
   const activeImage = activeImages[activeImageIndex] ?? activeImages[0];
+  const featuredImages = photos.flatMap(imagesFor).slice(0, 3);
+  const heroMoments = [...featuredImages, ...fallbackHighlights].slice(0, 3);
 
   return (
     <main className="album-page">
@@ -663,18 +687,40 @@ export function AlbumExperience({ slug }: { slug: string }) {
       </header>
 
       <section className="album-intro">
-        <div>
-          <p> Cada olhar, cada abraço, cada instante</p>
+        <div className="album-intro-copy">
+          <span className="album-live-pill">
+            <i /> {event?.uploadsEnabled ? "Álbum aberto" : "Álbum para recordar"}
+          </span>
+          <p><Sparkles /> Cada olhar, cada abraço, cada instante</p>
           <h1>O nosso dia,<br /><em>pelos seus olhos.</em></h1>
-          <span>
+          <span className="album-intro-description">
             Fotografe, compartilhe e ajude a guardar as memórias que só quem estava lá poderia ver.
           </span>
+          <div className="album-intro-actions">
+            <button
+              type="button"
+              className="album-upload-button album-hero-upload"
+              onClick={openUpload}
+              disabled={preparing || !event?.uploadsEnabled}
+            >
+              <ImagePlus /> Compartilhar um momento
+            </button>
+            <a href="#memorias">Explorar as memórias</a>
+          </div>
+          <div className="album-hero-stats" aria-label="Resumo do álbum">
+            <span><strong>{event?.approvedPhotos ?? 0}</strong> fotos</span>
+            <span><strong>{event?.guests ?? 0}</strong> convidados</span>
+          </div>
         </div>
-        <div className="album-intro-card">
-          <Images />
-          <strong>{event?.approvedPhotos ?? 0}</strong>
-          <span>momentos compartilhados</span>
-          <small>{event?.guests ?? 0} convidados participando</small>
+
+        <div className="album-hero-collage" aria-label="Destaques do álbum">
+          {heroMoments.map((image, index) => (
+            <figure key={image.id} className={`album-hero-photo album-hero-photo--${index + 1}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={image.imageUrl} alt="Momento especial do casamento" />
+            </figure>
+          ))}
+          <span className="album-collage-note"><Camera /> memórias de quem viveu</span>
         </div>
       </section>
 
@@ -691,10 +737,15 @@ export function AlbumExperience({ slug }: { slug: string }) {
 
       <section className="album-composer">
         <div className="album-composer-copy">
-          <span className="album-composer-icon"><Camera /></span>
+          {session ? (
+            <Avatar profile={session.profile} />
+          ) : (
+            <span className="album-composer-icon"><Camera /></span>
+          )}
           <div>
-            <strong>Você viveu um momento especial?</strong>
-            <span>Compartilhe até 6 fotos por vez. Nós cuidamos da qualidade.</span>
+            <span className="album-composer-eyebrow">Compartilhe no álbum</span>
+            <strong>Qual momento você quer guardar?</strong>
+            <span>Publique até 6 fotos de uma vez.</span>
           </div>
         </div>
         <input
@@ -753,9 +804,13 @@ export function AlbumExperience({ slug }: { slug: string }) {
         )}
       </section>
 
-      <section className="album-feed-section">
+      <section className="album-feed-section" id="memorias">
         <div className="album-feed-heading">
-          <div><p>Memórias do dia</p><h2>Momentos compartilhados</h2></div>
+          <div>
+            <p>Memórias do dia</p>
+            <h2>Momentos compartilhados</h2>
+            <span>{event?.approvedPhotos ?? 0} registros feitos pelos convidados</span>
+          </div>
           <div className="album-sort" aria-label="Ordenação do álbum">
             <button type="button" className={sort === "recent" ? "is-active" : ""} onClick={() => setSort("recent")}>Recentes</button>
             <button type="button" className={sort === "popular" ? "is-active" : ""} onClick={() => setSort("popular")}>Mais amadas</button>
@@ -801,6 +856,9 @@ export function AlbumExperience({ slug }: { slug: string }) {
                 <header>
                   <Avatar profile={photo.author} />
                   <div><strong>{photo.author.displayName}</strong><small>{new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(photo.createdAt))}</small></div>
+                  <span className="album-post-kind">
+                    {imagesFor(photo).length > 1 ? `${imagesFor(photo).length} fotos` : "1 momento"}
+                  </span>
                 </header>
                 <AlbumCarousel
                   images={imagesFor(photo)}
@@ -811,23 +869,36 @@ export function AlbumExperience({ slug }: { slug: string }) {
                   <div className="album-post-actions">
                     <button type="button" className={photo.likedByMe ? "is-liked" : ""} onClick={() => void toggleLike(photo)} aria-label={photo.likedByMe ? "Descurtir foto" : "Curtir foto"}>
                       <Heart fill={photo.likedByMe ? "currentColor" : "none"} />
+                      <span>{photo.likedByMe ? "Curtido" : "Curtir"}</span>
                     </button>
                     <button type="button" onClick={() => openPhoto(photo)} aria-label="Abrir comentários">
                       <MessageCircle />
+                      <span>Comentar</span>
                     </button>
-                    <button type="button" className="album-post-open" onClick={() => openPhoto(photo)}>Ampliar foto</button>
+                    <button type="button" className="album-post-open" onClick={() => openPhoto(photo)}>
+                      <Images /><span>Ver foto</span>
+                    </button>
                   </div>
-                  <strong className="album-post-likes">{photo.likes} {photo.likes === 1 ? "curtida" : "curtidas"}</strong>
-                  <button type="button" className="album-post-comments-link" onClick={() => openPhoto(photo)}>
-                    {photo.comments ? `Ver ${photo.comments === 1 ? "o comentário" : `os ${photo.comments} comentários`}` : "Adicionar um comentário"}
-                  </button>
+                  <div className="album-post-engagement">
+                    <strong className="album-post-likes">{photo.likes} {photo.likes === 1 ? "curtida" : "curtidas"}</strong>
+                    <button type="button" className="album-post-comments-link" onClick={() => openPhoto(photo)}>
+                      {photo.comments ? `${photo.comments} ${photo.comments === 1 ? "comentário" : "comentários"}` : "Seja o primeiro a comentar"}
+                    </button>
+                  </div>
                 </footer>
               </article>
             ))}
           </div>
         ) : (
           <div className="album-empty">
-            <Camera /><h3>A primeira memória pode ser sua.</h3><p>Assim que alguém enviar uma foto, ela aparecerá aqui para todos.</p>
+            <Camera />
+            <h3>A primeira memória pode ser sua.</h3>
+            <p>Assim que alguém enviar uma foto, ela aparecerá aqui para todos.</p>
+            {event?.uploadsEnabled && (
+              <button type="button" className="album-upload-button" onClick={openUpload}>
+                <ImagePlus /> Publicar a primeira foto
+              </button>
+            )}
           </div>
         )}
         <div ref={sentinelRef} className="album-sentinel">
@@ -838,6 +909,17 @@ export function AlbumExperience({ slug }: { slug: string }) {
       <footer className="album-footer">
         <span>A <i>&</i> C</span><p>Feito de amor e das memórias de quem esteve conosco.</p>
       </footer>
+
+      {event?.uploadsEnabled && (
+        <button
+          type="button"
+          className="album-mobile-upload"
+          onClick={openUpload}
+          aria-label="Adicionar fotos ao álbum"
+        >
+          <ImagePlus /> <span>Publicar</span>
+        </button>
+      )}
 
       {(onboarding || profileOpen) && (
         <div className="album-modal-backdrop" role="presentation">
