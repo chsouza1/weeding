@@ -3619,10 +3619,12 @@ img {
   position: fixed;
   z-index: 100;
   inset: 0;
-  display: grid;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
   padding: 20px;
   overflow-y: auto;
-  place-items: center;
+  overscroll-behavior: contain;
   background: rgba(20, 37, 31, 0.78);
   backdrop-filter: blur(8px);
 }
@@ -3632,6 +3634,7 @@ img {
   display: grid;
   justify-items: center;
   width: min(460px, 100%);
+  margin-block: auto;
   padding: 50px 46px 40px;
   border: 1px solid rgba(173, 141, 93, 0.3);
   border-radius: 7px;
@@ -3926,7 +3929,7 @@ img {
 
 .album-comment-form > div:last-child {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 41px;
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 
 .album-comment-form input {
@@ -3942,13 +3945,16 @@ img {
 }
 
 .album-comment-form button {
-  display: grid;
+  display: inline-flex;
+  min-width: 86px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   border: 0;
   border-radius: 0 3px 3px 0;
   background: var(--forest);
   color: #fff;
   cursor: pointer;
-  place-items: center;
 }
 
 .album-comment-form button:disabled {
@@ -3957,6 +3963,11 @@ img {
 
 .album-comment-form button svg {
   width: 15px;
+}
+
+.album-comment-form button span {
+  font-size: 9px;
+  font-weight: 800;
 }
 
 @media (max-width: 900px) {
@@ -4888,12 +4899,21 @@ img {
   }
 
   .album-lightbox {
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
     grid-template-columns: 1fr;
-    grid-template-rows: minmax(52vh, auto) auto;
+    grid-template-rows: minmax(180px, 42dvh) minmax(0, 1fr);
   }
 
   .album-lightbox-image {
-    padding: 46px 8px 14px;
+    min-height: 0;
+    overflow: hidden;
+    padding: 46px 8px 10px;
+  }
+
+  .album-lightbox-image img {
+    max-height: 100%;
   }
 
   .album-lightbox-arrow {
@@ -4909,9 +4929,76 @@ img {
   }
 
   .album-comments-panel {
-    min-height: 52vh;
+    min-height: 0;
     margin: 0;
     border-radius: 18px 18px 0 0;
+  }
+
+  .album-comments-list {
+    min-height: 0;
+    overscroll-behavior: contain;
+  }
+
+  .album-comment-form {
+    position: relative;
+    z-index: 2;
+    padding: 10px 14px max(12px, env(safe-area-inset-bottom));
+    background: var(--paper);
+  }
+
+  .album-comment-form input,
+  .album-profile-modal form input {
+    font-size: 16px;
+  }
+
+  .album-comment-form input {
+    height: 50px;
+  }
+
+  .album-comment-form button {
+    min-width: 96px;
+  }
+
+  .album-lightbox:has(.album-comment-form:focus-within) {
+    grid-template-rows: 0 minmax(0, 1fr);
+  }
+
+  .album-lightbox:has(.album-comment-form:focus-within) .album-lightbox-image,
+  .album-lightbox:has(.album-comment-form:focus-within) .album-lightbox-arrow {
+    visibility: hidden;
+  }
+}
+
+@media (max-width: 760px), (max-height: 640px) {
+  .album-modal-backdrop {
+    padding: 12px;
+  }
+
+  .album-profile-modal {
+    padding: 30px 22px 24px;
+  }
+
+  .album-profile-art {
+    width: 54px;
+    height: 54px;
+    margin-bottom: 14px;
+  }
+
+  .album-profile-modal h2 {
+    font-size: 29px;
+  }
+
+  .album-profile-description {
+    margin: 11px 0 17px;
+  }
+
+  .album-profile-modal form input {
+    min-height: 52px;
+    font-size: 16px;
+  }
+
+  .album-profile-modal > a {
+    margin-top: 14px;
   }
 }
 

@@ -401,6 +401,15 @@ export function AlbumExperience({ slug }: { slug: string }) {
       .catch((reason) => setError(messageFrom(reason, "Não foi possível abrir os comentários.")));
   }, [activePhoto, slug]);
 
+  useEffect(() => {
+    if (!onboarding && !profileOpen && !activePhoto) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [activePhoto, onboarding, profileOpen]);
+
   function saveSession(value: AlbumSession) {
     setSession(value);
     setEvent(value.event);
@@ -941,7 +950,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
             )}
             <form onSubmit={onboarding ? start : updateProfile}>
               <label>Seu nome ou apelido
-                <input autoFocus required maxLength={60} value={name} onChange={(change) => setName(change.target.value)} placeholder="Ex.: Tia Ana" />
+                <input autoFocus required autoComplete="name" enterKeyHint="go" maxLength={60} value={name} onChange={(change) => setName(change.target.value)} placeholder="Ex.: Tia Ana" />
               </label>
               <button className="album-upload-button" type="submit" disabled={savingProfile || !name.trim()}>
                 {savingProfile ? <LoaderCircle className="spin" /> : !onboarding ? <Check /> : null}
@@ -983,7 +992,13 @@ export function AlbumExperience({ slug }: { slug: string }) {
             </div>
             <form className="album-comment-form" onSubmit={sendComment}>
               <TurnstileWidget action="album_comment" onTokenChange={setCommentToken} resetKey={commentReset} />
-              <div><input maxLength={300} value={comment} onChange={(change) => setComment(change.target.value)} placeholder="Escreva um carinho..." /><button type="submit" disabled={!comment.trim() || !commentToken || sendingComment} aria-label="Enviar comentário">{sendingComment ? <LoaderCircle className="spin" /> : <Send />}</button></div>
+              <div className="album-comment-compose">
+                <input enterKeyHint="send" maxLength={300} value={comment} onChange={(change) => setComment(change.target.value)} placeholder="Escreva um carinho..." />
+                <button type="submit" disabled={!comment.trim() || !commentToken || sendingComment} aria-label="Enviar comentário">
+                  {sendingComment ? <LoaderCircle className="spin" /> : <Send />}
+                  <span>{sendingComment ? "Enviando" : "Enviar"}</span>
+                </button>
+              </div>
             </form>
           </aside>
           {activeImageIndex < activeImages.length - 1 && (
