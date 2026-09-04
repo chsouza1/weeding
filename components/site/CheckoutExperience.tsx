@@ -403,7 +403,7 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
                 onClick={() => choosePaymentMethod("card")}
               >
                 <CreditCard />
-                <span><strong>Cartão de crédito</strong><small>Ambiente seguro Asaas</small></span>
+                <span><strong>Cartão de crédito</strong><small>Cartão e endereço no ambiente seguro Asaas</small></span>
                 <i>{paymentMethod === "card" && <Check />}</i>
               </button>
             </fieldset>
