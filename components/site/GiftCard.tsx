@@ -27,14 +27,22 @@ const giftIcon = (name: string) => {
 };
 
 export function GiftCard({ gift, index = 0 }: { gift: Gift; index?: number }) {
-  return (
-    <article className="gift-card">
+  const isExternalGift =
+    gift.receiptType === "LOJA_EXTERNA" && Boolean(gift.externalUrl);
+  const href = isExternalGift ? gift.externalUrl! : `/checkout/${gift.id}`;
+  const storeName =
+    gift.partnerStore === "MAGAZINE_LUIZA"
+      ? "Magalu"
+      : gift.partnerStore === "CAMICADO"
+        ? "Camicado"
+        : gift.partnerStore === "HAVAN"
+          ? "Havan"
+          : "a loja";
+
+  const content = (
+    <>
       <div className={`gift-visual gift-visual--${(index % 4) + 1}`}>
-        {gift.imageUrl ? (
-          <img src={gift.imageUrl} alt="" />
-        ) : (
-          giftIcon(gift.name)
-        )}
+        {gift.imageUrl ? <img src={gift.imageUrl} alt="" /> : giftIcon(gift.name)}
         <span>{String(index + 1).padStart(2, "0")}</span>
       </div>
       <div className="gift-content">
@@ -43,15 +51,41 @@ export function GiftCard({ gift, index = 0 }: { gift: Gift; index?: number }) {
         <p>{gift.description}</p>
         <div className="gift-card-footer">
           <strong>{formatCurrency(Number(gift.price))}</strong>
-          {gift.receiptType === "LOJA_EXTERNA" && gift.externalUrl ? (
-            <a href={gift.externalUrl} target="_blank" rel="noopener noreferrer">
-              Ir para {gift.partnerStore === "MAGAZINE_LUIZA" ? "Magalu" : gift.partnerStore === "CAMICADO" ? "Camicado" : gift.partnerStore === "HAVAN" ? "Havan" : "a loja"} <ExternalLink size={13} />
-            </a>
-          ) : (
-            <Link href={`/checkout/${gift.id}`}>Presentear via PIX</Link>
-          )}
+          <span className="gift-card-action">
+            {isExternalGift ? (
+              <>
+                Ir para {storeName} <ExternalLink size={13} />
+              </>
+            ) : (
+              "Ver presente e pagar"
+            )}
+          </span>
         </div>
       </div>
+    </>
+  );
+
+  return (
+    <article className="gift-card">
+      {isExternalGift ? (
+        <a
+          className="gift-card-link"
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Ver ${gift.name} em ${storeName}`}
+        >
+          {content}
+        </a>
+      ) : (
+        <Link
+          className="gift-card-link"
+          href={href}
+          aria-label={`Ver detalhes e formas de pagamento de ${gift.name}`}
+        >
+          {content}
+        </Link>
+      )}
     </article>
   );
 }

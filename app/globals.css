@@ -762,9 +762,22 @@ img {
     box-shadow 220ms ease;
 }
 
-.gift-card:hover {
+.gift-card-link {
+  display: block;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+}
+
+.gift-card:hover,
+.gift-card:focus-within {
   box-shadow: var(--shadow);
   transform: translateY(-5px);
+}
+
+.gift-card-link:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
 }
 
 .gift-visual {
@@ -861,7 +874,7 @@ img {
   font-weight: 600;
 }
 
-.gift-card-footer a {
+.gift-card-action {
   display: inline-flex;
   align-items: center;
   gap: 5px;
