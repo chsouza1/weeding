@@ -255,6 +255,25 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
     );
   }
 
+  if (gift?.gifted) {
+    return (
+      <main className="checkout-page checkout-success">
+        <div className="success-card">
+          <span className="success-icon"><CheckCircle2 /></span>
+          <p className="eyebrow">presente já escolhido</p>
+          <h1>Este presente já foi presenteado.</h1>
+          <p>
+            Alguém especial já escolheu este item. Veja a lista para encontrar
+            outra opção para os noivos.
+          </p>
+          <Link href="/presentes" className="button">
+            Escolher outro presente
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
   if (checkout) {
     const pixExpired =
       checkout.status === "EXPIRED" ||

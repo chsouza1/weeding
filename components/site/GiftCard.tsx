@@ -3,6 +3,7 @@ import { formatCurrency } from "@/lib/format";
 import {
   BedDouble,
   Coffee,
+  CheckCircle2,
   CookingPot,
   ExternalLink,
   House,
@@ -27,6 +28,7 @@ const giftIcon = (name: string) => {
 };
 
 export function GiftCard({ gift, index = 0 }: { gift: Gift; index?: number }) {
+  const isGifted = Boolean(gift.gifted);
   const isExternalGift =
     gift.receiptType === "LOJA_EXTERNA" && Boolean(gift.externalUrl);
   const href = isExternalGift ? gift.externalUrl! : `/checkout/${gift.id}`;
@@ -43,7 +45,12 @@ export function GiftCard({ gift, index = 0 }: { gift: Gift; index?: number }) {
     <>
       <div className={`gift-visual gift-visual--${(index % 4) + 1}`}>
         {gift.imageUrl ? <img src={gift.imageUrl} alt="" /> : giftIcon(gift.name)}
-        <span>{String(index + 1).padStart(2, "0")}</span>
+        <span className="gift-number">{String(index + 1).padStart(2, "0")}</span>
+        {isGifted && (
+          <div className="gifted-badge">
+            <CheckCircle2 aria-hidden="true" /> Já presenteado
+          </div>
+        )}
       </div>
       <div className="gift-content">
         <p className="eyebrow">presentes</p>
@@ -51,8 +58,12 @@ export function GiftCard({ gift, index = 0 }: { gift: Gift; index?: number }) {
         <p>{gift.description}</p>
         <div className="gift-card-footer">
           <strong>{formatCurrency(Number(gift.price))}</strong>
-          <span className="gift-card-action">
-            {isExternalGift ? (
+          <span className={`gift-card-action ${isGifted ? "is-gifted" : ""}`}>
+            {isGifted ? (
+              <>
+                <CheckCircle2 size={13} aria-hidden="true" /> Já presenteado
+              </>
+            ) : isExternalGift ? (
               <>
                 Ir para {storeName} <ExternalLink size={13} />
               </>
@@ -66,8 +77,13 @@ export function GiftCard({ gift, index = 0 }: { gift: Gift; index?: number }) {
   );
 
   return (
-    <article className="gift-card">
-      {isExternalGift ? (
+    <article
+      className={`gift-card ${isGifted ? "gift-card--gifted" : ""}`}
+      aria-label={isGifted ? `${gift.name}, já presenteado` : undefined}
+    >
+      {isGifted ? (
+        <div className="gift-card-link">{content}</div>
+      ) : isExternalGift ? (
         <a
           className="gift-card-link"
           href={href}

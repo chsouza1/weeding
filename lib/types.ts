@@ -22,6 +22,7 @@ export type Gift = {
   active: boolean;
   displayOrder: number;
   category: "TRADICIONAL" | "DIVERTIDO";
+  gifted: boolean;
   receiptType: "PIX" | "LOJA_EXTERNA";
   externalUrl: string | null;
   partnerStore: "MAGAZINE_LUIZA" | "HAVAN" | "CAMICADO" | "OUTRA" | null;

@@ -769,10 +769,14 @@ img {
   text-decoration: none;
 }
 
-.gift-card:hover,
-.gift-card:focus-within {
+.gift-card:not(.gift-card--gifted):hover,
+.gift-card:not(.gift-card--gifted):focus-within {
   box-shadow: var(--shadow);
   transform: translateY(-5px);
+}
+
+.gift-card--gifted {
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .gift-card-link:focus-visible {
@@ -818,17 +822,38 @@ img {
   transition: transform 500ms ease;
 }
 
-.gift-card:hover .gift-visual img {
+.gift-card:not(.gift-card--gifted):hover .gift-visual img {
   transform: scale(1.035);
 }
 
-.gift-visual span {
+.gift-number {
   position: absolute;
   top: 20px;
   right: 20px;
   color: rgba(32, 56, 47, 0.52);
   font-family: var(--font-display), serif;
   font-size: 12px;
+}
+
+.gifted-badge {
+  position: absolute;
+  bottom: 18px;
+  left: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--forest);
+  padding: 9px 12px;
+  color: var(--paper);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.gifted-badge svg {
+  width: 14px;
+  height: 14px;
 }
 
 .gift-content {
@@ -884,6 +909,11 @@ img {
   font-weight: 700;
   letter-spacing: 0.13em;
   text-transform: uppercase;
+}
+
+.gift-card-action.is-gifted {
+  border-bottom: 0;
+  color: var(--forest);
 }
 
 .text-link {

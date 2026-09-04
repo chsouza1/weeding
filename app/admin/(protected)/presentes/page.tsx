@@ -450,7 +450,11 @@ export default function AdminGiftsPage() {
                         <span
                           className={`status-pill status-pill--${gift.active ? "paid" : "pending"}`}
                         >
-                          {gift.active ? "Ativo" : "Oculto"}
+                          {gift.gifted
+                            ? "Presenteado"
+                            : gift.active
+                              ? "Ativo"
+                              : "Oculto"}
                         </span>
                       </td>
                       <td>
