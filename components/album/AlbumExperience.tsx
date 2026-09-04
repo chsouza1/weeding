@@ -32,6 +32,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import {
   type ChangeEvent,
   type FormEvent,
@@ -310,6 +311,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
   const [uploadReset, setUploadReset] = useState(0);
   const [activePhoto, setActivePhoto] = useState<AlbumPhoto | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [lightboxView, setLightboxView] = useState<"photo" | "comments">("photo");
   const [comments, setComments] = useState<AlbumComment[]>([]);
   const [comment, setComment] = useState("");
   const [commentToken, setCommentToken] = useState<string | null>(null);
@@ -409,6 +411,17 @@ export function AlbumExperience({ slug }: { slug: string }) {
       document.body.style.overflow = previousOverflow;
     };
   }, [activePhoto, onboarding, profileOpen]);
+
+  useEffect(() => {
+    if (!activePhoto && !profileOpen) return;
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      if (activePhoto) setActivePhoto(null);
+      else setProfileOpen(false);
+    }
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [activePhoto, profileOpen]);
 
   function saveSession(value: AlbumSession) {
     setSession(value);
@@ -647,11 +660,22 @@ export function AlbumExperience({ slug }: { slug: string }) {
     else inputRef.current?.click();
   }
 
-  function openPhoto(photo: AlbumPhoto, imageIndex = 0) {
+  function openPhoto(
+    photo: AlbumPhoto,
+    imageIndex = 0,
+    view: "photo" | "comments" = "photo",
+  ) {
     setComments([]);
     setComment("");
     setActiveImageIndex(imageIndex);
+    setLightboxView(view);
     setActivePhoto(photo);
+  }
+
+  function closePhoto() {
+    setActivePhoto(null);
+    setComments([]);
+    setComment("");
   }
 
   function movePhoto(direction: -1 | 1) {
@@ -880,7 +904,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
                       <Heart fill={photo.likedByMe ? "currentColor" : "none"} />
                       <span>{photo.likedByMe ? "Curtido" : "Curtir"}</span>
                     </button>
-                    <button type="button" onClick={() => openPhoto(photo)} aria-label="Abrir comentários">
+                    <button type="button" onClick={() => openPhoto(photo, 0, "comments")} aria-label="Abrir comentários">
                       <MessageCircle />
                       <span>Comentar</span>
                     </button>
@@ -890,7 +914,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
                   </div>
                   <div className="album-post-engagement">
                     <strong className="album-post-likes">{photo.likes} {photo.likes === 1 ? "curtida" : "curtidas"}</strong>
-                    <button type="button" className="album-post-comments-link" onClick={() => openPhoto(photo)}>
+                    <button type="button" className="album-post-comments-link" onClick={() => openPhoto(photo, 0, "comments")}>
                       {photo.comments ? `${photo.comments} ${photo.comments === 1 ? "comentário" : "comentários"}` : "Seja o primeiro a comentar"}
                     </button>
                   </div>
@@ -930,7 +954,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
         </button>
       )}
 
-      {(onboarding || profileOpen) && (
+      {(onboarding || profileOpen) && typeof document !== "undefined" && createPortal(
         <div className="album-modal-backdrop" role="presentation">
           <section className="album-profile-modal" role="dialog" aria-modal="true" aria-label={onboarding ? "Participar do álbum" : "Editar perfil"}>
             {!onboarding && <button type="button" className="album-modal-close" onClick={() => setProfileOpen(false)}><X /></button>}
@@ -959,12 +983,13 @@ export function AlbumExperience({ slug }: { slug: string }) {
             </form>
             {onboarding && <Link href="/"><ArrowLeft /> Voltar ao site do casamento</Link>}
           </section>
-        </div>
+        </div>,
+        document.body,
       )}
 
-      {activePhoto && (
-        <div className="album-lightbox" role="dialog" aria-modal="true" aria-label="Foto e comentários">
-          <button type="button" className="album-lightbox-close" onClick={() => setActivePhoto(null)}><X /></button>
+      {activePhoto && typeof document !== "undefined" && createPortal(
+        <div className={`album-lightbox album-lightbox--${lightboxView}`} role="dialog" aria-modal="true" aria-label="Foto e comentários">
+          <button type="button" className="album-lightbox-close" onClick={closePhoto} aria-label="Fechar foto e comentários"><X /></button>
           {activeImageIndex > 0 && (
             <button type="button" className="album-lightbox-arrow album-lightbox-arrow--left" onClick={() => movePhoto(-1)} aria-label="Foto anterior"><ChevronLeft /></button>
           )}
@@ -980,7 +1005,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
             )}
           </div>
           <aside className="album-comments-panel">
-            <header><Avatar profile={activePhoto.author} /><div><strong>{activePhoto.author.displayName}</strong><small>Compartilhou este momento</small></div></header>
+            <header><Avatar profile={activePhoto.author} /><div><strong>{activePhoto.author.displayName}</strong><small>Compartilhou este momento</small></div><button type="button" className="album-comments-close" onClick={closePhoto} aria-label="Fechar comentários"><X /></button></header>
             <div className="album-comments-list">
               {comments.length ? comments.map((item) => (
                 <article key={item.id}><Avatar profile={item.author} /><div><strong>{item.author.displayName}</strong><p>{item.body}</p><small>{new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(item.createdAt))}</small></div></article>
@@ -1004,7 +1029,8 @@ export function AlbumExperience({ slug }: { slug: string }) {
           {activeImageIndex < activeImages.length - 1 && (
             <button type="button" className="album-lightbox-arrow album-lightbox-arrow--right" onClick={() => movePhoto(1)} aria-label="Próxima foto"><ChevronRight /></button>
           )}
-        </div>
+        </div>,
+        document.body,
       )}
     </main>
   );
