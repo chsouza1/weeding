@@ -3,7 +3,7 @@
 import { apiFetch } from "@/lib/api";
 import { fallbackGifts } from "@/lib/fallback-data";
 import type { Gift } from "@/lib/types";
-import { ArrowLeft, Gift as GiftIcon, Heart, Sparkles } from "lucide-react";
+import { ArrowLeft, Gift as GiftIcon, Heart, PartyPopper } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { GiftCard } from "./GiftCard";
@@ -80,7 +80,7 @@ export function GiftCatalog() {
             aria-pressed={activeCategory === "DIVERTIDO"}
             onClick={() => setActiveCategory("DIVERTIDO")}
           >
-            <Sparkles aria-hidden="true" />
+            <PartyPopper aria-hidden="true" />
             <span>
               <strong>Presentes divertidos</strong>
               <small>Brincadeiras para entrar no clima</small>
@@ -98,7 +98,7 @@ export function GiftCatalog() {
           </div>
         ) : (
           <div className="catalog-empty">
-            <Sparkles aria-hidden="true" />
+            <PartyPopper aria-hidden="true" />
             <h2>Os presentes divertidos estão chegando.</h2>
             <p>Em breve teremos algumas ideias bem-humoradas por aqui.</p>
           </div>
