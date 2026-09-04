@@ -314,8 +314,6 @@ export function AlbumExperience({ slug }: { slug: string }) {
   const [lightboxView, setLightboxView] = useState<"photo" | "comments">("photo");
   const [comments, setComments] = useState<AlbumComment[]>([]);
   const [comment, setComment] = useState("");
-  const [commentToken, setCommentToken] = useState<string | null>(null);
-  const [commentReset, setCommentReset] = useState(0);
   const [sendingComment, setSendingComment] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -624,7 +622,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
       setOnboarding(true);
       return;
     }
-    if (!activePhoto || !comment.trim() || !commentToken) return;
+    if (!activePhoto || !comment.trim()) return;
     setSendingComment(true);
     setError("");
     try {
@@ -633,7 +631,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
         {
           method: "POST",
           headers: headers(session, true),
-          body: JSON.stringify({ body: comment.trim(), turnstileToken: commentToken }),
+          body: JSON.stringify({ body: comment.trim() }),
         },
       );
       if (created.status === "APPROVED") {
@@ -646,10 +644,8 @@ export function AlbumExperience({ slug }: { slug: string }) {
         setNotice("Comentário recebido e enviado para revisão.");
       }
       setComment("");
-      setCommentReset((current) => current + 1);
     } catch (reason) {
       setError(messageFrom(reason, "Eita parece que houve um problema :(, por favor tente novamente mais tarde."));
-      setCommentReset((current) => current + 1);
     } finally {
       setSendingComment(false);
     }
@@ -1016,10 +1012,9 @@ export function AlbumExperience({ slug }: { slug: string }) {
               <span>{activePhoto.comments} comentários</span>
             </div>
             <form className="album-comment-form" onSubmit={sendComment}>
-              <TurnstileWidget action="album_comment" onTokenChange={setCommentToken} resetKey={commentReset} />
               <div className="album-comment-compose">
                 <input enterKeyHint="send" maxLength={300} value={comment} onChange={(change) => setComment(change.target.value)} placeholder="Escreva um carinho..." />
-                <button type="submit" disabled={!comment.trim() || !commentToken || sendingComment} aria-label="Enviar comentário">
+                <button type="submit" disabled={!comment.trim() || sendingComment} aria-label="Enviar comentário">
                   {sendingComment ? <LoaderCircle className="spin" /> : <Send />}
                   <span>{sendingComment ? "Enviando" : "Enviar"}</span>
                 </button>
