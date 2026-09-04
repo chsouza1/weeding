@@ -23,6 +23,7 @@ type GiftForm = {
   imagePublicId: string;
   active: boolean;
   displayOrder: string;
+  category: "TRADICIONAL" | "DIVERTIDO";
   receiptType: "PIX" | "LOJA_EXTERNA";
   externalUrl: string;
   partnerStore: "MAGAZINE_LUIZA" | "HAVAN" | "CAMICADO" | "OUTRA";
@@ -36,6 +37,7 @@ const emptyForm: GiftForm = {
   imagePublicId: "",
   active: true,
   displayOrder: "0",
+  category: "TRADICIONAL",
   receiptType: "PIX",
   externalUrl: "",
   partnerStore: "MAGAZINE_LUIZA",
@@ -50,6 +52,7 @@ const toForm = (gift: Gift): GiftForm => ({
   imagePublicId: gift.imagePublicId ?? "",
   active: gift.active,
   displayOrder: String(gift.displayOrder),
+  category: gift.category ?? "TRADICIONAL",
   receiptType: gift.receiptType ?? "PIX",
   externalUrl: gift.externalUrl ?? "",
   partnerStore: gift.partnerStore ?? "MAGAZINE_LUIZA",
@@ -153,6 +156,7 @@ export default function AdminGiftsPage() {
         imagePublicId: form.imagePublicId || null,
         active: form.active,
         displayOrder: Number(form.displayOrder),
+        category: form.category,
         receiptType: form.receiptType,
         externalUrl: form.receiptType === "LOJA_EXTERNA" ? form.externalUrl : null,
         partnerStore: form.receiptType === "LOJA_EXTERNA" ? form.partnerStore : null,
@@ -293,6 +297,21 @@ export default function AdminGiftsPage() {
               />
             </label>
             <label className="admin-field">
+              Categoria
+              <select
+                value={form.category}
+                onChange={(event) =>
+                  setForm({
+                    ...form,
+                    category: event.target.value as GiftForm["category"],
+                  })
+                }
+              >
+                <option value="TRADICIONAL">Lista de presentes</option>
+                <option value="DIVERTIDO">Presentes divertidos</option>
+              </select>
+            </label>
+            <label className="admin-field">
               Forma de recebimento
               <select value={form.receiptType} onChange={(event) => setForm({ ...form, receiptType: event.target.value as GiftForm["receiptType"] })}>
                 <option value="PIX">PIX pelo site</option>
@@ -394,6 +413,7 @@ export default function AdminGiftsPage() {
                     <th>Presente</th>
                     <th>Valor</th>
                     <th>Ordem</th>
+                    <th>Categoria</th>
                     <th>Recebimento</th>
                     <th>Visibilidade</th>
                     <th>Ações</th>
@@ -420,6 +440,11 @@ export default function AdminGiftsPage() {
                       </td>
                       <td>{formatCurrency(Number(gift.price))}</td>
                       <td>{gift.displayOrder}</td>
+                      <td>
+                        {gift.category === "DIVERTIDO"
+                          ? "Divertido"
+                          : "Lista de presentes"}
+                      </td>
                       <td>{gift.receiptType === "LOJA_EXTERNA" ? (gift.partnerStore ?? "Loja externa").replaceAll("_", " ") : "PIX"}</td>
                       <td>
                         <span

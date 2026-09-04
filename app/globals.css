@@ -1060,6 +1060,102 @@ img {
   padding: clamp(70px, 8vw, 120px) clamp(24px, 6vw, 90px);
 }
 
+.catalog-tabs {
+  display: grid;
+  max-width: 900px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0 auto 54px;
+}
+
+.catalog-tabs button {
+  display: grid;
+  min-height: 94px;
+  grid-template-columns: auto 1fr auto;
+  gap: 15px;
+  align-items: center;
+  border: 1px solid var(--line);
+  background: transparent;
+  padding: 19px 21px;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
+}
+
+.catalog-tabs button:hover {
+  border-color: var(--gold);
+  transform: translateY(-2px);
+}
+
+.catalog-tabs button.is-active {
+  border-color: var(--forest);
+  background: var(--sage-light);
+}
+
+.catalog-tabs button > svg {
+  width: 24px;
+  height: 24px;
+  color: var(--forest);
+  stroke-width: 1.4;
+}
+
+.catalog-tabs button span,
+.catalog-tabs button strong,
+.catalog-tabs button small {
+  display: block;
+}
+
+.catalog-tabs button strong {
+  font-family: var(--font-display), serif;
+  font-size: 21px;
+  font-weight: 600;
+}
+
+.catalog-tabs button small {
+  margin-top: 5px;
+  color: var(--ink-soft);
+  font-size: 10px;
+}
+
+.catalog-tabs button b {
+  display: grid;
+  min-width: 29px;
+  height: 29px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  font-size: 10px;
+}
+
+.catalog-empty {
+  max-width: 650px;
+  margin: 20px auto;
+  padding: 65px 24px;
+  border: 1px solid var(--line);
+  text-align: center;
+}
+
+.catalog-empty > svg {
+  width: 34px;
+  height: 34px;
+  color: var(--gold);
+  stroke-width: 1.2;
+}
+
+.catalog-empty h2 {
+  margin: 18px 0 8px;
+  font-family: var(--font-display), serif;
+  font-size: clamp(31px, 5vw, 43px);
+  font-weight: 500;
+}
+
+.catalog-empty p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
 .gifts-grid--catalog {
   row-gap: 30px;
 }
@@ -2678,6 +2774,11 @@ img {
 
   .gifts-grid {
     grid-template-columns: 1fr;
+  }
+
+  .catalog-tabs {
+    grid-template-columns: 1fr;
+    margin-bottom: 38px;
   }
 
   .gift-visual {

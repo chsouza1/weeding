@@ -49,6 +49,9 @@ export function WeddingHome() {
 
   const heroImage =
     settings.heroImageUrl?.trim() || "/images/country-sunset-hero.png";
+  const traditionalGifts = gifts.filter(
+    (gift) => (gift.category ?? "TRADICIONAL") === "TRADICIONAL",
+  );
 
   return (
     <main>
@@ -205,7 +208,7 @@ export function WeddingHome() {
         </div>
 
         <div className="gifts-grid">
-          {gifts.slice(0, 3).map((gift, index) => (
+          {traditionalGifts.slice(0, 3).map((gift, index) => (
             <Reveal delay={index * 90} key={gift.id}><GiftCard gift={gift} index={index} /></Reveal>
           ))}
         </div>
