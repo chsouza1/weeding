@@ -820,6 +820,7 @@ img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: 50% 50%;
   transition: transform 500ms ease;
 }
 
@@ -1263,17 +1264,21 @@ img {
 }
 
 .gift-detail-visual {
+  position: relative;
   display: grid;
-  min-height: min(720px, calc(100svh - 130px));
+  height: clamp(540px, calc(100svh - 130px), 720px);
   place-items: center;
   overflow: hidden;
   background: var(--sage-light);
 }
 
 .gift-detail-visual img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: 50% 50%;
 }
 
 .gift-detail-visual > svg {
@@ -1421,6 +1426,7 @@ img {
   width: 100%;
   height: 260px;
   object-fit: cover;
+  object-position: 50% 50%;
 }
 
 .checkout-gift h1 {
@@ -2876,8 +2882,8 @@ img {
   }
 
   .gift-detail-visual {
-    min-height: 420px;
-    max-height: 560px;
+    width: 100%;
+    height: clamp(380px, 72vw, 560px);
   }
 
   .checkout-gift {
@@ -3045,7 +3051,7 @@ img {
   }
 
   .gift-detail-visual {
-    min-height: 320px;
+    height: clamp(300px, 90vw, 420px);
   }
 
   .gift-detail-content {
