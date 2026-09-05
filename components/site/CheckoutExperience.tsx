@@ -12,6 +12,7 @@ import type {
 } from "@/lib/types";
 import {
   ArrowLeft,
+  ArrowRight,
   Check,
   CheckCircle2,
   CircleX,
@@ -68,9 +69,11 @@ const formatCountdown = (totalSeconds: number) => {
 };
 
 export function CheckoutExperience({ giftId }: { giftId: string }) {
-  const [gift, setGift] = useState<Gift | null>(
-    fallbackGifts.find((item) => item.id === giftId) ?? null,
-  );
+  const fallbackGift = fallbackGifts.find((item) => item.id === giftId) ?? null;
+  const [gift, setGift] = useState<Gift | null>(fallbackGift);
+  const [giftLoading, setGiftLoading] = useState(!fallbackGift);
+  const [giftLoadError, setGiftLoadError] = useState("");
+  const [showPayment, setShowPayment] = useState(false);
   const [form, setForm] = useState<FormData>(emptyForm);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("pix");
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
@@ -88,8 +91,13 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
     apiFetch<Gift>(`public/gifts/${giftId}`)
       .then(setGift)
       .catch(() => {
-        // Demo gifts remain visible while the API is offline.
-      });
+        if (!fallbackGift) {
+          setGiftLoadError("Não foi possível carregar este presente.");
+        }
+      })
+      .finally(() => setGiftLoading(false));
+    // The fallback is read only when the page is first opened.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [giftId]);
 
   const transactionId = checkout?.transactionId;
@@ -278,6 +286,86 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
     );
   }
 
+  if (!gift) {
+    return (
+      <main className="checkout-page checkout-success">
+        <div className="success-card">
+          <span className="success-icon">
+            {giftLoading ? <LoaderCircle className="spin" /> : <CircleX />}
+          </span>
+          <p className="eyebrow">
+            {giftLoading ? "carregando presente" : "presente indisponível"}
+          </p>
+          <h1>{giftLoading ? "Só um instante..." : "Não encontramos este presente."}</h1>
+          {!giftLoading && <p>{giftLoadError}</p>}
+          {!giftLoading && (
+            <Link href="/presentes" className="button">
+              Voltar para os presentes
+            </Link>
+          )}
+        </div>
+      </main>
+    );
+  }
+
+  if (!showPayment) {
+    const remainingQuantity = gift.remainingQuantity ?? gift.quantity ?? 1;
+
+    return (
+      <main className="checkout-page gift-detail-page">
+        <section className="gift-detail-shell">
+          <Link href="/presentes" className="back-link">
+            <ArrowLeft size={15} /> Voltar para a lista
+          </Link>
+          <article className="gift-detail-card">
+            <div className="gift-detail-visual">
+              {gift.imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={gift.imageUrl} alt={gift.name} />
+              ) : (
+                <GiftIcon aria-hidden="true" />
+              )}
+            </div>
+            <div className="gift-detail-content">
+              <p className="eyebrow">
+                {gift.category === "DIVERTIDO"
+                  ? "presente divertido"
+                  : "lista de presentes"}
+              </p>
+              <h1>{gift.name}</h1>
+              <GiftDescription description={gift.description} />
+              <div className="gift-detail-purchase">
+                <div>
+                  <span>Valor do presente</span>
+                  <strong>{formatCurrency(Number(gift.price))}</strong>
+                  {(gift.quantity ?? 1) > 1 && (
+                    <small>
+                      {remainingQuantity} {remainingQuantity === 1 ? "unidade restante" : "unidades restantes"}
+                    </small>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => {
+                    setShowPayment(true);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                >
+                  Presentear este item <ArrowRight size={16} />
+                </button>
+              </div>
+              <p className="gift-detail-security">
+                <LockKeyhole size={15} /> Pagamento seguro por Pix ou cartão,
+                processado pelo Asaas.
+              </p>
+            </div>
+          </article>
+        </section>
+      </main>
+    );
+  }
+
   if (checkout) {
     const pixExpired =
       checkout.status === "EXPIRED" ||
@@ -386,12 +474,23 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
   return (
     <main className="checkout-page">
       <section className="checkout-shell">
-        <Link href="/presentes" className="back-link">
-          <ArrowLeft size={15} /> Voltar para a lista
-        </Link>
+        <button
+          type="button"
+          className="back-link checkout-back-button"
+          onClick={() => setShowPayment(false)}
+        >
+          <ArrowLeft size={15} /> Voltar ao presente
+        </button>
         <div className="checkout-grid">
           <aside className="checkout-gift">
-            <span className="checkout-gift-icon"><GiftIcon /></span>
+            {gift.imageUrl ? (
+              <div className="checkout-gift-media">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={gift.imageUrl} alt={gift.name} />
+              </div>
+            ) : (
+              <span className="checkout-gift-icon"><GiftIcon /></span>
+            )}
             <p className="eyebrow">você escolheu</p>
             <h1>{gift?.name ?? "Presente"}</h1>
             <GiftDescription description={gift?.description ?? null} />

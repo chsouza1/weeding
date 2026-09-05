@@ -6,6 +6,7 @@ import type { Gift, MediaUpload } from "@/lib/types";
 import {
   Gift as GiftIcon,
   ImagePlus,
+  Link2,
   LoaderCircle,
   Pencil,
   Plus,
@@ -29,6 +30,8 @@ type GiftForm = {
   externalUrl: string;
   partnerStore: "MAGAZINE_LUIZA" | "HAVAN" | "CAMICADO" | "OUTRA";
 };
+
+type ImageInputMode = "upload" | "url";
 
 const emptyForm: GiftForm = {
   name: "",
@@ -64,6 +67,8 @@ const toForm = (gift: Gift): GiftForm => ({
 export default function AdminGiftsPage() {
   const [gifts, setGifts] = useState<Gift[]>([]);
   const [form, setForm] = useState<GiftForm | null>(null);
+  const [imageInputMode, setImageInputMode] =
+    useState<ImageInputMode>("upload");
   const [originalImagePublicId, setOriginalImagePublicId] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -101,6 +106,7 @@ export default function AdminGiftsPage() {
 
   function openCreate() {
     setForm({ ...emptyForm, displayOrder: String(gifts.length + 1) });
+    setImageInputMode("upload");
     setOriginalImagePublicId("");
     setError("");
     setSuccess("");
@@ -108,9 +114,30 @@ export default function AdminGiftsPage() {
 
   function openEdit(gift: Gift) {
     setForm(toForm(gift));
+    setImageInputMode(
+      gift.imageUrl && !gift.imagePublicId ? "url" : "upload",
+    );
     setOriginalImagePublicId(gift.imagePublicId ?? "");
     setError("");
     setSuccess("");
+  }
+
+  function chooseImageInputMode(mode: ImageInputMode) {
+    if (!form || mode === imageInputMode) return;
+
+    const unusedUploadPublicId = form.imagePublicId;
+    setImageInputMode(mode);
+    setForm({ ...form, imageUrl: "", imagePublicId: "" });
+
+    if (
+      unusedUploadPublicId &&
+      unusedUploadPublicId !== originalImagePublicId
+    ) {
+      void adminApiFetch<void>(
+        `admin/media/images?publicId=${encodeURIComponent(unusedUploadPublicId)}`,
+        { method: "DELETE" },
+      ).catch(() => undefined);
+    }
   }
 
   async function uploadImage(file: File) {
@@ -360,8 +387,48 @@ export default function AdminGiftsPage() {
                 <input required type="url" pattern="https://.*" maxLength={1000} value={form.externalUrl} onChange={(event) => setForm({ ...form, externalUrl: event.target.value })} placeholder="https://..." />
               </label>
             </>}
-            <label className="admin-field admin-field--wide">
-              Fotografia
+            <div className="admin-field admin-field--wide">
+              <span>Fotografia</span>
+              <div className="image-input-modes" role="group" aria-label="Forma de adicionar a fotografia">
+                <button
+                  type="button"
+                  className={imageInputMode === "upload" ? "is-selected" : ""}
+                  aria-pressed={imageInputMode === "upload"}
+                  onClick={() => chooseImageInputMode("upload")}
+                >
+                  <ImagePlus size={16} /> Enviar arquivo
+                </button>
+                <button
+                  type="button"
+                  className={imageInputMode === "url" ? "is-selected" : ""}
+                  aria-pressed={imageInputMode === "url"}
+                  onClick={() => chooseImageInputMode("url")}
+                >
+                  <Link2 size={16} /> Usar link
+                </button>
+              </div>
+
+              {imageInputMode === "url" && (
+                <label className="image-url-field">
+                  Link direto da imagem
+                  <input
+                    type="url"
+                    pattern="https://.*"
+                    maxLength={1000}
+                    value={form.imageUrl}
+                    onChange={(event) =>
+                      setForm({
+                        ...form,
+                        imageUrl: event.target.value,
+                        imagePublicId: "",
+                      })
+                    }
+                    placeholder="https://exemplo.com/imagem.jpg"
+                  />
+                  <small>Use um endereço HTTPS que abra diretamente a imagem.</small>
+                </label>
+              )}
+
               {form.imageUrl ? (
                 <span className="upload-preview">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -376,8 +443,8 @@ export default function AdminGiftsPage() {
                     <X size={16} />
                   </button>
                 </span>
-              ) : (
-                <span className="upload-zone">
+              ) : imageInputMode === "upload" ? (
+                <label className="upload-zone">
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
@@ -396,9 +463,9 @@ export default function AdminGiftsPage() {
                     {uploading ? "Enviando para o Cloudinary..." : "Escolher imagem"}
                   </strong>
                   <span>JPG, PNG ou WebP. Máximo definido pelo backend.</span>
-                </span>
-              )}
-            </label>
+                </label>
+              ) : null}
+            </div>
             <label className="admin-field admin-field--wide">
               <span>
                 <input

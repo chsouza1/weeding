@@ -1246,6 +1246,108 @@ img {
 
 /* Checkout */
 
+.gift-detail-shell {
+  width: min(1180px, 100%);
+}
+
+.gift-detail-shell > .back-link {
+  margin-bottom: 25px;
+}
+
+.gift-detail-card {
+  display: grid;
+  overflow: hidden;
+  grid-template-columns: minmax(0, 1.05fr) minmax(420px, 0.95fr);
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+
+.gift-detail-visual {
+  display: grid;
+  min-height: min(720px, calc(100svh - 130px));
+  place-items: center;
+  overflow: hidden;
+  background: var(--sage-light);
+}
+
+.gift-detail-visual img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gift-detail-visual > svg {
+  width: 110px;
+  height: 110px;
+  color: var(--forest);
+  stroke-width: 0.8;
+}
+
+.gift-detail-content {
+  display: flex;
+  justify-content: center;
+  padding: clamp(48px, 6vw, 88px);
+  flex-direction: column;
+}
+
+.gift-detail-content h1 {
+  margin: 0 0 25px;
+  font-size: clamp(48px, 5vw, 72px);
+  line-height: 0.98;
+}
+
+.gift-detail-content > .gift-description {
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.85;
+}
+
+.gift-detail-purchase {
+  display: grid;
+  align-items: end;
+  grid-template-columns: 1fr auto;
+  gap: 28px;
+  margin-top: 38px;
+  border-top: 1px solid var(--line);
+  padding-top: 30px;
+}
+
+.gift-detail-purchase > div {
+  display: grid;
+  gap: 4px;
+}
+
+.gift-detail-purchase span,
+.gift-detail-purchase small {
+  color: var(--ink-soft);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.gift-detail-purchase strong {
+  color: var(--forest);
+  font-family: var(--font-display), serif;
+  font-size: 34px;
+  font-weight: 600;
+}
+
+.gift-detail-security {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 24px 0 0;
+  color: var(--ink-soft);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.gift-detail-security svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
 .checkout-page {
   display: grid;
   min-height: 100svh;
@@ -1264,6 +1366,13 @@ img {
 .checkout-shell > .back-link,
 .pix-shell > .back-link {
   margin-bottom: 25px;
+}
+
+.checkout-back-button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 0;
 }
 
 .checkout-grid {
@@ -1298,6 +1407,20 @@ img {
 .checkout-gift-icon svg {
   width: 27px;
   stroke-width: 1.25;
+}
+
+.checkout-gift-media {
+  width: 100%;
+  max-height: 260px;
+  margin-bottom: 38px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.checkout-gift-media img {
+  width: 100%;
+  height: 260px;
+  object-fit: cover;
 }
 
 .checkout-gift h1 {
@@ -2448,6 +2571,45 @@ img {
   text-transform: none;
 }
 
+.image-input-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.image-input-modes button {
+  display: inline-flex;
+  min-height: 45px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.image-input-modes button.is-selected {
+  border-color: var(--forest);
+  background: var(--sage-light);
+  color: var(--forest);
+}
+
+.image-url-field {
+  display: grid;
+  gap: 8px;
+  margin-top: 7px;
+  color: var(--ink);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .admin-form-actions {
   display: flex;
   gap: 10px;
@@ -2709,6 +2871,15 @@ img {
     grid-template-columns: 1fr;
   }
 
+  .gift-detail-card {
+    grid-template-columns: 1fr;
+  }
+
+  .gift-detail-visual {
+    min-height: 420px;
+    max-height: 560px;
+  }
+
   .checkout-gift {
     min-height: auto;
   }
@@ -2871,6 +3042,23 @@ img {
 
   .checkout-page {
     padding: 18px;
+  }
+
+  .gift-detail-visual {
+    min-height: 320px;
+  }
+
+  .gift-detail-content {
+    padding: 42px 27px;
+  }
+
+  .gift-detail-purchase {
+    align-items: stretch;
+    grid-template-columns: 1fr;
+  }
+
+  .gift-detail-purchase .button {
+    width: 100%;
   }
 
   .checkout-gift,
