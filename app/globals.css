@@ -258,7 +258,7 @@ img {
 
 .home-hero .site-header {
   position: relative;
-  z-index: 2;
+  z-index: 30;
   background: linear-gradient(180deg, rgba(10, 31, 23, 0.7), transparent);
   text-shadow: 0 1px 14px rgba(8, 25, 19, 0.45);
 }
@@ -2799,18 +2799,22 @@ img {
 
   .mobile-nav {
     position: absolute;
-    z-index: 25;
+    z-index: 100;
     top: 74px;
     right: 0;
     left: 0;
     display: grid;
     border-bottom: 1px solid var(--line);
     background: var(--paper);
+    box-shadow: 0 22px 45px rgba(8, 25, 19, 0.2);
     color: var(--forest);
     padding: 28px 24px;
+    pointer-events: auto;
   }
 
   .mobile-nav a {
+    position: relative;
+    z-index: 1;
     border-bottom: 1px solid var(--line);
     padding: 15px 0;
     font-family: var(--font-display), serif;
