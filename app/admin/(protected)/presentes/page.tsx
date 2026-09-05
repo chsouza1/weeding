@@ -271,6 +271,10 @@ export default function AdminGiftsPage() {
                 }
                 placeholder="Conte de forma leve o que este presente representa."
               />
+              <small>
+                Formatação: *itálico*, **negrito**, ~~riscado~~, `destaque`,
+                listas com - item e quebras de linha.
+              </small>
             </label>
             <label className="admin-field">
               Valor

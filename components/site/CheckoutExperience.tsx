@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
+import { GiftDescription } from "./GiftDescription";
 
 type FormData = {
   guestName: string;
@@ -393,7 +394,7 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
             <span className="checkout-gift-icon"><GiftIcon /></span>
             <p className="eyebrow">você escolheu</p>
             <h1>{gift?.name ?? "Presente"}</h1>
-            <p>{gift?.description}</p>
+            <GiftDescription description={gift?.description ?? null} />
             <strong>{gift ? formatCurrency(Number(gift.price)) : "—"}</strong>
             <div>
               <LockKeyhole size={15} />

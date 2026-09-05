@@ -12,6 +12,7 @@ import {
   Sofa,
 } from "lucide-react";
 import Link from "next/link";
+import { GiftDescription } from "./GiftDescription";
 
 const giftIcon = (name: string) => {
   const normalized = name.toLowerCase();
@@ -63,7 +64,7 @@ export function GiftCard({ gift, index = 0 }: { gift: Gift; index?: number }) {
       <div className="gift-content">
         <p className="eyebrow">presentes</p>
         <h3>{gift.name}</h3>
-        <p>{gift.description}</p>
+        <GiftDescription description={gift.description} />
         <div className="gift-card-footer">
           <strong>{formatCurrency(Number(gift.price))}</strong>
           <span className={`gift-card-action ${isSoldOut ? "is-sold-out" : ""}`}>
