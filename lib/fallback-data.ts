@@ -27,7 +27,7 @@ export const fallbackGifts: Gift[] = [
     active: true,
     displayOrder: 1,
     category: "TRADICIONAL",
-    gifted: false,
+    quantity: 1, giftedQuantity: 0, remainingQuantity: 1, soldOut: false,
     receiptType: "PIX", externalUrl: null, partnerStore: null,
   },
   {
@@ -40,7 +40,7 @@ export const fallbackGifts: Gift[] = [
     active: true,
     displayOrder: 2,
     category: "TRADICIONAL",
-    gifted: false,
+    quantity: 1, giftedQuantity: 0, remainingQuantity: 1, soldOut: false,
     receiptType: "PIX", externalUrl: null, partnerStore: null,
   },
   {
@@ -53,7 +53,7 @@ export const fallbackGifts: Gift[] = [
     active: true,
     displayOrder: 3,
     category: "TRADICIONAL",
-    gifted: false,
+    quantity: 1, giftedQuantity: 0, remainingQuantity: 1, soldOut: false,
     receiptType: "PIX", externalUrl: null, partnerStore: null,
   },
   {
@@ -66,7 +66,7 @@ export const fallbackGifts: Gift[] = [
     active: true,
     displayOrder: 4,
     category: "TRADICIONAL",
-    gifted: false,
+    quantity: 1, giftedQuantity: 0, remainingQuantity: 1, soldOut: false,
     receiptType: "PIX", externalUrl: null, partnerStore: null,
   },
   {
@@ -79,7 +79,7 @@ export const fallbackGifts: Gift[] = [
     active: true,
     displayOrder: 5,
     category: "TRADICIONAL",
-    gifted: false,
+    quantity: 1, giftedQuantity: 0, remainingQuantity: 1, soldOut: false,
     receiptType: "PIX", externalUrl: null, partnerStore: null,
   },
   {
@@ -92,7 +92,7 @@ export const fallbackGifts: Gift[] = [
     active: true,
     displayOrder: 6,
     category: "TRADICIONAL",
-    gifted: false,
+    quantity: 1, giftedQuantity: 0, remainingQuantity: 1, soldOut: false,
     receiptType: "PIX", externalUrl: null, partnerStore: null,
   },
 ];

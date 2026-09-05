@@ -255,7 +255,10 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
     );
   }
 
-  if (gift?.gifted) {
+  if (
+    (gift?.soldOut ?? gift?.gifted) ||
+    (gift?.remainingQuantity ?? 1) <= 0
+  ) {
     return (
       <main className="checkout-page checkout-success">
         <div className="success-card">
