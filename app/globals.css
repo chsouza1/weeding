@@ -3040,6 +3040,18 @@ img {
     height: 255px;
   }
 
+  .gift-visual img,
+  .gift-detail-visual img,
+  .checkout-gift-media img {
+    display: block;
+    object-fit: contain;
+    object-position: center;
+  }
+
+  .gift-card:not(.gift-card--sold-out):hover .gift-visual img {
+    transform: none;
+  }
+
   .page-hero {
     min-height: 520px;
     padding-top: 120px;
