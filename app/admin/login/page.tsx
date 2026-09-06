@@ -17,11 +17,7 @@ export default function AdminLoginPage() {
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   useEffect(() => {
-    const token = window.sessionStorage.getItem("wedding_admin_token");
-    const expiresAt = window.sessionStorage.getItem("wedding_admin_expires");
-    if (token && expiresAt && new Date(expiresAt).getTime() > Date.now()) {
-      router.replace("/admin");
-    }
+    apiFetch<void>("admin/auth/session").then(() => router.replace("/admin")).catch(() => undefined);
   }, [router]);
 
   async function login(event: FormEvent) {
@@ -33,18 +29,11 @@ export default function AdminLoginPage() {
     setLoading(true);
     setError("");
     try {
-      const response = await apiFetch<LoginResponse>("admin/auth/login", {
+      await apiFetch<LoginResponse>("admin/auth/login", {
         method: "POST",
         body: JSON.stringify({ email, password, turnstileToken }),
       });
-      window.sessionStorage.setItem(
-        "wedding_admin_token",
-        response.accessToken,
-      );
-      window.sessionStorage.setItem(
-        "wedding_admin_expires",
-        response.expiresAt,
-      );
+      // O token permanece somente no cookie HttpOnly definido pelo backend.
       router.replace("/admin");
     } catch (reason) {
       setError(

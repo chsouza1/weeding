@@ -1,6 +1,7 @@
 "use client";
 
 import { Menu, X } from "lucide-react";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -8,6 +9,7 @@ const links = [
   { href: "/#mural", label: "Mural de recados" },
   { href: "/#detalhes", label: "O grande dia" },
   { href: "/presentes", label: "Lista de presentes" },
+  { href: "/rsvp", label: "Confirmar presença" },
 ];
 
 export function SiteHeader({ light = false }: { light?: boolean }) {
@@ -35,6 +37,15 @@ export function SiteHeader({ light = false }: { light?: boolean }) {
         <span>C</span>
       </Link>
 
+      <nav className="desktop-nav" aria-label="Navegação principal">
+        {links.map((link) => (
+          <Link key={link.href} href={link.href}>
+            {link.label}
+          </Link>
+        ))}
+      </nav>
+
+      <div className="header-actions"><Link className="header-date" href="/#detalhes">10 · 04 · 27</Link><ThemeToggle /></div>
       <button
         className="nav-trigger"
         type="button"

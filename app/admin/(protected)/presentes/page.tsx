@@ -6,6 +6,7 @@ import type { Gift, MediaUpload } from "@/lib/types";
 import {
   Gift as GiftIcon,
   ImagePlus,
+  Link2,
   LoaderCircle,
   Pencil,
   Plus,
@@ -23,7 +24,14 @@ type GiftForm = {
   imagePublicId: string;
   active: boolean;
   displayOrder: string;
+  category: "TRADICIONAL" | "DIVERTIDO";
+  quantity: string;
+  receiptType: "PIX" | "LOJA_EXTERNA";
+  externalUrl: string;
+  partnerStore: "MAGAZINE_LUIZA" | "HAVAN" | "CAMICADO" | "OUTRA";
 };
+
+type ImageInputMode = "upload" | "url";
 
 const emptyForm: GiftForm = {
   name: "",
@@ -33,6 +41,11 @@ const emptyForm: GiftForm = {
   imagePublicId: "",
   active: true,
   displayOrder: "0",
+  category: "TRADICIONAL",
+  quantity: "1",
+  receiptType: "PIX",
+  externalUrl: "",
+  partnerStore: "MAGAZINE_LUIZA",
 };
 
 const toForm = (gift: Gift): GiftForm => ({
@@ -44,11 +57,18 @@ const toForm = (gift: Gift): GiftForm => ({
   imagePublicId: gift.imagePublicId ?? "",
   active: gift.active,
   displayOrder: String(gift.displayOrder),
+  category: gift.category ?? "TRADICIONAL",
+  quantity: String(gift.quantity ?? 1),
+  receiptType: gift.receiptType ?? "PIX",
+  externalUrl: gift.externalUrl ?? "",
+  partnerStore: gift.partnerStore ?? "MAGAZINE_LUIZA",
 });
 
 export default function AdminGiftsPage() {
   const [gifts, setGifts] = useState<Gift[]>([]);
   const [form, setForm] = useState<GiftForm | null>(null);
+  const [imageInputMode, setImageInputMode] =
+    useState<ImageInputMode>("upload");
   const [originalImagePublicId, setOriginalImagePublicId] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -86,6 +106,7 @@ export default function AdminGiftsPage() {
 
   function openCreate() {
     setForm({ ...emptyForm, displayOrder: String(gifts.length + 1) });
+    setImageInputMode("upload");
     setOriginalImagePublicId("");
     setError("");
     setSuccess("");
@@ -93,9 +114,30 @@ export default function AdminGiftsPage() {
 
   function openEdit(gift: Gift) {
     setForm(toForm(gift));
+    setImageInputMode(
+      gift.imageUrl && !gift.imagePublicId ? "url" : "upload",
+    );
     setOriginalImagePublicId(gift.imagePublicId ?? "");
     setError("");
     setSuccess("");
+  }
+
+  function chooseImageInputMode(mode: ImageInputMode) {
+    if (!form || mode === imageInputMode) return;
+
+    const unusedUploadPublicId = form.imagePublicId;
+    setImageInputMode(mode);
+    setForm({ ...form, imageUrl: "", imagePublicId: "" });
+
+    if (
+      unusedUploadPublicId &&
+      unusedUploadPublicId !== originalImagePublicId
+    ) {
+      void adminApiFetch<void>(
+        `admin/media/images?publicId=${encodeURIComponent(unusedUploadPublicId)}`,
+        { method: "DELETE" },
+      ).catch(() => undefined);
+    }
   }
 
   async function uploadImage(file: File) {
@@ -144,6 +186,11 @@ export default function AdminGiftsPage() {
         imagePublicId: form.imagePublicId || null,
         active: form.active,
         displayOrder: Number(form.displayOrder),
+        category: form.category,
+        quantity: Number(form.quantity),
+        receiptType: form.receiptType,
+        externalUrl: form.receiptType === "LOJA_EXTERNA" ? form.externalUrl : null,
+        partnerStore: form.receiptType === "LOJA_EXTERNA" ? form.partnerStore : null,
       };
       const gift = await adminApiFetch<Gift>(
         form.id ? `admin/gifts/${form.id}` : "admin/gifts",
@@ -251,6 +298,10 @@ export default function AdminGiftsPage() {
                 }
                 placeholder="Conte de forma leve o que este presente representa."
               />
+              <small>
+                Formatação: *itálico*, **negrito**, ~~riscado~~, `destaque`,
+                listas com - item e quebras de linha.
+              </small>
             </label>
             <label className="admin-field">
               Valor
@@ -280,8 +331,104 @@ export default function AdminGiftsPage() {
                 }
               />
             </label>
-            <label className="admin-field admin-field--wide">
-              Fotografia
+            <label className="admin-field">
+              Categoria
+              <select
+                value={form.category}
+                onChange={(event) =>
+                  setForm({
+                    ...form,
+                    category: event.target.value as GiftForm["category"],
+                  })
+                }
+              >
+                <option value="TRADICIONAL">Lista de presentes</option>
+                <option value="DIVERTIDO">Presentes divertidos</option>
+              </select>
+            </label>
+            <label className="admin-field">
+              Quantidade total
+              <input
+                required
+                type="number"
+                min="1"
+                max="100000"
+                value={form.quantity}
+                onChange={(event) =>
+                  setForm({ ...form, quantity: event.target.value })
+                }
+              />
+              {form.id && (
+                <small>
+                  {gifts.find((gift) => gift.id === form.id)?.giftedQuantity ?? 0}
+                  {" "}já presenteado(s)
+                </small>
+              )}
+            </label>
+            <label className="admin-field">
+              Forma de recebimento
+              <select value={form.receiptType} onChange={(event) => setForm({ ...form, receiptType: event.target.value as GiftForm["receiptType"] })}>
+                <option value="PIX">PIX pelo site</option>
+                <option value="LOJA_EXTERNA">Lista em loja externa</option>
+              </select>
+            </label>
+            {form.receiptType === "LOJA_EXTERNA" && <>
+              <label className="admin-field">
+                Loja parceira
+                <select value={form.partnerStore} onChange={(event) => setForm({ ...form, partnerStore: event.target.value as GiftForm["partnerStore"] })}>
+                  <option value="MAGAZINE_LUIZA">Magazine Luiza</option>
+                  <option value="HAVAN">Havan</option>
+                  <option value="CAMICADO">Camicado</option>
+                  <option value="OUTRA">Outra</option>
+                </select>
+              </label>
+              <label className="admin-field admin-field--wide">
+                URL da lista externa
+                <input required type="url" pattern="https://.*" maxLength={1000} value={form.externalUrl} onChange={(event) => setForm({ ...form, externalUrl: event.target.value })} placeholder="https://..." />
+              </label>
+            </>}
+            <div className="admin-field admin-field--wide">
+              <span>Fotografia</span>
+              <div className="image-input-modes" role="group" aria-label="Forma de adicionar a fotografia">
+                <button
+                  type="button"
+                  className={imageInputMode === "upload" ? "is-selected" : ""}
+                  aria-pressed={imageInputMode === "upload"}
+                  onClick={() => chooseImageInputMode("upload")}
+                >
+                  <ImagePlus size={16} /> Enviar arquivo
+                </button>
+                <button
+                  type="button"
+                  className={imageInputMode === "url" ? "is-selected" : ""}
+                  aria-pressed={imageInputMode === "url"}
+                  onClick={() => chooseImageInputMode("url")}
+                >
+                  <Link2 size={16} /> Usar link
+                </button>
+              </div>
+
+              {imageInputMode === "url" && (
+                <label className="image-url-field">
+                  Link direto da imagem
+                  <input
+                    type="url"
+                    pattern="https://.*"
+                    maxLength={1000}
+                    value={form.imageUrl}
+                    onChange={(event) =>
+                      setForm({
+                        ...form,
+                        imageUrl: event.target.value,
+                        imagePublicId: "",
+                      })
+                    }
+                    placeholder="https://exemplo.com/imagem.jpg"
+                  />
+                  <small>Use um endereço HTTPS que abra diretamente a imagem.</small>
+                </label>
+              )}
+
               {form.imageUrl ? (
                 <span className="upload-preview">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -296,8 +443,8 @@ export default function AdminGiftsPage() {
                     <X size={16} />
                   </button>
                 </span>
-              ) : (
-                <span className="upload-zone">
+              ) : imageInputMode === "upload" ? (
+                <label className="upload-zone">
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
@@ -316,9 +463,9 @@ export default function AdminGiftsPage() {
                     {uploading ? "Enviando para o Cloudinary..." : "Escolher imagem"}
                   </strong>
                   <span>JPG, PNG ou WebP. Máximo definido pelo backend.</span>
-                </span>
-              )}
-            </label>
+                </label>
+              ) : null}
+            </div>
             <label className="admin-field admin-field--wide">
               <span>
                 <input
@@ -360,6 +507,9 @@ export default function AdminGiftsPage() {
                     <th>Presente</th>
                     <th>Valor</th>
                     <th>Ordem</th>
+                    <th>Categoria</th>
+                    <th>Estoque</th>
+                    <th>Recebimento</th>
                     <th>Visibilidade</th>
                     <th>Ações</th>
                   </tr>
@@ -386,10 +536,24 @@ export default function AdminGiftsPage() {
                       <td>{formatCurrency(Number(gift.price))}</td>
                       <td>{gift.displayOrder}</td>
                       <td>
+                        {gift.category === "DIVERTIDO"
+                          ? "Divertido"
+                          : "Lista de presentes"}
+                      </td>
+                      <td>
+                        {gift.remainingQuantity ?? gift.quantity ?? 1} de{" "}
+                        {gift.quantity ?? 1}
+                      </td>
+                      <td>{gift.receiptType === "LOJA_EXTERNA" ? (gift.partnerStore ?? "Loja externa").replaceAll("_", " ") : "PIX"}</td>
+                      <td>
                         <span
                           className={`status-pill status-pill--${gift.active ? "paid" : "pending"}`}
                         >
-                          {gift.active ? "Ativo" : "Oculto"}
+                          {gift.soldOut ?? gift.gifted
+                            ? "Esgotado"
+                            : gift.active
+                              ? "Ativo"
+                              : "Oculto"}
                         </span>
                       </td>
                       <td>

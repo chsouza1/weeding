@@ -1,6 +1,6 @@
 "use client";
 
-import { clearAdminSession } from "@/lib/api";
+import { apiFetch, clearAdminSession } from "@/lib/api";
 import {
   ExternalLink,
   Gift,
@@ -11,8 +11,10 @@ import {
   MessageSquareText,
   Images,
   Settings2,
+  Users,
   X,
 } from "lucide-react";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
@@ -20,6 +22,7 @@ import { type ReactNode, useEffect, useState } from "react";
 const navigation = [
   { href: "/admin", label: "Visão geral", icon: LayoutDashboard },
   { href: "/admin/presentes", label: "Presentes", icon: Gift },
+  { href: "/admin/convidados", label: "Convidados e RSVP", icon: Users },
   { href: "/admin/site", label: "Conteúdo do site", icon: Settings2 },
   { href: "/admin/mensagens", label: "Mensagens", icon: MessageSquareText },
   { href: "/admin/album", label: "Álbum do casamento", icon: Images },
@@ -32,20 +35,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    const token = window.sessionStorage.getItem("wedding_admin_token");
-    const expiresAt = window.sessionStorage.getItem("wedding_admin_expires");
-    const expired = !expiresAt || new Date(expiresAt).getTime() <= Date.now();
-    if (!token || expired) {
-      clearAdminSession();
-      router.replace("/admin/login");
-      return;
-    }
-    window.queueMicrotask(() => setReady(true));
+    apiFetch<void>("admin/auth/session")
+      .then(() => setReady(true))
+      .catch(() => { void clearAdminSession().finally(() => router.replace("/admin/login")); });
   }, [router]);
 
   function logout() {
-    clearAdminSession();
-    router.replace("/admin/login");
+    void clearAdminSession().finally(() => router.replace("/admin/login"));
   }
 
   if (!ready) {
@@ -98,6 +94,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           >
             {menuOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
+          <ThemeToggle />
           <span className="admin-avatar">AC</span>
           <div>
             <strong>Annelise & Carlos</strong>

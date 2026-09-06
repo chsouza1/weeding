@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Manrope } from "next/font/google";
 import "./globals.css";
+import { ThemeProvider } from "@/components/theme/ThemeProvider";
 
 const display = Cormorant_Garamond({
   variable: "--font-cormorant",
@@ -52,8 +53,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR">
-      <body className={`${display.variable} ${sans.variable}`}>{children}</body>
+    <html lang="pt-BR" suppressHydrationWarning>
+      <body className={`${display.variable} ${sans.variable}`}><ThemeProvider>{children}</ThemeProvider></body>
     </html>
   );
 }

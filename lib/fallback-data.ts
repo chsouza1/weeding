@@ -26,6 +26,9 @@ export const fallbackGifts: Gift[] = [
     imageUrl: null,
     active: true,
     displayOrder: 1,
+    category: "TRADICIONAL",
+    quantity: 1, giftedQuantity: 0, remainingQuantity: 1, soldOut: false,
+    receiptType: "PIX", externalUrl: null, partnerStore: null,
   },
   {
     id: "demo-lua-de-mel",
@@ -36,6 +39,9 @@ export const fallbackGifts: Gift[] = [
     imageUrl: null,
     active: true,
     displayOrder: 2,
+    category: "TRADICIONAL",
+    quantity: 1, giftedQuantity: 0, remainingQuantity: 1, soldOut: false,
+    receiptType: "PIX", externalUrl: null, partnerStore: null,
   },
   {
     id: "demo-cafe",
@@ -46,6 +52,9 @@ export const fallbackGifts: Gift[] = [
     imageUrl: null,
     active: true,
     displayOrder: 3,
+    category: "TRADICIONAL",
+    quantity: 1, giftedQuantity: 0, remainingQuantity: 1, soldOut: false,
+    receiptType: "PIX", externalUrl: null, partnerStore: null,
   },
   {
     id: "demo-sofa",
@@ -56,6 +65,9 @@ export const fallbackGifts: Gift[] = [
     imageUrl: null,
     active: true,
     displayOrder: 4,
+    category: "TRADICIONAL",
+    quantity: 1, giftedQuantity: 0, remainingQuantity: 1, soldOut: false,
+    receiptType: "PIX", externalUrl: null, partnerStore: null,
   },
   {
     id: "demo-jantar",
@@ -66,6 +78,9 @@ export const fallbackGifts: Gift[] = [
     imageUrl: null,
     active: true,
     displayOrder: 5,
+    category: "TRADICIONAL",
+    quantity: 1, giftedQuantity: 0, remainingQuantity: 1, soldOut: false,
+    receiptType: "PIX", externalUrl: null, partnerStore: null,
   },
   {
     id: "demo-casa",
@@ -76,5 +91,8 @@ export const fallbackGifts: Gift[] = [
     imageUrl: null,
     active: true,
     displayOrder: 6,
+    category: "TRADICIONAL",
+    quantity: 1, giftedQuantity: 0, remainingQuantity: 1, soldOut: false,
+    receiptType: "PIX", externalUrl: null, partnerStore: null,
   },
 ];
