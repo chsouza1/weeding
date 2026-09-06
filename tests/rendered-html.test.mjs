@@ -37,9 +37,6 @@ test("renderiza a página do casamento no servidor", async () => {
   assert.match(html, /country-sunset-hero\.png/i);
   assert.match(html, /class="hero-copy"/i);
   assert.match(html, /Nós vamos nos casar/i);
-  assert.match(html, /class="nav-trigger"/i);
-  assert.doesNotMatch(html, /class="desktop-nav"/i);
-  assert.match(html, /class="home-page"/i);
   assert.match(html, /Paróquia São Pedro do Umbará/i);
   assert.doesNotMatch(html, /entre o céu e o campo/i);
   assert.doesNotMatch(html, /Your site is taking shape|codex-preview/i);

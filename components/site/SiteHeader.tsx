@@ -3,7 +3,7 @@
 import { Menu, X } from "lucide-react";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 const links = [
   { href: "/#mural", label: "Mural de recados" },
@@ -14,20 +14,6 @@ const links = [
 
 export function SiteHeader({ light = false }: { light?: boolean }) {
   const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-
-    document.addEventListener("keydown", closeOnEscape);
-    document.body.classList.toggle("nav-is-open", open);
-
-    return () => {
-      document.removeEventListener("keydown", closeOnEscape);
-      document.body.classList.remove("nav-is-open");
-    };
-  }, [open]);
 
   return (
     <header className={`site-header ${light ? "site-header--light" : ""}`}>
@@ -46,38 +32,26 @@ export function SiteHeader({ light = false }: { light?: boolean }) {
       </nav>
 
       <div className="header-actions"><Link className="header-date" href="/#detalhes">10 · 04 · 27</Link><ThemeToggle /></div>
+
       <button
-        className="nav-trigger"
+        className="mobile-menu-button"
         type="button"
         aria-label={open ? "Fechar menu" : "Abrir menu"}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
-        <span>menu</span>
-        <Menu size={19} />
+        {open ? <X size={22} /> : <Menu size={22} />}
       </button>
 
       {open && (
-        <div className="navigation-overlay">
-          <button
-            className="nav-close"
-            type="button"
-            aria-label="Fechar menu"
-            onClick={() => setOpen(false)}
-          >
-            <span>fechar</span>
-            <X size={19} />
-          </button>
-          <nav className="hidden-nav" aria-label="Navegação principal">
-            {links.map((link, index) => (
-              <Link key={link.href} href={link.href} onClick={() => setOpen(false)}>
-                <small>0{index + 1}</small>
-                <span>{link.label}</span>
-              </Link>
-            ))}
-          </nav>
-          <p className="navigation-date">Curitiba · 10 de abril de 2027</p>
-        </div>
+        <nav className="mobile-nav" aria-label="Navegação móvel">
+          {links.map((link) => (
+            <Link key={link.href} href={link.href} onClick={() => setOpen(false)}>
+              {link.label}
+            </Link>
+          ))}
+          <span>10 de abril de 2027</span>
+        </nav>
       )}
     </header>
   );

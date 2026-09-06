@@ -47,32 +47,6 @@ export function WeddingHome() {
       });
   }, []);
 
-  useEffect(() => {
-    const root = document.documentElement;
-    const elements = Array.from(
-      document.querySelectorAll<HTMLElement>("[data-reveal]"),
-    );
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { rootMargin: "0px 0px -12%", threshold: 0.08 },
-    );
-
-    root.classList.add("motion-ready");
-    elements.forEach((element) => observer.observe(element));
-
-    return () => {
-      root.classList.remove("motion-ready");
-      observer.disconnect();
-    };
-  }, []);
-
   const heroImage =
     settings.heroImageUrl?.trim() || "/images/country-sunset-hero.png";
   const traditionalGifts = gifts.filter(
@@ -80,14 +54,13 @@ export function WeddingHome() {
   );
 
   return (
-    <main className="home-page">
+    <main>
       <section
         className="home-hero"
         style={{ "--hero-image": `url("${heroImage}")` } as CSSProperties}
       >
         <SiteHeader light />
         <div className="hero-wash" aria-hidden="true" />
-        <span className="hero-location" aria-hidden="true">Curitiba · Paraná</span>
         <div className="hero-copy">
           <p className="hero-kicker">Nós vamos nos casar</p>
           <h1>
@@ -104,7 +77,7 @@ export function WeddingHome() {
         </a>
       </section>
 
-      <section className="welcome-section" data-reveal>
+      <section className="welcome-section">
         <div className="section-index">01</div>
         <div className="welcome-heading">
           <p className="eyebrow">o nosso sim</p>
@@ -116,7 +89,7 @@ export function WeddingHome() {
         </div>
       </section>
 
-      <section className="guestbook-section" id="mural" data-reveal>
+      <section className="guestbook-section" id="mural">
         <div
           className="guestbook-photo"
           role="img"
@@ -173,7 +146,7 @@ export function WeddingHome() {
         </div>
       </section>
 
-      <section className="event-section" id="detalhes" data-reveal>
+      <section className="event-section" id="detalhes">
         <div className="event-intro">
           <p className="eyebrow">reserve esta data</p>
           <h2>{formatDate(settings.eventDate)}</h2>
@@ -223,7 +196,7 @@ export function WeddingHome() {
         {settings.notices && <p className="event-note">{settings.notices}</p>}
       </section>
 
-      <section className="gifts-preview" data-reveal>
+      <section className="gifts-preview">
         <div className="section-heading-row">
           <div>
             <p className="eyebrow">com carinho</p>
@@ -245,7 +218,7 @@ export function WeddingHome() {
         </Link>
       </section>
 
-      <section className="closing-section" data-reveal>
+      <section className="closing-section">
         <p className="eyebrow">10 de abril de 2027</p>
         <h2>
           Celebre <i>com a gente.</i>

@@ -31,15 +31,9 @@ export function Countdown({
     () => new Date(`${eventDate}T${normalizedTime}:00-03:00`),
     [eventDate, normalizedTime],
   );
-  const [remaining, setRemaining] = useState<Remaining>({
-    days: 0,
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-  });
+  const [remaining, setRemaining] = useState<Remaining>(() => calculate(target));
 
   useEffect(() => {
-    setRemaining(calculate(target));
     const timer = window.setInterval(
       () => setRemaining(calculate(target)),
       1_000,
