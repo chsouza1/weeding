@@ -3040,11 +3040,8 @@ img {
     height: 255px;
   }
 
-  .gift-visual img,
-  .gift-detail-visual img,
-  .checkout-gift-media img {
-    display: block;
-    object-fit: contain;
+  .gift-visual img {
+    object-fit: cover;
     object-position: center;
   }
 
