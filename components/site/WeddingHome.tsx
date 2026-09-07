@@ -19,6 +19,7 @@ import { GiftCard } from "./GiftCard";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 import { Reveal } from "@/components/motion/Reveal";
+import { SpotlightCard } from "@/components/ui/SpotlightCard";
 
 export function WeddingHome() {
   const [settings, setSettings] = useState<SiteSettings>(fallbackSettings);
@@ -109,9 +110,10 @@ export function WeddingHome() {
           {messages.length ? (
             <div className="guestbook-grid" aria-label="Recados dos convidados">
               {messages.slice(0, 3).map((message) => (
-                <article
+                <SpotlightCard
                   className="guestbook-card"
                   key={`${message.guestName}-${message.createdAt}`}
+                  spotlightColor="rgba(173, 141, 93, 0.2)"
                 >
                   <Quote aria-hidden="true" />
                   <blockquote>“{message.message}”</blockquote>
@@ -124,7 +126,7 @@ export function WeddingHome() {
                       }).format(new Date(message.createdAt))}
                     </span>
                   </footer>
-                </article>
+                </SpotlightCard>
               ))}
             </div>
           ) : (
@@ -156,7 +158,10 @@ export function WeddingHome() {
         </div>
 
         <div className="event-grid">
-          <article>
+          <SpotlightCard
+            className="event-card"
+            spotlightColor="rgba(139, 155, 132, 0.22)"
+          >
             <span className="event-icon"><Church /></span>
             <p className="eyebrow">cerimônia</p>
             <h3>{normalizeTime(settings.eventTime)}</h3>
@@ -168,13 +173,16 @@ export function WeddingHome() {
             >
               <MapPin size={15} /> Ver no mapa
             </a>
-          </article>
+          </SpotlightCard>
           <div className="event-date-seal" aria-label="10 de abril de 2027">
             <span>ABR</span>
             <strong>10</strong>
             <small>2027</small>
           </div>
-          <article>
+          <SpotlightCard
+            className="event-card"
+            spotlightColor="rgba(139, 155, 132, 0.22)"
+          >
             <span className="event-icon"><PartyPopper /></span>
             <p className="eyebrow">recepção</p>
             <h3>Após a cerimônia</h3>
@@ -186,7 +194,7 @@ export function WeddingHome() {
             >
               <MapPin size={15} /> Ver no mapa
             </a>
-          </article>
+          </SpotlightCard>
         </div>
 
         <Countdown

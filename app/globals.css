@@ -455,6 +455,41 @@ img {
   margin-top: 48px;
 }
 
+/* Adapted from React Bits' Spotlight Card. */
+.spotlight-card {
+  --mouse-x: 50%;
+  --mouse-y: 50%;
+  --spotlight-color: rgba(173, 141, 93, 0.18);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.spotlight-card::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background: radial-gradient(
+    360px circle at var(--mouse-x) var(--mouse-y),
+    var(--spotlight-color),
+    transparent 68%
+  );
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 420ms ease;
+}
+
+.spotlight-card:hover::before,
+.spotlight-card:focus-within::before {
+  opacity: 1;
+}
+
+.spotlight-card > * {
+  position: relative;
+  z-index: 1;
+}
+
 .guestbook-card {
   display: flex;
   min-height: 260px;
@@ -607,6 +642,20 @@ img {
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   padding: 42px 25px 34px;
+}
+
+.event-card {
+  transition:
+    border-color 260ms ease,
+    box-shadow 260ms ease,
+    transform 260ms ease;
+}
+
+.event-card:hover,
+.event-card:focus-within {
+  border-color: rgba(173, 141, 93, 0.45);
+  box-shadow: 0 22px 54px rgba(31, 68, 55, 0.08);
+  transform: translateY(-4px);
 }
 
 .event-icon {
@@ -3138,6 +3187,15 @@ img {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .spotlight-card::before {
+    display: none;
+  }
+
+  .event-card:hover,
+  .event-card:focus-within {
+    transform: none;
   }
 }
 
