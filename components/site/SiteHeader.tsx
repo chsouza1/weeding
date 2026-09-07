@@ -6,9 +6,9 @@ import Link from "next/link";
 import { useState } from "react";
 
 const links = [
-  { href: "/#mural", label: "Mural de recados" },
   { href: "/#detalhes", label: "O grande dia" },
   { href: "/presentes", label: "Lista de presentes" },
+  { href: "/mural", label: "Mural de recados" },
   { href: "/rsvp", label: "Confirmar presença" },
 ];
 

@@ -8,6 +8,7 @@ export function SiteFooter() {
       </div>
       <p>Com carinho, Anne e Carlos</p>
       <div className="footer-links">
+        <Link href="/mural">Mural de recados</Link>
         <Link href="/presentes">Lista de presentes</Link>
         <Link href="/admin/login">Área dos noivos</Link>
       </div>

@@ -3,14 +3,13 @@
 import { apiFetch } from "@/lib/api";
 import { fallbackGifts, fallbackSettings } from "@/lib/fallback-data";
 import { formatDate, normalizeTime } from "@/lib/format";
-import type { Gift, GuestMessage, SiteSettings } from "@/lib/types";
+import type { Gift, SiteSettings } from "@/lib/types";
 import {
   ArrowDown,
   ArrowRight,
   Church,
   MapPin,
   PartyPopper,
-  Quote,
 } from "lucide-react";
 import Link from "next/link";
 import { type CSSProperties, useEffect, useState } from "react";
@@ -24,15 +23,13 @@ import { SpotlightCard } from "@/components/ui/SpotlightCard";
 export function WeddingHome() {
   const [settings, setSettings] = useState<SiteSettings>(fallbackSettings);
   const [gifts, setGifts] = useState<Gift[]>(fallbackGifts);
-  const [messages, setMessages] = useState<GuestMessage[]>([]);
 
   useEffect(() => {
     Promise.allSettled([
       apiFetch<SiteSettings>("public/site"),
       apiFetch<Gift[]>("public/gifts"),
-      apiFetch<GuestMessage[]>("public/messages"),
     ])
-      .then(([siteResult, giftResult, messageResult]) => {
+      .then(([siteResult, giftResult]) => {
         if (siteResult.status === "fulfilled") {
           setSettings(siteResult.value);
         }
@@ -41,9 +38,6 @@ export function WeddingHome() {
           giftResult.value.length
         ) {
           setGifts(giftResult.value);
-        }
-        if (messageResult.status === "fulfilled") {
-          setMessages(messageResult.value);
         }
       });
   }, []);
@@ -72,7 +66,7 @@ export function WeddingHome() {
           <div className="hero-rule" />
           <p className="hero-date">10 · 04 · 2027</p>
         </div>
-        <a href="#mural" className="scroll-cue" aria-label="Conheça o nosso mural de recados">
+        <a href="#detalhes" className="scroll-cue" aria-label="Conheça os detalhes do casamento">
           <span>descubra</span>
           <ArrowDown size={17} />
         </a>
@@ -90,64 +84,6 @@ export function WeddingHome() {
         </div>
       </section>
 
-      <section className="guestbook-section" id="mural">
-        <div
-          className="guestbook-photo"
-          role="img"
-          aria-label="Fachada da Paróquia São Pedro do Umbará"
-        />
-
-        <div className="guestbook-content">
-          <div className="guestbook-heading">
-            <p className="eyebrow">mural de recados</p>
-            <h2>Palavras que ficam com a gente.</h2>
-            <p>
-              Os carinhos deixados pelos nossos convidados ganham um lugar
-              especial por aqui.
-            </p>
-          </div>
-
-          {messages.length ? (
-            <div className="guestbook-grid" aria-label="Recados dos convidados">
-              {messages.slice(0, 3).map((message) => (
-                <SpotlightCard
-                  className="guestbook-card"
-                  key={`${message.guestName}-${message.createdAt}`}
-                  spotlightColor="rgba(173, 141, 93, 0.2)"
-                >
-                  <Quote aria-hidden="true" />
-                  <blockquote>“{message.message}”</blockquote>
-                  <footer>
-                    <strong>{message.guestName}</strong>
-                    <span>
-                      {new Intl.DateTimeFormat("pt-BR", {
-                        day: "2-digit",
-                        month: "long",
-                      }).format(new Date(message.createdAt))}
-                    </span>
-                  </footer>
-                </SpotlightCard>
-              ))}
-            </div>
-          ) : (
-            <div className="guestbook-empty">
-              <Quote aria-hidden="true" />
-              <div>
-                <h3>O primeiro recado pode ser o seu.</h3>
-                <p>
-                  Ao escolher um presente, você também pode deixar algumas
-                  palavras para nós. Elas aparecerão aqui depois da confirmação.
-                </p>
-              </div>
-            </div>
-          )}
-
-          <Link href="/presentes" className="guestbook-link">
-            Deixar um recado <ArrowRight size={16} />
-          </Link>
-        </div>
-      </section>
-
       <section className="event-section" id="detalhes">
         <div className="event-intro">
           <p className="eyebrow">reserve esta data</p>
@@ -155,6 +91,14 @@ export function WeddingHome() {
           <p>
             Esperamos você para viver cada instante deste dia tão esperado.
           </p>
+        </div>
+
+        <div
+          className="event-photo"
+          role="img"
+          aria-label="Fachada da Paróquia São Pedro do Umbará"
+        >
+          <span>{settings.ceremonyLocation}</span>
         </div>
 
         <div className="event-grid">
