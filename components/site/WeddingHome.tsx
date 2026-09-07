@@ -93,52 +93,57 @@ export function WeddingHome() {
           </p>
         </div>
 
-        <div
-          className="event-photo"
-          role="img"
-          aria-label="Fachada da Paróquia São Pedro do Umbará"
-        >
-          <span>{settings.ceremonyLocation}</span>
-        </div>
-
-        <div className="event-grid">
-          <SpotlightCard
-            className="event-card"
-            spotlightColor="rgba(139, 155, 132, 0.22)"
+        <div className="event-showcase">
+          <div
+            className="event-photo"
+            role="img"
+            aria-label="Fachada da Paróquia São Pedro do Umbará"
           >
-            <span className="event-icon"><Church /></span>
-            <p className="eyebrow">cerimônia</p>
-            <h3>{normalizeTime(settings.eventTime)}</h3>
-            <p>{settings.ceremonyLocation}</p>
-            <a
-              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(settings.ceremonyLocation)}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <MapPin size={15} /> Ver no mapa
-            </a>
-          </SpotlightCard>
-          <div className="event-date-seal" aria-label="10 de abril de 2027">
-            <span>ABR</span>
-            <strong>10</strong>
-            <small>2027</small>
+            <span>{settings.ceremonyLocation}</span>
           </div>
-          <SpotlightCard
-            className="event-card"
-            spotlightColor="rgba(139, 155, 132, 0.22)"
-          >
-            <span className="event-icon"><PartyPopper /></span>
-            <p className="eyebrow">recepção</p>
-            <h3>Após a cerimônia</h3>
-            <p>{settings.receptionLocation}</p>
-            <a
-              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(settings.receptionLocation)}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <MapPin size={15} /> Ver no mapa
-            </a>
-          </SpotlightCard>
+
+          <div className="event-details">
+            <div className="event-date-seal" aria-label="10 de abril de 2027">
+              <span>ABR</span>
+              <strong>10</strong>
+              <small>2027</small>
+            </div>
+
+            <div className="event-grid">
+              <SpotlightCard
+                className="event-card"
+                spotlightColor="rgba(139, 155, 132, 0.22)"
+              >
+                <span className="event-icon"><Church /></span>
+                <p className="eyebrow">cerimônia</p>
+                <h3>{normalizeTime(settings.eventTime)}</h3>
+                <p>{settings.ceremonyLocation}</p>
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(settings.ceremonyLocation)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <MapPin size={15} /> Ver no mapa
+                </a>
+              </SpotlightCard>
+              <SpotlightCard
+                className="event-card"
+                spotlightColor="rgba(139, 155, 132, 0.22)"
+              >
+                <span className="event-icon"><PartyPopper /></span>
+                <p className="eyebrow">recepção</p>
+                <h3>Após a cerimônia</h3>
+                <p>{settings.receptionLocation}</p>
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(settings.receptionLocation)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <MapPin size={15} /> Ver no mapa
+                </a>
+              </SpotlightCard>
+            </div>
+          </div>
         </div>
 
         <Countdown

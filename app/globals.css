@@ -678,18 +678,27 @@ img {
   color: var(--ink-soft);
 }
 
-.event-photo {
+.event-showcase {
   position: relative;
   z-index: 1;
-  display: flex;
+  display: grid;
   width: min(1180px, 100%);
-  min-height: clamp(330px, 46vw, 570px);
+  grid-template-columns: minmax(340px, 0.8fr) minmax(0, 1.2fr);
+  gap: clamp(38px, 5vw, 74px);
+  align-items: center;
+  margin: 0 auto;
+}
+
+.event-photo {
+  position: relative;
+  display: flex;
+  width: 100%;
+  aspect-ratio: 1122 / 1402;
   align-items: flex-end;
-  margin: 0 auto 76px;
   overflow: hidden;
   background:
     linear-gradient(180deg, transparent 48%, rgba(15, 38, 30, 0.62)),
-    url("/images/paroquia-sao-pedro-umbara.png") center 58% / cover no-repeat;
+    url("/images/paroquia-sao-pedro-umbara-hd.png") center / cover no-repeat;
   padding: 34px;
   box-shadow: 0 28px 70px rgba(31, 68, 55, 0.12);
 }
@@ -717,11 +726,9 @@ img {
   position: relative;
   z-index: 1;
   display: grid;
-  max-width: 1060px;
-  grid-template-columns: 1fr 180px 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
-  gap: 44px;
-  margin: 0 auto;
+  gap: 20px;
 }
 
 .event-grid article {
@@ -794,6 +801,10 @@ img {
   border-radius: 50%;
   flex-direction: column;
   color: var(--gold);
+}
+
+.event-details > .event-date-seal {
+  margin: 0 auto 48px;
 }
 
 .event-date-seal span {
@@ -2894,6 +2905,11 @@ img {
     min-height: 220px;
   }
 
+  .event-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
   .gifts-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2976,9 +2992,17 @@ img {
     gap: 32px;
   }
 
-  .event-date-seal {
-    grid-row: 1;
-    margin: 0 auto 10px;
+  .event-showcase {
+    grid-template-columns: 1fr;
+  }
+
+  .event-photo {
+    width: min(520px, 100%);
+    margin: 0 auto;
+  }
+
+  .event-details > .event-date-seal {
+    margin-bottom: 38px;
   }
 
   .section-heading-row {
@@ -3132,8 +3156,6 @@ img {
   }
 
   .event-photo {
-    min-height: 400px;
-    margin-bottom: 58px;
     padding: 26px;
   }
 
