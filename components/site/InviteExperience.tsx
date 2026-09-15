@@ -1,27 +1,21 @@
 "use client";
 
-import { Reveal } from "@/components/motion/Reveal";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { apiFetch } from "@/lib/api";
 import { fallbackSettings } from "@/lib/fallback-data";
-import { receptionMapUrl } from "@/lib/event-location";
 import { formatDate, normalizeTime } from "@/lib/format";
 import type { RsvpGuest, SiteSettings } from "@/lib/types";
 import {
   ArrowLeft,
-  Check,
   Church,
-  ExternalLink,
   LoaderCircle,
   MapPin,
-  Navigation,
-  Shirt,
-  Users,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 import { InteractiveEnvelope } from "./InteractiveEnvelope";
+import { InvitationDetails } from "./InvitationDetails";
 
 export function InviteExperience() {
   const router = useRouter();
@@ -114,8 +108,6 @@ export function InviteExperience() {
     );
   }
 
-  const locationQuery = encodeURIComponent(settings.ceremonyLocation);
-
   if (!invitationUnlocked) {
     return (
       <main className="invite-page invite-confirmation-page">
@@ -199,7 +191,7 @@ export function InviteExperience() {
           <ArrowLeft /> Site dos noivos
         </Link>
         {envelopeOpen && <a href="#traje">Traje</a>}
-        {envelopeOpen && <a href="#manual">Manual</a>}
+        {envelopeOpen && <a href="#manual">Orientações</a>}
         {envelopeOpen && <a href="#como-chegar">Como chegar</a>}
         <ThemeToggle />
       </nav>
@@ -209,7 +201,6 @@ export function InviteExperience() {
         onOpen={() => setEnvelopeOpen(true)}
       >
         <div className="save-date">
-          <p className="eyebrow">save the date</p>
           <h1>{formatDate(settings.eventDate)}</h1>
           <div>
             <span>
@@ -219,100 +210,21 @@ export function InviteExperience() {
               <MapPin /> {settings.ceremonyLocation}
             </span>
           </div>
-          <p>O mais importante já está confirmado: queremos celebrar com você.</p>
-          <a className="button" href="#traje">
+          <p>Será uma alegria compartilhar esse dia com você.</p>
+          <a className="button" href="#detalhes-convite">
             Ver todos os detalhes
           </a>
         </div>
       </InteractiveEnvelope>
 
       {envelopeOpen && (
-        <div className="invite-details-after-envelope">
-          <Reveal>
-            <section className="invite-module rsvp-module rsvp-summary">
-              <Check />
-              <p className="eyebrow">resposta registrada</p>
-              <h2>{attending ? "Presença confirmada!" : "Agradecemos por avisar."}</h2>
-              <p>
-                {attending
-                  ? `Esperamos por você${companions ? ` e ${companions} acompanhante(s)` : ""}.`
-                  : "Sentiremos sua falta neste dia especial."}
-              </p>
-              <button type="button" className="text-link" onClick={changeResponse}>
-                Alterar resposta
-              </button>
-            </section>
-          </Reveal>
-
-          <Reveal>
-            <div className="invite-modules-grid">
-              <section className="invite-module" id="traje">
-                <Shirt />
-                <p className="eyebrow">dress code</p>
-                <h2>Esporte fino</h2>
-                <p>
-                  Vista-se de forma elegante e confortável. Prefira tons suaves;
-                  branco e off-white ficam reservados aos noivos.
-                </p>
-              </section>
-              <section className="invite-module" id="manual">
-                <Users />
-                <p className="eyebrow">manual dos convidados</p>
-                <h2>Para aproveitar cada instante</h2>
-                <ul>
-                  <li>Chegue com 30 minutos de antecedência.</li>
-                  <li>Mantenha o celular no silencioso durante a cerimônia.</li>
-                  <li>Em breve incluiremos aqui os contatos da assessoria.</li>
-                </ul>
-              </section>
-            </div>
-          </Reveal>
-
-          <Reveal>
-            <section className="invite-module map-module" id="como-chegar">
-              <div>
-                <Navigation />
-                <p className="eyebrow">como chegar</p>
-                <h2>{settings.ceremonyLocation}</h2>
-                <div className="map-actions">
-                  <a
-                    className="button"
-                    href={`https://www.google.com/maps/search/?api=1&query=${locationQuery}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Google Maps <ExternalLink />
-                  </a>
-                  <a
-                    className="button button--secondary"
-                    href={`https://www.waze.com/ul?q=${locationQuery}&navigate=yes`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Waze <ExternalLink />
-                  </a>
-                </div>
-                <p>Recepção: {settings.receptionLocation}</p>
-                <div className="map-actions">
-                  <a
-                    className="button button--secondary"
-                    href={receptionMapUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Como chegar à recepção <ExternalLink />
-                  </a>
-                </div>
-              </div>
-              <iframe
-                title={`Mapa de ${settings.ceremonyLocation}`}
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                src={`https://www.google.com/maps?q=${locationQuery}&output=embed`}
-              />
-            </section>
-          </Reveal>
-        </div>
+        <InvitationDetails
+          settings={settings}
+          guestName={guest.name}
+          attending={attending}
+          companions={companions}
+          onChangeResponse={changeResponse}
+        />
       )}
     </main>
   );
