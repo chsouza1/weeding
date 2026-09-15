@@ -87,7 +87,7 @@ export function WeddingHome() {
 
       <section className="event-section" id="detalhes">
         <div className="event-intro">
-          <p className="eyebrow">reserve esta data</p>
+          <p className="eyebrow">save the date</p>
           <h2>{formatDate(settings.eventDate)}</h2>
           <p>
             Esperamos você para viver cada instante deste dia tão esperado.
