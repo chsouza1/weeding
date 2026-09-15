@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import Image from "next/image";
+import { useId, useState, type ReactNode } from "react";
 
 type InteractiveEnvelopeProps = {
   children: ReactNode;
@@ -14,6 +15,7 @@ export function InteractiveEnvelope({
   onOpen,
 }: InteractiveEnvelopeProps) {
   const [open, setOpen] = useState(false);
+  const invitationId = useId();
 
   function openEnvelope() {
     if (open) return;
@@ -23,34 +25,81 @@ export function InteractiveEnvelope({
 
   return (
     <section className={`envelope-stage ${open ? "is-open" : ""}`}>
+      <header className="envelope-heading">
+        <p className="eyebrow">Com carinho, para {guestName}</p>
+        <h2>Você está sendo convidado!</h2>
+      </header>
       <div className="envelope-shell">
+        <span className="envelope-back" aria-hidden="true" />
+        <span className="envelope-flap" aria-hidden="true" />
+        <div
+          className="invitation-reveal"
+          id={invitationId}
+          aria-hidden={!open}
+          inert={!open}
+        >
+          <div className="invitation-paper-wrap">
+            <div className="invitation-paper">
+              <Image
+                className="invitation-logo"
+                src="/images/anne-carlos-logo.svg"
+                alt="Anne & Carlos"
+                width={480}
+                height={80}
+                priority
+              />
+              <p className="invitation-dedication">
+                Convidam você para celebrar o nosso casamento
+              </p>
+              {children}
+            </div>
+          </div>
+        </div>
         <button
           className="envelope"
           type="button"
           onClick={openEnvelope}
           aria-expanded={open}
+          aria-controls={invitationId}
+          aria-disabled={open}
+          tabIndex={open ? -1 : 0}
           aria-label={open ? "Convite aberto" : "Abrir convite"}
         >
-          <span className="envelope-back" />
-          <span className="envelope-letter">
-            <small>Especialmente para</small>
-            <strong>{guestName}</strong>
-          </span>
           <span className="envelope-front" />
-          <span className="envelope-flap" />
           <span className="envelope-seal" aria-hidden="true">
-            <b>A</b><i>C</i>
+            <Image
+              src="/images/anne-carlos-logo.svg"
+              alt=""
+              width={120}
+              height={20}
+            />
           </span>
           <span className="envelope-open-label" aria-hidden="true">
             Clique aqui<br />para abrir
           </span>
         </button>
-        {!open && <p>Você pode clicar em qualquer parte do envelope</p>}
+        <Image
+          className="envelope-flower envelope-flower--left"
+          src="/images/invitation-flower.webp"
+          alt=""
+          width={230}
+          height={340}
+          priority
+        />
+        <Image
+          className="envelope-flower envelope-flower--right"
+          src="/images/invitation-flower.webp"
+          alt=""
+          width={230}
+          height={340}
+          priority
+        />
       </div>
-
-      <div className="invitation-reveal" aria-hidden={!open}>
-        {open ? children : null}
-      </div>
+      <p className="envelope-hint">
+        {open
+          ? "Um dia especial fica ainda mais bonito com você."
+          : "Toque no envelope para abrir seu convite"}
+      </p>
     </section>
   );
 }

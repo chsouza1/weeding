@@ -2,6 +2,7 @@
 
 import { apiFetch } from "@/lib/api";
 import { fallbackGifts, fallbackSettings } from "@/lib/fallback-data";
+import { receptionMapUrl } from "@/lib/event-location";
 import { formatDate, normalizeTime } from "@/lib/format";
 import type { Gift, SiteSettings } from "@/lib/types";
 import {
@@ -135,7 +136,7 @@ export function WeddingHome() {
                 <h3>Após a cerimônia</h3>
                 <p>{settings.receptionLocation}</p>
                 <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(settings.receptionLocation)}`}
+                  href={receptionMapUrl}
                   target="_blank"
                   rel="noreferrer"
                 >

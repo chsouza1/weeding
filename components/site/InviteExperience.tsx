@@ -4,6 +4,7 @@ import { Reveal } from "@/components/motion/Reveal";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { apiFetch } from "@/lib/api";
 import { fallbackSettings } from "@/lib/fallback-data";
+import { receptionMapUrl } from "@/lib/event-location";
 import { formatDate, normalizeTime } from "@/lib/format";
 import type { RsvpGuest, SiteSettings } from "@/lib/types";
 import {
@@ -273,7 +274,6 @@ export function InviteExperience() {
                 <Navigation />
                 <p className="eyebrow">como chegar</p>
                 <h2>{settings.ceremonyLocation}</h2>
-                <p>{settings.receptionLocation}</p>
                 <div className="map-actions">
                   <a
                     className="button"
@@ -290,6 +290,17 @@ export function InviteExperience() {
                     rel="noreferrer"
                   >
                     Waze <ExternalLink />
+                  </a>
+                </div>
+                <p>Recepção: {settings.receptionLocation}</p>
+                <div className="map-actions">
+                  <a
+                    className="button button--secondary"
+                    href={receptionMapUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Como chegar à recepção <ExternalLink />
                   </a>
                 </div>
               </div>
