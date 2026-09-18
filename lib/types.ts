@@ -43,11 +43,19 @@ export type Guest = {
   attendanceConfirmed: boolean;
   rsvpStatus: "PENDENTE" | "CONFIRMADO" | "RECUSADO";
   phone: string | null;
+  email?: string | null;
+  tableNumber?: string | null;
+  members?: GuestMember[];
   whatsappStatus: "PENDENTE" | "ENVIANDO" | "ENVIADO" | "ERRO";
   whatsappError: string | null;
   whatsappSentAt: string | null;
   respondedAt: string | null;
   createdAt: string;
+};
+
+export type GuestMember = {
+  name: string;
+  category: "ADULTO" | "CRIANCA";
 };
 
 export type RsvpGuest = {

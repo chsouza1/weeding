@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 
@@ -56,7 +57,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     <div className="admin-app">
       <aside className={`admin-sidebar ${menuOpen ? "is-open" : ""}`}>
         <Link href="/admin" className="brand-mark" aria-label="Painel do casamento">
-          <span>A</span><i>&</i><span>C</span>
+          <Image src="/images/casorio-logo.jpg" alt="Logo do casamento" width={52} height={52} priority />
         </Link>
         <nav className="admin-nav" aria-label="Navegação administrativa">
           {navigation.map(({ href, label, icon: Icon }) => {
