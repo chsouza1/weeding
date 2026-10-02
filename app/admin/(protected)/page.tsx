@@ -3,13 +3,24 @@
 import { adminApiFetch } from "@/lib/api";
 import { formatCurrency, formatDateTime, statusLabel } from "@/lib/format";
 import type {
+  AlbumAdminSummary,
+  AlbumPhoto,
+  AlbumPhotoPage,
   DashboardSummary,
   GiftTransaction,
+  Guest,
   PageResponse,
 } from "@/lib/types";
 import { Ban, Heart, LoaderCircle, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+
+const albumSlug = process.env.NEXT_PUBLIC_ALBUM_SLUG ?? "annelise-e-carlos-2027";
+const rsvpLabel = {
+  CONFIRMADO: "Confirmado",
+  PENDENTE: "Pendente",
+  RECUSADO: "Não irá",
+} as const;
 
 const emptySummary: DashboardSummary = {
   totalReceived: 0,
@@ -21,6 +32,9 @@ const emptySummary: DashboardSummary = {
 export default function AdminDashboardPage() {
   const [summary, setSummary] = useState(emptySummary);
   const [transactions, setTransactions] = useState<GiftTransaction[]>([]);
+  const [guests, setGuests] = useState<Guest[] | null>(null);
+  const [recentPhotos, setRecentPhotos] = useState<AlbumPhoto[] | null>(null);
+  const [albumSummary, setAlbumSummary] = useState<AlbumAdminSummary | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [workingId, setWorkingId] = useState<string | null>(null);
@@ -54,6 +68,20 @@ export default function AdminDashboardPage() {
             : "Não foi possível carregar o painel.",
         ),
       );
+  }, []);
+
+  useEffect(() => {
+    adminApiFetch<Guest[]>("admin/convidados")
+      .then(setGuests)
+      .catch(() => setGuests(null));
+    adminApiFetch<AlbumPhotoPage>(
+      `admin/album/events/${albumSlug}/photos?status=APPROVED&page=0&size=6`,
+    )
+      .then((page) => setRecentPhotos(page.content))
+      .catch(() => setRecentPhotos(null));
+    adminApiFetch<AlbumAdminSummary>(`admin/album/events/${albumSlug}/summary`)
+      .then(setAlbumSummary)
+      .catch(() => setAlbumSummary(null));
   }, []);
 
   async function cancelTransaction(transaction: GiftTransaction) {
@@ -108,6 +136,19 @@ export default function AdminDashboardPage() {
     }
   }
 
+  const guestList = guests ?? [];
+  const peopleOn = (guest: Guest) => (guest.members?.length ? guest.members.length : 1);
+  const confirmedInvites = guestList.filter((guest) => guest.rsvpStatus === "CONFIRMADO");
+  const pendingInvites = guestList.filter((guest) => guest.rsvpStatus === "PENDENTE");
+  const declinedInvites = guestList.filter((guest) => guest.rsvpStatus === "RECUSADO");
+  const answered = guestList.length - pendingInvites.length;
+  const progress = guestList.length ? Math.round((answered / guestList.length) * 100) : 0;
+  const companions = confirmedInvites.reduce((total, guest) => total + guest.confirmedCompanions, 0);
+  const latestResponses = guestList
+    .filter((guest) => guest.respondedAt)
+    .sort((left, right) => (right.respondedAt ?? "").localeCompare(left.respondedAt ?? ""))
+    .slice(0, 6);
+
   const stats = [
     {
       label: "Total arrecadado",
@@ -146,6 +187,102 @@ export default function AdminDashboardPage() {
 
       {error && <div className="admin-alert">{error}</div>}
       {notice && <div className="admin-alert admin-alert--success">{notice}</div>}
+
+      {guests && (
+        <section className="admin-stats" aria-label="Confirmações de presença">
+          <article className="admin-stat">
+            <span>Confirmados</span>
+            <strong>{confirmedInvites.length}</strong>
+            <small>{confirmedInvites.reduce((total, guest) => total + peopleOn(guest), 0)} pessoas</small>
+          </article>
+          <article className="admin-stat">
+            <span>Pendentes</span>
+            <strong>{pendingInvites.length}</strong>
+            <small>ainda sem resposta</small>
+          </article>
+          <article className="admin-stat">
+            <span>Não irão</span>
+            <strong>{declinedInvites.length}</strong>
+            <small>respostas negativas</small>
+          </article>
+          <article className="admin-stat">
+            <span>Total de convidados</span>
+            <strong>{guestList.reduce((total, guest) => total + peopleOn(guest), 0)}</strong>
+            <small>{companions} acompanhantes confirmados</small>
+          </article>
+        </section>
+      )}
+
+      {guests && (
+        <section className="admin-rsvp-progress" aria-label="Progresso das confirmações">
+          <header>
+            <strong>{progress}% respondido</strong>
+            <span>{answered} de {guestList.length} convites</span>
+          </header>
+          <div className="admin-rsvp-bar" role="meter" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Convites respondidos">
+            <span style={{ width: `${progress}%` }} />
+          </div>
+        </section>
+      )}
+
+      {(pendingInvites.length > 0 || (albumSummary?.pendingComments ?? 0) > 0) && (
+        <div className="admin-notes">
+          {pendingInvites.length > 0 && (
+            <p className="admin-note">
+              {pendingInvites.length} {pendingInvites.length === 1 ? "convite ainda espera" : "convites ainda esperam"} resposta.{" "}
+              <Link href="/admin/convidados">Ver a lista</Link>
+            </p>
+          )}
+          {(albumSummary?.pendingComments ?? 0) > 0 && (
+            <p className="admin-note">
+              {albumSummary?.pendingComments} {albumSummary?.pendingComments === 1 ? "comentário do álbum aguarda" : "comentários do álbum aguardam"} revisão.{" "}
+              <Link href="/admin/album">Abrir o álbum</Link>
+            </p>
+          )}
+        </div>
+      )}
+
+      <section className="admin-overview">
+        <article className="admin-panel">
+          <div className="admin-panel-header">
+            <h2>Últimas confirmações</h2>
+            <Link href="/admin/convidados">Ver convidados</Link>
+          </div>
+          {latestResponses.length ? (
+            <ul className="admin-response-list">
+              {latestResponses.map((guest) => (
+                <li key={guest.id}>
+                  <strong>{guest.name}</strong>
+                  <span className={`status-pill status-pill--${guest.rsvpStatus === "CONFIRMADO" ? "paid" : guest.rsvpStatus === "RECUSADO" ? "failed" : "pending"}`}>
+                    {rsvpLabel[guest.rsvpStatus]}
+                  </span>
+                  <small>{guest.respondedAt ? formatDateTime(guest.respondedAt) : ""}</small>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="admin-panel-empty">As respostas dos convidados aparecem aqui.</p>
+          )}
+        </article>
+
+        <article className="admin-panel">
+          <div className="admin-panel-header">
+            <h2>Fotos recentes</h2>
+            <Link href="/admin/album">Abrir álbum</Link>
+          </div>
+          {recentPhotos?.length ? (
+            <div className="admin-photo-strip">
+              {recentPhotos.map((photo) => (
+                <Link href="/admin/album" key={photo.id}>
+                  <img src={photo.imageUrl} alt={`Foto de ${photo.author.displayName}`} />
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="admin-panel-empty">As fotos enviadas no dia aparecem aqui.</p>
+          )}
+        </article>
+      </section>
 
       <section className="admin-stats" aria-label="Resumo">
         {stats.map((stat) => (

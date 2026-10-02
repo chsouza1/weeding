@@ -12,10 +12,11 @@ type InvitationDetailsProps = {
   guestName: string;
   attending: boolean;
   companions: number;
+  responded: boolean;
   onChangeResponse: () => void;
 };
 
-export function InvitationDetails({ settings, guestName, attending, companions, onChangeResponse }: InvitationDetailsProps) {
+export function InvitationDetails({ settings, guestName, attending, companions, responded, onChangeResponse }: InvitationDetailsProps) {
   const [venue, setVenue] = useState<"ceremony" | "reception">("ceremony");
   const ceremonyQuery = encodeURIComponent(settings.ceremonyLocation);
   const receptionQuery = new URL(receptionMapUrl).searchParams.get("q") ?? "";
@@ -96,14 +97,14 @@ export function InvitationDetails({ settings, guestName, attending, companions, 
         </section>
       </div>
 
-      <footer className="guide-response">
+      {responded && <footer className="guide-response">
         <Check aria-hidden="true" />
         <div>
           <strong>{attending ? "Sua presença está confirmada" : "Sua resposta foi registrada"}</strong>
           <p>{attending ? `${guestName}${companions ? ` e ${companions} ${companions === 1 ? "acompanhante" : "acompanhantes"}` : ""}. Esperamos por você!` : "Agradecemos por avisar. Sentiremos sua falta."}</p>
         </div>
         <button type="button" onClick={onChangeResponse}>Alterar resposta</button>
-      </footer>
+      </footer>}
       <Image className="guide-signature" src="/images/anne-carlos-logo.svg" alt="Com carinho, Anne & Carlos" width={240} height={40} />
     </section>
   );

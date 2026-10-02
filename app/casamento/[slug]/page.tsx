@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Álbum do casamento",
-  description: "Compartilhe e reviva os melhores momentos do nosso casamento.",
+  description: "Álbum privado para os convidados compartilharem as fotos do casamento.",
+  robots: { index: false, follow: false },
 };
 
 export default async function WeddingAlbumPage({

@@ -26,7 +26,6 @@ import {
   MessageCircle,
   Pencil,
   Send,
-  Sparkles,
   Upload,
   UserRound,
   X,
@@ -698,10 +697,9 @@ export function AlbumExperience({ slug }: { slug: string }) {
           <span className="album-live-pill">
             <i /> {event?.uploadsEnabled ? "Álbum aberto" : "Álbum para recordar"}
           </span>
-          <p><Sparkles /> Cada olhar, cada abraço, cada instante</p>
-          <h1>O nosso dia,<br /><em>pelos seus olhos.</em></h1>
+          <h1>Nosso álbum</h1>
           <span className="album-intro-description">
-            Fotografe, compartilhe e ajude a guardar as memórias que só quem estava lá poderia ver.
+            Compartilhe os momentos que você está vivendo com a gente. Poste suas fotos e faça parte das lembranças do nosso casamento.
           </span>
           <div className="album-intro-actions">
             <button
@@ -710,7 +708,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
               onClick={openUpload}
               disabled={preparing || !event?.uploadsEnabled}
             >
-              <ImagePlus /> Compartilhar um momento
+              <ImagePlus /> Adicionar foto
             </button>
             <a href="#memorias">Explorar as memórias</a>
           </div>
@@ -1014,6 +1012,14 @@ export function AlbumExperience({ slug }: { slug: string }) {
         </div>,
         document.body,
       )}
+
+      <nav className="album-dock" aria-label="Durante a festa">
+        <Link href="/"><Home /><span>Início</span></Link>
+        <a href="#memorias"><Images /><span>Álbum</span></a>
+        <button type="button" onClick={openUpload} disabled={!event?.uploadsEnabled}><ImagePlus /><span>Publicar</span></button>
+        <Link href="/rsvp"><Heart /><span>RSVP</span></Link>
+        <Link href="/#detalhes"><Camera /><span>Casamento</span></Link>
+      </nav>
     </main>
   );
 }

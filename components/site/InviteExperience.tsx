@@ -2,14 +2,8 @@
 
 import { apiFetch } from "@/lib/api";
 import { fallbackSettings } from "@/lib/fallback-data";
-import { formatDate, normalizeTime } from "@/lib/format";
 import type { RsvpGuest, SiteSettings } from "@/lib/types";
-import {
-  ArrowLeft,
-  Church,
-  LoaderCircle,
-  MapPin,
-} from "lucide-react";
+import { ArrowLeft, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
@@ -26,8 +20,8 @@ export function InviteExperience() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [invitationUnlocked, setInvitationUnlocked] = useState(false);
   const [envelopeOpen, setEnvelopeOpen] = useState(false);
+  const [editingResponse, setEditingResponse] = useState(false);
 
   useEffect(() => {
     const storedCode =
@@ -52,7 +46,6 @@ export function InviteExperience() {
         setSettings(siteData);
         setCompanions(guestData.confirmedCompanions);
         setAttending(guestData.status !== "RECUSADO");
-        setInvitationUnlocked(guestData.status !== "PENDENTE");
       })
       .catch(() => {
         window.sessionStorage.removeItem("wedding_invite_code");
@@ -78,9 +71,10 @@ export function InviteExperience() {
       setGuest(data);
       setAttending(data.status !== "RECUSADO");
       setCompanions(data.confirmedCompanions);
-      setEnvelopeOpen(false);
-      setInvitationUnlocked(true);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      setEditingResponse(false);
+      window.setTimeout(() => {
+        document.getElementById("detalhes-convite")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 40);
     } catch (reason) {
       setError(
         reason instanceof Error
@@ -93,9 +87,10 @@ export function InviteExperience() {
   }
 
   function changeResponse() {
-    setEnvelopeOpen(false);
-    setInvitationUnlocked(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setEditingResponse(true);
+    window.setTimeout(() => {
+      document.getElementById("rsvp")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 40);
   }
 
   if (loading || !guest) {
@@ -107,20 +102,42 @@ export function InviteExperience() {
     );
   }
 
-  if (!invitationUnlocked) {
-    return (
-      <main className="invite-page invite-confirmation-page">
-        <nav className="invite-nav invite-nav--confirmation" aria-label="Navegação">
-          <Link href="/">
-            <ArrowLeft /> Site dos noivos
-          </Link>
-        </nav>
+  const responded = guest.status !== "PENDENTE";
+  const showForm = envelopeOpen && (!responded || editingResponse);
 
-        <section className="invite-module rsvp-module rsvp-module--gate" id="rsvp">
-          <p className="eyebrow">confirmação de presença</p>
-          <h1>Você celebra com a gente?</h1>
-          <p className="rsvp-guest-name">Este convite é especial para <strong>{guest.name}</strong>.</p>
+  return (
+    <main className="invite-page">
+      <nav className="invite-nav" aria-label="Seções do convite">
+        <Link href="/">
+          <ArrowLeft /> Site dos noivos
+        </Link>
+        {envelopeOpen && <a href="#traje">Traje</a>}
+        {envelopeOpen && <a href="#manual">Orientações</a>}
+        {envelopeOpen && <a href="#como-chegar">Como chegar</a>}
+      </nav>
 
+      <InteractiveEnvelope
+        guestName={guest.name}
+        onOpen={() => setEnvelopeOpen(true)}
+      />
+
+      {envelopeOpen && (
+        <InvitationDetails
+          settings={settings}
+          guestName={guest.name}
+          attending={attending}
+          companions={companions}
+          responded={responded}
+          onChangeResponse={changeResponse}
+        />
+      )}
+
+      {showForm && (
+        <section className="invite-module rsvp-module" id="rsvp">
+          <h2>{responded ? "Quer mudar a sua resposta?" : "Você celebra com a gente?"}</h2>
+          <p className="rsvp-guest-name">
+            Este convite é de <strong>{guest.name}</strong>.
+          </p>
           <form onSubmit={confirm}>
             <div className="attendance-options">
               <label>
@@ -174,54 +191,10 @@ export function InviteExperience() {
 
             <button className="button" disabled={saving}>
               {saving && <LoaderCircle className="spin" />}
-              Confirmar e abrir meu convite
+              {responded ? "Atualizar resposta" : "Confirmar presença"}
             </button>
           </form>
         </section>
-      </main>
-    );
-  }
-
-  return (
-    <main className="invite-page">
-      <nav className="invite-nav" aria-label="Seções do convite">
-        <Link href="/">
-          <ArrowLeft /> Site dos noivos
-        </Link>
-        {envelopeOpen && <a href="#traje">Traje</a>}
-        {envelopeOpen && <a href="#manual">Orientações</a>}
-        {envelopeOpen && <a href="#como-chegar">Como chegar</a>}
-      </nav>
-
-      <InteractiveEnvelope
-        guestName={guest.name}
-        onOpen={() => setEnvelopeOpen(true)}
-      >
-        <div className="save-date">
-          <h1>{formatDate(settings.eventDate)}</h1>
-          <div>
-            <span>
-              <Church /> {normalizeTime(settings.eventTime)}
-            </span>
-            <span>
-              <MapPin /> {settings.ceremonyLocation}
-            </span>
-          </div>
-          <p>Será uma alegria compartilhar esse dia com você.</p>
-          <a className="button" href="#detalhes-convite">
-            Ver todos os detalhes
-          </a>
-        </div>
-      </InteractiveEnvelope>
-
-      {envelopeOpen && (
-        <InvitationDetails
-          settings={settings}
-          guestName={guest.name}
-          attending={attending}
-          companions={companions}
-          onChangeResponse={changeResponse}
-        />
       )}
     </main>
   );

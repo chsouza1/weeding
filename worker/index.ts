@@ -30,12 +30,18 @@ const worker = {
 
     if (url.pathname === "/_vinext/image") {
       const allowedWidths = [...DEFAULT_DEVICE_SIZES, ...DEFAULT_IMAGE_SIZES];
+      const assetRequest = (path: string) => new Request(new URL(path, request.url));
       return handleImageOptimization(request, {
-        fetchAsset: (path) => env.ASSETS.fetch(new Request(new URL(path, request.url))),
-        transformImage: async (body, { width, format, quality }) => {
-          const result = await env.IMAGES.input(body).transform(width > 0 ? { width } : {}).output({ format, quality });
-          return result.response();
-        },
+        // Local vinext dev calls this worker without the Cloudflare bindings.
+        fetchAsset: (path) => env?.ASSETS ? env.ASSETS.fetch(assetRequest(path)) : fetch(assetRequest(path)),
+        ...(env?.IMAGES
+          ? {
+              transformImage: async (body: ReadableStream, { width, format, quality }: { width: number; format: string; quality: number }) => {
+                const result = await env.IMAGES.input(body).transform(width > 0 ? { width } : {}).output({ format, quality });
+                return result.response();
+              },
+            }
+          : {}),
       }, allowedWidths);
     }
 
