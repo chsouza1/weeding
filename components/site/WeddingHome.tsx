@@ -190,7 +190,7 @@ export function WeddingHome() {
           {settings.ceremonyLocation}. Confirme sua presença para a gente
           guardar o seu lugar.
         </p>
-        <Link href="/rsvp" className="button button--light">
+        <Link href="/rsvp" className="button">
           Confirmar presença
         </Link>
       </section>

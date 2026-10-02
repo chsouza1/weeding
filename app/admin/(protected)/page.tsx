@@ -177,7 +177,7 @@ export default function AdminDashboardPage() {
       <div className="admin-page-heading">
         <div>
           <p>Visão geral</p>
-          <h1>Olá, noivos.</h1>
+          <h1>Olá, <i className="script">noivos.</i></h1>
           <span>Acompanhem por aqui todo o carinho que está chegando.</span>
         </div>
         <Link href="/admin/presentes" className="button">

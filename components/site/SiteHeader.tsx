@@ -5,10 +5,10 @@ import Link from "next/link";
 import { useState } from "react";
 
 const links = [
-  { href: "/#detalhes", label: "O grande dia" },
-  { href: "/presentes", label: "Lista de presentes" },
-  { href: "/mural", label: "Mural de recados" },
-  { href: "/rsvp", label: "Confirmar presença" },
+  { href: "/#detalhes", label: "O casamento" },
+  { href: "/presentes", label: "Presentes" },
+  { href: "/mural", label: "Mural" },
+  { href: "/rsvp", label: "RSVP" },
 ];
 
 export function SiteHeader({ light = false }: { light?: boolean }) {

@@ -44,11 +44,11 @@ export function GiftCatalog() {
           <ArrowLeft size={15} /> Voltar para o início
         </Link>
         <div>
-          <p className="eyebrow">lista de presentes</p>
-          <h1>Para quem quiser presentear.</h1>
+          <p className="script gifts-script">com carinho</p>
+          <h1>Presentes</h1>
           <p>
-            A sua presença já é o presente. Se quiser contribuir com a nossa
-            casa, escolha uma lembrança abaixo.
+            A presença de vocês já é o nosso maior presente. Se quiserem
+            contribuir com a nossa casa, escolham uma lembrança abaixo.
           </p>
         </div>
       </section>
