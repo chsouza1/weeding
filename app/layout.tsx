@@ -24,12 +24,13 @@ export const metadata: Metadata = {
     template: "%s | Annelise & Carlos",
   },
   description:
-    "Celebre conosco o casamento de Annelise e Carlos, em 10 de abril de 2027.",
+    "Casamento de Annelise e Carlos, em 10 de abril de 2027, na Paróquia São Pedro, em Umbará.",
   openGraph: {
     type: "website",
     locale: "pt_BR",
     title: "Annelise & Carlos — 10.04.27",
-    description: "Um dia para guardar para sempre. Celebre conosco.",
+    description:
+      "10 de abril de 2027, na Paróquia São Pedro, no Umbará. A festa segue em Mandirituba.",
     images: [
       {
         url: "/og-country.png",
@@ -42,7 +43,8 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Annelise & Carlos — 10.04.27",
-    description: "Um dia para guardar para sempre. Celebre conosco.",
+    description:
+      "10 de abril de 2027, na Paróquia São Pedro, no Umbará. A festa segue em Mandirituba.",
     images: ["/og-country.png"],
   },
 };

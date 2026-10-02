@@ -1,6 +1,5 @@
 "use client";
 
-import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { apiFetch } from "@/lib/api";
 import { fallbackSettings } from "@/lib/fallback-data";
 import { formatDate, normalizeTime } from "@/lib/format";
@@ -115,7 +114,6 @@ export function InviteExperience() {
           <Link href="/">
             <ArrowLeft /> Site dos noivos
           </Link>
-          <ThemeToggle />
         </nav>
 
         <section className="invite-module rsvp-module rsvp-module--gate" id="rsvp">
@@ -193,7 +191,6 @@ export function InviteExperience() {
         {envelopeOpen && <a href="#traje">Traje</a>}
         {envelopeOpen && <a href="#manual">Orientações</a>}
         {envelopeOpen && <a href="#como-chegar">Como chegar</a>}
-        <ThemeToggle />
       </nav>
 
       <InteractiveEnvelope

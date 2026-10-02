@@ -31,13 +31,12 @@ export function Countdown({
     () => new Date(`${eventDate}T${normalizedTime}:00-03:00`),
     [eventDate, normalizedTime],
   );
-  const [remaining, setRemaining] = useState<Remaining>(() => calculate(target));
+  const [remaining, setRemaining] = useState<Remaining | null>(null);
 
   useEffect(() => {
-    const timer = window.setInterval(
-      () => setRemaining(calculate(target)),
-      1_000,
-    );
+    const tick = () => setRemaining(calculate(target));
+    tick();
+    const timer = window.setInterval(tick, 1_000);
     return () => window.clearInterval(timer);
   }, [target]);
 
@@ -45,14 +44,14 @@ export function Countdown({
     <div className="countdown" aria-label="Contagem regressiva para o grande dia">
       {(
         [
-          ["dias", remaining.days],
-          ["horas", remaining.hours],
-          ["minutos", remaining.minutes],
-          ["segundos", remaining.seconds],
+          ["dias", remaining?.days],
+          ["horas", remaining?.hours],
+          ["minutos", remaining?.minutes],
+          ["segundos", remaining?.seconds],
         ] as const
       ).map(([label, value]) => (
         <div key={label}>
-          <strong>{String(value).padStart(2, "0")}</strong>
+          <strong>{value == null ? "––" : String(value).padStart(2, "0")}</strong>
           <span>{label}</span>
         </div>
       ))}

@@ -1,7 +1,6 @@
 "use client";
 
 import { Menu, X } from "lucide-react";
-import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -17,10 +16,12 @@ export function SiteHeader({ light = false }: { light?: boolean }) {
 
   return (
     <header className={`site-header ${light ? "site-header--light" : ""}`}>
-      <Link href="/" className="brand-mark" aria-label="Anne e Carlos">
-        <span>A</span>
-        <i>&</i>
-        <span>C</span>
+      <Link href="/" className="brand-mark" aria-label="Início">
+        <img
+          className="brand-monogram"
+          src="/images/casorio-monogram.png"
+          alt="Annelise e Carlos"
+        />
       </Link>
 
       <nav className="desktop-nav" aria-label="Navegação principal">
@@ -31,7 +32,7 @@ export function SiteHeader({ light = false }: { light?: boolean }) {
         ))}
       </nav>
 
-      <div className="header-actions"><Link className="header-date" href="/#detalhes">10 · 04 · 27</Link><ThemeToggle /></div>
+      <div className="header-actions"><Link className="header-date" href="/#detalhes">10 · 04 · 27</Link></div>
 
       <button
         className="mobile-menu-button"

@@ -5,13 +5,7 @@ import { fallbackGifts, fallbackSettings } from "@/lib/fallback-data";
 import { receptionMapUrl } from "@/lib/event-location";
 import { formatDate, normalizeTime } from "@/lib/format";
 import type { Gift, SiteSettings } from "@/lib/types";
-import {
-  ArrowDown,
-  ArrowRight,
-  Church,
-  MapPin,
-  PartyPopper,
-} from "lucide-react";
+import { ArrowDown, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { type CSSProperties, useEffect, useState } from "react";
 import { Countdown } from "./Countdown";
@@ -19,7 +13,8 @@ import { GiftCard } from "./GiftCard";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 import { Reveal } from "@/components/motion/Reveal";
-import { SpotlightCard } from "@/components/ui/SpotlightCard";
+
+const STORY_PLACEHOLDER = "Nossa história será contada aqui.";
 
 export function WeddingHome() {
   const [settings, setSettings] = useState<SiteSettings>(fallbackSettings);
@@ -43,21 +38,34 @@ export function WeddingHome() {
       });
   }, []);
 
-  const heroImage =
-    settings.heroImageUrl?.trim() || "/images/country-sunset-hero.png";
+  const heroImage = settings.heroImageUrl?.trim() || "";
+  const story = settings.coupleStory?.trim() ?? "";
+  const showStory = story.length > 0 && story !== STORY_PLACEHOLDER;
   const traditionalGifts = gifts.filter(
     (gift) => (gift.category ?? "TRADICIONAL") === "TRADICIONAL",
   );
+  const initials = `${settings.brideName.charAt(0)} & ${settings.groomName.charAt(0)}`;
 
   return (
     <main>
+      <SiteHeader />
       <section
-        className="home-hero"
-        style={{ "--hero-image": `url("${heroImage}")` } as CSSProperties}
+        className={`home-hero ${heroImage ? "" : "home-hero--paper"}`}
+        style={
+          heroImage
+            ? ({ "--hero-image": `url("${heroImage}")` } as CSSProperties)
+            : undefined
+        }
       >
-        <SiteHeader light />
-        <div className="hero-wash" aria-hidden="true" />
+        {heroImage && <div className="hero-wash" aria-hidden="true" />}
         <div className="hero-copy">
+          {!heroImage && (
+            <img
+              className="hero-monogram"
+              src="/images/casorio-monogram.png"
+              alt=""
+            />
+          )}
           <p className="hero-kicker">Nós vamos nos casar</p>
           <h1>
             <span>{settings.brideName}</span>
@@ -67,30 +75,38 @@ export function WeddingHome() {
           <div className="hero-rule" />
           <p className="hero-date">10 · 04 · 2027</p>
         </div>
-        <a href="#detalhes" className="scroll-cue" aria-label="Conheça os detalhes do casamento">
-          <span>descubra</span>
+        <a href="#detalhes" className="scroll-cue" aria-label="Ver o dia do casamento">
+          <span>o grande dia</span>
           <ArrowDown size={17} />
         </a>
       </section>
 
       <section className="welcome-section">
-        <div className="section-index">01</div>
         <div className="welcome-heading">
-          <p className="eyebrow">o nosso sim</p>
-          <h2>Um dia para guardar para sempre.</h2>
+          <p className="eyebrow">para você</p>
+          <h2>O nosso casamento.</h2>
         </div>
         <div className="welcome-copy">
           <p>{settings.welcomeMessage}</p>
-          <span className="signature">A & C</span>
+          <span className="signature">{initials}</span>
         </div>
       </section>
 
+      {showStory && (
+        <section className="story-section">
+          <p className="eyebrow">a nossa história</p>
+          <p>{story}</p>
+        </section>
+      )}
+
       <section className="event-section" id="detalhes">
         <div className="event-intro">
-          <p className="eyebrow">save the date</p>
+          <p className="eyebrow">o grande dia</p>
           <h2>{formatDate(settings.eventDate)}</h2>
           <p>
-            Esperamos você para viver cada instante deste dia tão esperado.
+            Cerimônia às {normalizeTime(settings.eventTime)}, na{" "}
+            {settings.ceremonyLocation}. A festa segue em{" "}
+            {settings.receptionLocation}.
           </p>
         </div>
 
@@ -111,12 +127,8 @@ export function WeddingHome() {
             </div>
 
             <div className="event-grid">
-              <SpotlightCard
-                className="event-card"
-                spotlightColor="rgba(139, 155, 132, 0.22)"
-              >
-                <span className="event-icon"><Church /></span>
-                <p className="eyebrow">cerimônia</p>
+              <article className="event-card">
+                <p className="eyebrow">Cerimônia</p>
                 <h3>{normalizeTime(settings.eventTime)}</h3>
                 <p>{settings.ceremonyLocation}</p>
                 <a
@@ -124,25 +136,17 @@ export function WeddingHome() {
                   target="_blank"
                   rel="noreferrer"
                 >
-                  <MapPin size={15} /> Ver no mapa
+                  Ver no mapa
                 </a>
-              </SpotlightCard>
-              <SpotlightCard
-                className="event-card"
-                spotlightColor="rgba(139, 155, 132, 0.22)"
-              >
-                <span className="event-icon"><PartyPopper /></span>
-                <p className="eyebrow">recepção</p>
+              </article>
+              <article className="event-card">
+                <p className="eyebrow">Recepção</p>
                 <h3>Após a cerimônia</h3>
                 <p>{settings.receptionLocation}</p>
-                <a
-                  href={receptionMapUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <MapPin size={15} /> Ver no mapa
+                <a href={receptionMapUrl} target="_blank" rel="noreferrer">
+                  Ver no mapa
                 </a>
-              </SpotlightCard>
+              </article>
             </div>
           </div>
         </div>
@@ -157,17 +161,17 @@ export function WeddingHome() {
       <section className="gifts-preview">
         <div className="section-heading-row">
           <div>
-            <p className="eyebrow">com carinho</p>
-            <h2>Presentes que viram memórias.</h2>
+            <p className="eyebrow">se quiser</p>
+            <h2>Um presente para a nossa casa.</h2>
           </div>
           <p>
-            Escolha um presente simbólico.
+            A lista é simbólica. O que mais importa é ter você lá.
           </p>
         </div>
 
         <div className="gifts-grid">
           {traditionalGifts.slice(0, 3).map((gift, index) => (
-            <Reveal delay={index * 90} key={gift.id}><GiftCard gift={gift} index={index} /></Reveal>
+            <Reveal delay={index * 90} key={gift.id}><GiftCard gift={gift} /></Reveal>
           ))}
         </div>
 
@@ -179,14 +183,15 @@ export function WeddingHome() {
       <section className="closing-section">
         <p className="eyebrow">10 de abril de 2027</p>
         <h2>
-          Celebre <i>com a gente.</i>
+          Esperamos <i>você.</i>
         </h2>
         <p>
-          A melhor parte da nossa história é poder dividir este momento com
-          pessoas especiais como você.
+          A cerimônia começa às {normalizeTime(settings.eventTime)}, na{" "}
+          {settings.ceremonyLocation}. Confirme sua presença para a gente
+          guardar o seu lugar.
         </p>
-        <Link href="/presentes" className="button button--light">
-          Escolher um presente <ArrowRight size={17} />
+        <Link href="/rsvp" className="button button--light">
+          Confirmar presença
         </Link>
       </section>
 

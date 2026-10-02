@@ -1,16 +1,15 @@
 import type { Gift, SiteSettings } from "./types";
 
 export const fallbackSettings: SiteSettings = {
-  brideName: "Anne",
+  brideName: "Annelise",
   groomName: "Carlos",
   eventDate: "2027-04-10",
   eventTime: "16:30",
   ceremonyLocation: "Paróquia São Pedro, Umbará",
   receptionLocation: "Mandirituba, PR",
   welcomeMessage:
-    "Entre tantos caminhos, escolhemos caminhar juntos. E queremos você ao nosso lado para celebrar o começo deste novo capítulo.",
-  coupleStory:
-    "Nossa história foi construída nas pequenas coisas: conversas sem hora para terminar, planos rabiscados, viagens inesperadas e a certeza tranquila de ter encontrado um lar um no outro. Agora, estamos prontos para o nosso sim.",
+    "A cerimônia é na Paróquia São Pedro, em Umbará, às 16h30. Depois seguimos para a festa em Mandirituba. Contamos com a sua presença.",
+  coupleStory: "Nossa história será contada aqui.",
   notices:
     "Chegue com alguns minutos de antecedência e venha com o coração leve. O restante, a gente celebra junto.",
   heroImageUrl: null,

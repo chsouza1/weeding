@@ -3,7 +3,7 @@
 import { apiFetch } from "@/lib/api";
 import { fallbackGifts } from "@/lib/fallback-data";
 import type { Gift } from "@/lib/types";
-import { ArrowLeft, Gift as GiftIcon, Heart, PartyPopper } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { GiftCard } from "./GiftCard";
@@ -45,13 +45,12 @@ export function GiftCatalog() {
         </Link>
         <div>
           <p className="eyebrow">lista de presentes</p>
-          <h1>O melhor presente é ter você por perto.</h1>
+          <h1>Para quem quiser presentear.</h1>
           <p>
-            Mas, se quiser contribuir com o nosso começo, escolha uma das
-            lembrancinhas abaixo.
+            A sua presença já é o presente. Se quiser contribuir com a nossa
+            casa, escolha uma lembrança abaixo.
           </p>
         </div>
-        <Heart className="page-hero-icon" strokeWidth={1} />
       </section>
 
       <section className="catalog-section">
@@ -67,7 +66,6 @@ export function GiftCatalog() {
             aria-pressed={activeCategory === "TRADICIONAL"}
             onClick={() => setActiveCategory("TRADICIONAL")}
           >
-            <GiftIcon aria-hidden="true" />
             <span>
               <strong>Lista de presentes</strong>
               <small>Opções clássicas para o nosso lar</small>
@@ -80,7 +78,6 @@ export function GiftCatalog() {
             aria-pressed={activeCategory === "DIVERTIDO"}
             onClick={() => setActiveCategory("DIVERTIDO")}
           >
-            <PartyPopper aria-hidden="true" />
             <span>
               <strong>Presentes divertidos</strong>
               <small>Brincadeiras para entrar no clima</small>
@@ -92,13 +89,12 @@ export function GiftCatalog() {
           <div className="gifts-grid gifts-grid--catalog">
             {visibleGifts.map((gift, index) => (
               <Reveal delay={Math.min(index, 5) * 70} key={gift.id}>
-                <GiftCard gift={gift} index={index} />
+                <GiftCard gift={gift} />
               </Reveal>
             ))}
           </div>
         ) : (
           <div className="catalog-empty">
-            <PartyPopper aria-hidden="true" />
             <h2>Os presentes divertidos estão chegando.</h2>
             <p>Em breve teremos algumas ideias bem-humoradas por aqui.</p>
           </div>

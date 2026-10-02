@@ -152,27 +152,6 @@ function imagesFor(photo: AlbumPhoto): CarouselImage[] {
     : [{ id: photo.id, imageUrl: photo.imageUrl, width: photo.width, height: photo.height }];
 }
 
-const fallbackHighlights: CarouselImage[] = [
-  {
-    id: "wedding-highlight-1",
-    imageUrl: "/images/wedding-detail.jpg",
-    width: 1200,
-    height: 1800,
-  },
-  {
-    id: "wedding-highlight-2",
-    imageUrl: "/images/country-ceremony-wide.jpg",
-    width: 1920,
-    height: 1080,
-  },
-  {
-    id: "wedding-highlight-3",
-    imageUrl: "/images/wedding-table.jpg",
-    width: 1800,
-    height: 1200,
-  },
-];
-
 function AlbumCarousel({
   images,
   alt,
@@ -682,14 +661,13 @@ export function AlbumExperience({ slug }: { slug: string }) {
 
   const activeImages = activePhoto ? imagesFor(activePhoto) : [];
   const activeImage = activeImages[activeImageIndex] ?? activeImages[0];
-  const featuredImages = photos.flatMap(imagesFor).slice(0, 3);
-  const heroMoments = [...featuredImages, ...fallbackHighlights].slice(0, 3);
+  const heroMoments = photos.flatMap(imagesFor).slice(0, 3);
 
   return (
     <main className="album-page">
       <header className="album-header">
         <Link href="/" className="album-brand" aria-label="Voltar ao site do casamento">
-          <span>A</span><i>&</i><span>C</span>
+          <img className="brand-monogram" src="/images/casorio-monogram.png" alt="Annelise e Carlos" />
         </Link>
         <div className="album-header-title">
           <small>Nosso casamento</small>
@@ -742,14 +720,23 @@ export function AlbumExperience({ slug }: { slug: string }) {
           </div>
         </div>
 
-        <div className="album-hero-collage" aria-label="Destaques do álbum">
-          {heroMoments.map((image, index) => (
-            <figure key={image.id} className={`album-hero-photo album-hero-photo--${index + 1}`}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={image.imageUrl} alt="Momento especial do casamento" />
+        <div className={`album-hero-collage ${heroMoments.length ? "" : "is-empty"}`} aria-label="Destaques do álbum">
+          {heroMoments.length ? (
+            heroMoments.map((image, index) => (
+              <figure key={image.id} className={`album-hero-photo album-hero-photo--${index + 1}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={image.imageUrl} alt="Foto compartilhada no álbum" />
+              </figure>
+            ))
+          ) : (
+            <figure className="album-hero-placeholder">
+              <img src="/images/casorio-monogram.png" alt="" />
+              <figcaption>As fotos de quem estava lá entram aqui.</figcaption>
             </figure>
-          ))}
-          <span className="album-collage-note"><Camera /> memórias de quem viveu</span>
+          )}
+          {heroMoments.length > 0 && (
+            <span className="album-collage-note"><Camera /> memórias de quem viveu</span>
+          )}
         </div>
       </section>
 
