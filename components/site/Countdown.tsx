@@ -26,7 +26,7 @@ export function Countdown({
   eventDate: string;
   eventTime: string;
 }) {
-  const normalizedTime = eventTime?.slice(0, 5) || "16:30";
+  const normalizedTime = eventTime?.slice(0, 5) || "16:00";
   const target = useMemo(
     () => new Date(`${eventDate}T${normalizedTime}:00-03:00`),
     [eventDate, normalizedTime],

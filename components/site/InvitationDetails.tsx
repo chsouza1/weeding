@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { Check, ChevronDown, MapPin, ExternalLink } from "lucide-react";
-import { receptionMapUrl } from "@/lib/event-location";
+import { receptionMapQuery, receptionMapUrl } from "@/lib/event-location";
 import { formatDate, normalizeTime } from "@/lib/format";
 import type { SiteSettings } from "@/lib/types";
 
@@ -19,16 +19,16 @@ type InvitationDetailsProps = {
 export function InvitationDetails({ settings, guestName, attending, companions, responded, onChangeResponse }: InvitationDetailsProps) {
   const [venue, setVenue] = useState<"ceremony" | "reception">("ceremony");
   const ceremonyQuery = encodeURIComponent(settings.ceremonyLocation);
-  const receptionQuery = new URL(receptionMapUrl).searchParams.get("q") ?? "";
+  const receptionQuery = encodeURIComponent(receptionMapQuery);
   const isCeremony = venue === "ceremony";
   const venueName = isCeremony ? settings.ceremonyLocation : settings.receptionLocation;
-  const mapQuery = isCeremony ? ceremonyQuery : encodeURIComponent(receptionQuery);
+  const mapQuery = isCeremony ? ceremonyQuery : receptionQuery;
   const mapsUrl = isCeremony
     ? `https://www.google.com/maps/search/?api=1&query=${ceremonyQuery}`
     : receptionMapUrl;
   const wazeUrl = isCeremony
     ? `https://waze.com/ul?q=${ceremonyQuery}&utm_source=anne_carlos`
-    : `https://waze.com/ul?ll=${encodeURIComponent(receptionQuery)}&navigate=yes&utm_source=anne_carlos`;
+    : `https://waze.com/ul?q=${receptionQuery}&navigate=yes&utm_source=anne_carlos`;
 
   return (
     <section className="invitation-guide" id="detalhes-convite" aria-labelledby="invitation-guide-title">

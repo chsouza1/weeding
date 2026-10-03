@@ -11,7 +11,7 @@ Site de casamento em Next.js/React com:
 - Cloudflare Turnstile no pagamento e no login administrativo;
 - painel administrativo protegido por JWT;
 - CRUD de presentes e upload de imagens pelo backend/Cloudinary;
-- gestão de convidados e disparo em lote pelo WhatsApp;
+- gestão de convidados e envio individual do convite pelo WhatsApp;
 - edição dos textos e detalhes do evento;
 - dashboard de pagamentos e mensagens dos convidados.
 

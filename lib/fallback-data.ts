@@ -4,11 +4,11 @@ export const fallbackSettings: SiteSettings = {
   brideName: "Annelise",
   groomName: "Carlos",
   eventDate: "2027-04-10",
-  eventTime: "16:30",
+  eventTime: "16:00",
   ceremonyLocation: "Paróquia São Pedro, Umbará",
   receptionLocation: "Mandirituba, PR",
   welcomeMessage:
-    "A cerimônia é na Paróquia São Pedro, em Umbará, às 16h30. Depois seguimos para a festa em Mandirituba. Contamos com a sua presença.",
+    "A cerimônia é na Paróquia São Pedro, em Umbará, às 16h00. Depois seguimos para a festa em Mandirituba. Contamos com a sua presença.",
   coupleStory: "Nossa história será contada aqui.",
   notices:
     "Chegue com alguns minutos de antecedência e venha com o coração leve. O restante, a gente celebra junto.",

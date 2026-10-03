@@ -3110,7 +3110,25 @@ img {
 }
 
 .guest-actions {
-  min-width: 72px;
+  min-width: 0;
+}
+
+.guest-whatsapp {
+  min-height: 32px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--forest);
+  padding: 0 10px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.guest-whatsapp:disabled {
+  color: var(--ink-soft);
+  cursor: not-allowed;
 }
 
 .brand-mark img { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; }
