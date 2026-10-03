@@ -27,15 +27,15 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   ),
   title: {
-    default: "Annelise & Carlos — 10.04.27",
-    template: "%s | Annelise & Carlos",
+    default: "Annelise e Carlos — 10.04.27",
+    template: "%s | Annelise e Carlos",
   },
   description:
     "Casamento de Annelise e Carlos, em 10 de abril de 2027, na Paróquia São Pedro, em Umbará.",
   openGraph: {
     type: "website",
     locale: "pt_BR",
-    title: "Annelise & Carlos — 10.04.27",
+    title: "Annelise e Carlos — 10.04.27",
     description:
       "10 de abril de 2027, na Paróquia São Pedro, no Umbará. A festa segue em Mandirituba.",
     images: [
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Annelise & Carlos — 10.04.27",
+    title: "Annelise e Carlos — 10.04.27",
     description:
       "10 de abril de 2027, na Paróquia São Pedro, no Umbará. A festa segue em Mandirituba.",
     images: ["/og-country.png"],
