@@ -81,6 +81,29 @@ export function WeddingHome() {
         </a>
       </section>
 
+      <section className="host-letter" aria-label="Recado dos noivos">
+        <p>
+          Criamos esse site para compartilhar com vocês os detalhes da
+          organização do nosso casamento. Estamos muito felizes e contamos com
+          a presença de todos no nosso grande dia!
+        </p>
+        <p>
+          Ah, é importante também confirmar sua presença. Para isto contamos
+          com sua ajuda clicando no menu{" "}
+          <Link href="/rsvp">“Confirme sua Presença”</Link>.
+        </p>
+        <p>
+          Para nos presentear, escolha qualquer item da{" "}
+          <Link href="/presentes">Lista de Casamento</Link>, seja um item de
+          algum dos sites disponíveis aqui. Fiquem à vontade!
+        </p>
+        <p>Aguardamos vocês no nosso grande dia!</p>
+        <img
+          src="/images/anne-carlos-logo.svg"
+          alt="Anne e Carlos"
+        />
+      </section>
+
       <section className="welcome-section">
         <div className="welcome-heading">
           <p className="eyebrow">para você</p>

@@ -7,8 +7,8 @@ import { useState } from "react";
 const links = [
   { href: "/#detalhes", label: "O casamento" },
   { href: "/presentes", label: "Presentes" },
-  { href: "/mural", label: "Mural" },
-  { href: "/rsvp", label: "RSVP" },
+  { href: "/mural", label: "Mural de Recados" },
+  { href: "/rsvp", label: "Confirme sua Presença" },
 ];
 
 export function SiteHeader({ light = false }: { light?: boolean }) {
