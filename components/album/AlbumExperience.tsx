@@ -25,6 +25,7 @@ import type {
 } from "@/lib/types";
 import {
   ArrowLeft,
+  Bell,
   Camera,
   Check,
   ChevronLeft,
@@ -43,11 +44,14 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { createPortal } from "react-dom";
 import { FeedVideo, mediaFrames, stillUrl } from "./AlbumMedia";
+import { AlbumNotifications } from "./AlbumNotifications";
 import {
   type ChangeEvent,
   type FormEvent,
+  type MouseEvent,
   useCallback,
   useEffect,
   useRef,
@@ -325,7 +329,13 @@ function AlbumCarousel({
   );
 }
 
-export function AlbumExperience({ slug }: { slug: string }) {
+export function AlbumExperience({
+  slug,
+  surface = "home",
+}: {
+  slug: string;
+  surface?: "home" | "notifications";
+}) {
   const [event, setEvent] = useState<AlbumEvent | null>(null);
   const [session, setSession] = useState<AlbumSession | null>(null);
   const [sessionLoaded, setSessionLoaded] = useState(false);
@@ -355,7 +365,13 @@ export function AlbumExperience({ slug }: { slug: string }) {
   const [comments, setComments] = useState<AlbumComment[]>([]);
   const [comment, setComment] = useState("");
   const [sendingComment, setSendingComment] = useState(false);
+  const [unread, setUnread] = useState(0);
+  const [pendingComment, setPendingComment] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const focusHandled = useRef("");
+  const searchParams = useSearchParams();
+  const focusPost = searchParams.get("post");
+  const focusComment = searchParams.get("comentario");
   const sentinelRef = useRef<HTMLDivElement>(null);
   const uploadingPostRef = useRef<HTMLElement>(null);
 
@@ -460,6 +476,87 @@ export function AlbumExperience({ slug }: { slug: string }) {
     document.addEventListener("keydown", closeOnEscape);
     return () => document.removeEventListener("keydown", closeOnEscape);
   }, [activePhoto, profileOpen]);
+
+  const syncUnread = useCallback((count: number) => setUnread(count), []);
+
+  useEffect(() => {
+    if (!session) return;
+    let stop = false;
+    async function refresh() {
+      if (document.hidden) return;
+      try {
+        const data = await apiFetch<{ unread: number }>(
+          `album/events/${encodeURIComponent(slug)}/notifications/unread`,
+          { headers: headers(session) },
+        );
+        if (!stop) setUnread(data.unread);
+      } catch {
+        // The badge keeps the last count when the album is briefly unreachable.
+      }
+    }
+    const timer = window.setTimeout(() => void refresh(), 0);
+    const poll = window.setInterval(() => void refresh(), 20000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      stop = true;
+      window.clearTimeout(timer);
+      window.clearInterval(poll);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [session, slug]);
+
+  useEffect(() => {
+    if (surface !== "home" || !focusPost || !sessionLoaded || loadingFeed) return;
+    const key = `${focusPost}:${focusComment ?? ""}`;
+    if (focusHandled.current === key) return;
+    let cancelled = false;
+    void (async () => {
+      let photo = photos.find((item) => item.id === focusPost) ?? null;
+      if (!photo) {
+        try {
+          photo = await apiFetch<AlbumPhoto>(
+            `album/events/${encodeURIComponent(slug)}/photos/${focusPost}`,
+            { headers: headers(session) },
+          );
+        } catch (reason) {
+          if (!cancelled) setError(messageFrom(reason, "Esta publicação não está mais no álbum."));
+          return;
+        }
+        if (cancelled || !photo) return;
+        const found = photo;
+        setPhotos((current) => (current.some((item) => item.id === found.id) ? current : [found, ...current]));
+      }
+      if (cancelled) return;
+      focusHandled.current = key;
+      const target = photo;
+      window.setTimeout(() => {
+        document.getElementById(`post-${target.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 80);
+      if (focusComment) {
+        setPendingComment(focusComment);
+        setComments([]);
+        setComment("");
+        setActiveImageIndex(0);
+        setLightboxView("comments");
+        setActivePhoto(target);
+      }
+      const url = new URL(window.location.href);
+      url.searchParams.delete("post");
+      url.searchParams.delete("comentario");
+      url.hash = `post-${target.id}`;
+      window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [focusComment, focusPost, loadingFeed, photos, session, sessionLoaded, slug, surface]);
+
+  useEffect(() => {
+    if (!pendingComment || !comments.some((item) => item.id === pendingComment)) return;
+    document.getElementById(`comment-${pendingComment}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const timer = window.setTimeout(() => setPendingComment(null), 0);
+    return () => window.clearTimeout(timer);
+  }, [comments, pendingComment]);
 
   function saveSession(value: AlbumSession) {
     setSession(value);
@@ -743,6 +840,18 @@ export function AlbumExperience({ slug }: { slug: string }) {
     }
   }
 
+  function stayOnAlbumHome(event: MouseEvent<HTMLAnchorElement>) {
+    if (surface !== "home") return;
+    event.preventDefault();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function goFeed(event: MouseEvent<HTMLAnchorElement>) {
+    if (surface !== "home") return;
+    event.preventDefault();
+    document.getElementById("memorias")?.scrollIntoView({ behavior: "smooth" });
+  }
+
   function openUpload() {
     if (!session) setOnboarding(true);
     else inputRef.current?.click();
@@ -779,6 +888,55 @@ export function AlbumExperience({ slug }: { slug: string }) {
     .map((image) => ({ image, src: image.mediaType === "VIDEO" ? stillUrl(image) : image.imageUrl }))
     .filter((item) => item.src)
     .slice(0, 3);
+  const notifyLabel = unread > 0 ? `Notificações, ${unread} não lidas` : "Notificações";
+  const unreadBadge = unread > 0 ? <small className="album-unread-badge">{unread > 9 ? "9+" : unread}</small> : null;
+  const uploadChoices = prepared.length > 0 ? (
+    <div className="album-upload-panel">
+      <div className="album-previews">
+        {prepared.map((item) => (
+          <span key={item.id}>
+            {item.mediaType === "VIDEO" ? (
+              <video src={item.preview} muted playsInline preload="metadata" aria-label="Prévia do vídeo escolhido" />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={item.preview} alt="Prévia da foto escolhida" />
+            )}
+            {uploading && (
+              <small className="album-preview-progress">{fileProgress[item.id] ?? 0}%</small>
+            )}
+          </span>
+        ))}
+        <button type="button" onClick={openUpload} aria-label="Escolher outros arquivos"><Pencil /></button>
+      </div>
+      <div className="album-upload-confirm">
+        <TurnstileWidget action="album_upload" onTokenChange={setUploadToken} resetKey={uploadReset} />
+        {uploading && (
+          <div className="album-progress" aria-label={`Envio ${progress}%`}>
+            <span style={{ width: `${progress}%` }} />
+            <small>{progress < 100 ? `Enviando ${progress}%` : "Processando com segurança..."}</small>
+          </div>
+        )}
+        <div>
+          <button type="button" className="album-text-button" onClick={clearPrepared} disabled={uploading}>
+            Cancelar
+          </button>
+          <button
+            type="button"
+            className="album-upload-button"
+            onClick={() => void uploadPhotos()}
+            disabled={uploading || !uploadToken}
+          >
+            {uploading ? <LoaderCircle className="spin" /> : prepared.some((item) => item.mediaType === "VIDEO") ? <Video /> : <Upload />}
+            {uploading
+              ? "Enviando..."
+              : prepared.some((item) => item.mediaType === "VIDEO")
+                ? "Compartilhar vídeo"
+                : `Compartilhar ${prepared.length} foto${prepared.length > 1 ? "s" : ""}`}
+          </button>
+        </div>
+      </div>
+    </div>
+  ) : null;
 
   return (
     <main className="album-page">
@@ -791,7 +949,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
           <strong>Álbum compartilhado</strong>
         </div>
         <div className="album-header-actions">
-          <Link href="/" className="album-icon-button" aria-label="Ir para a página inicial">
+          <Link href="/album" className="album-icon-button" aria-label="Início do álbum" onClick={stayOnAlbumHome}>
             <Home />
           </Link>
           {session && (
@@ -810,7 +968,41 @@ export function AlbumExperience({ slug }: { slug: string }) {
         </div>
       </header>
 
-      <section className="album-intro">
+      <input
+        ref={inputRef}
+        type="file"
+        multiple
+        accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp,video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm"
+        hidden
+        onChange={(change) => void selectFiles(change)}
+      />
+
+      {error && (
+        <div className="album-toast album-toast--error" role="alert">
+          <span>{error}</span><button type="button" onClick={() => setError("")}><X /></button>
+        </div>
+      )}
+      {notice && (
+        <div className="album-toast album-toast--success" role="status">
+          <Check /><span>{notice}</span><button type="button" onClick={() => setNotice("")}><X /></button>
+        </div>
+      )}
+
+      {surface === "notifications" ? (
+        <>
+          <AlbumNotifications
+            slug={slug}
+            session={session}
+            onUnread={syncUnread}
+            onNeedSession={() => setOnboarding(true)}
+          />
+          {prepared.length > 0 && (
+            <section className="album-composer">{uploadChoices}</section>
+          )}
+        </>
+      ) : (
+      <>
+      <section className="album-intro" id="inicio">
         <div className="album-intro-copy">
           <span className="album-live-pill">
             <i /> {event?.uploadsEnabled ? "Álbum aberto" : "Álbum para recordar"}
@@ -856,17 +1048,6 @@ export function AlbumExperience({ slug }: { slug: string }) {
         </div>
       </section>
 
-      {error && (
-        <div className="album-toast album-toast--error" role="alert">
-          <span>{error}</span><button type="button" onClick={() => setError("")}><X /></button>
-        </div>
-      )}
-      {notice && (
-        <div className="album-toast album-toast--success" role="status">
-          <Check /><span>{notice}</span><button type="button" onClick={() => setNotice("")}><X /></button>
-        </div>
-      )}
-
       <section className="album-composer">
         <div className="album-composer-copy">
           {session ? (
@@ -880,14 +1061,6 @@ export function AlbumExperience({ slug }: { slug: string }) {
             <span>Até 6 fotos de até 20 MB, ou um vídeo de até 300 MB.</span>
           </div>
         </div>
-        <input
-          ref={inputRef}
-          type="file"
-          multiple
-          accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp,video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm"
-          hidden
-          onChange={(change) => void selectFiles(change)}
-        />
         <button
           type="button"
           className="album-upload-button"
@@ -898,53 +1071,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
           {event?.uploadsEnabled ? (preparing ? "Preparando..." : "Adicionar fotos ou vídeo") : "Envios encerrados"}
         </button>
 
-        {prepared.length > 0 && (
-          <div className="album-upload-panel">
-            <div className="album-previews">
-              {prepared.map((item) => (
-                <span key={item.id}>
-                  {item.mediaType === "VIDEO" ? (
-                    <video src={item.preview} muted playsInline preload="metadata" aria-label="Prévia do vídeo escolhido" />
-                  ) : (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={item.preview} alt="Prévia da foto escolhida" />
-                  )}
-                  {uploading && (
-                    <small className="album-preview-progress">{fileProgress[item.id] ?? 0}%</small>
-                  )}
-                </span>
-              ))}
-              <button type="button" onClick={openUpload} aria-label="Escolher outros arquivos"><Pencil /></button>
-            </div>
-            <div className="album-upload-confirm">
-              <TurnstileWidget action="album_upload" onTokenChange={setUploadToken} resetKey={uploadReset} />
-              {uploading && (
-                <div className="album-progress" aria-label={`Envio ${progress}%`}>
-                  <span style={{ width: `${progress}%` }} />
-                  <small>{progress < 100 ? `Enviando ${progress}%` : "Processando com segurança..."}</small>
-                </div>
-              )}
-              <div>
-                <button type="button" className="album-text-button" onClick={clearPrepared} disabled={uploading}>
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  className="album-upload-button"
-                  onClick={() => void uploadPhotos()}
-                  disabled={uploading || !uploadToken}
-                >
-                  {uploading ? <LoaderCircle className="spin" /> : prepared.some((item) => item.mediaType === "VIDEO") ? <Video /> : <Upload />}
-                  {uploading
-                    ? "Enviando..."
-                    : prepared.some((item) => item.mediaType === "VIDEO")
-                      ? "Compartilhar vídeo"
-                      : `Compartilhar ${prepared.length} foto${prepared.length > 1 ? "s" : ""}`}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        {uploadChoices}
       </section>
 
       <section className="album-feed-section" id="memorias">
@@ -995,7 +1122,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
               </article>
             )}
             {photos.map((photo) => (
-              <article className="album-post" key={photo.id}>
+              <article className="album-post" id={`post-${photo.id}`} key={photo.id}>
                 <header>
                   <Avatar profile={photo.author} />
                   <div><strong>{photo.author.displayName}</strong><small>{new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(photo.createdAt))}</small></div>
@@ -1048,6 +1175,8 @@ export function AlbumExperience({ slug }: { slug: string }) {
           {loadingMore && <LoaderCircle className="spin" />}
         </div>
       </section>
+      </>
+      )}
 
       <footer className="album-footer">
         <span>A <i>&</i> C</span><p>Feito de amor e das memórias de quem esteve conosco.</p>
@@ -1130,7 +1259,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
             <header><Avatar profile={activePhoto.author} /><div><strong>{activePhoto.author.displayName}</strong><small>Compartilhou este momento</small></div><button type="button" className="album-comments-close" onClick={closePhoto} aria-label="Fechar comentários"><X /></button></header>
             <div className="album-comments-list">
               {comments.length ? comments.map((item) => (
-                <article key={item.id}><Avatar profile={item.author} /><div><strong>{item.author.displayName}</strong><p>{item.body}</p><small>{new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(item.createdAt))}</small></div></article>
+                <article key={item.id} id={`comment-${item.id}`}><Avatar profile={item.author} /><div><strong>{item.author.displayName}</strong><p>{item.body}</p><small>{new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(item.createdAt))}</small></div></article>
               )) : <div className="album-comments-empty"><MessageCircle /><span>Seja o primeiro a comentar.</span></div>}
             </div>
             <div className="album-comments-actions">
@@ -1154,12 +1283,28 @@ export function AlbumExperience({ slug }: { slug: string }) {
         document.body,
       )}
 
-      <nav className="album-dock" aria-label="Durante a festa">
-        <Link href="/"><Home /><span>Início</span></Link>
-        <a href="#memorias"><Images /><span>Álbum</span></a>
-        <button type="button" onClick={openUpload} disabled={!event?.uploadsEnabled}><ImagePlus /><span>Publicar</span></button>
-        <Link href="/rsvp"><Heart /><span>RSVP</span></Link>
-        <Link href="/#detalhes"><Camera /><span>Casamento</span></Link>
+      <nav className="album-dock" aria-label="Navegação do álbum">
+        <Link href="/album" aria-current={surface === "home" ? "page" : undefined} onClick={stayOnAlbumHome}>
+          <Home /><span>Início</span>
+        </Link>
+        <Link href="/album#memorias" onClick={goFeed}>
+          <Images /><span>Álbum</span>
+        </Link>
+        <button type="button" onClick={openUpload} disabled={!event?.uploadsEnabled}>
+          <ImagePlus /><span>Publicar</span>
+        </button>
+        <Link
+          href="/album/notificacoes"
+          className="album-notify-link"
+          aria-current={surface === "notifications" ? "page" : undefined}
+          aria-label={notifyLabel}
+        >
+          <span className="album-dock-icon">
+            <Bell />
+            {unreadBadge}
+          </span>
+          <span>Notificações</span>
+        </Link>
       </nav>
     </main>
   );

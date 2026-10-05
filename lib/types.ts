@@ -214,6 +214,23 @@ export type AlbumComment = {
   createdAt: string;
 };
 
+export type AlbumNotificationType = "LIKE" | "COMMENT" | "REPLY";
+
+export type AlbumNotification = {
+  id: string;
+  type: AlbumNotificationType;
+  postId: string;
+  commentId: string | null;
+  actor: AlbumProfile;
+  read: boolean;
+  createdAt: string;
+};
+
+export type AlbumNotificationList = {
+  notifications: AlbumNotification[];
+  unread: number;
+};
+
 export type AlbumUpload = {
   photos: AlbumPhoto[];
   pendingReview: boolean;
