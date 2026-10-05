@@ -4093,11 +4093,24 @@ img {
 
 .album-previews span,
 .album-previews button {
+  position: relative;
   aspect-ratio: 1;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 3px;
   background: var(--meadow);
+}
+
+.album-preview-progress {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  padding: 2px 4px;
+  background: rgba(31, 68, 55, 0.82);
+  color: #fbfaf5;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
 
 .album-previews img,

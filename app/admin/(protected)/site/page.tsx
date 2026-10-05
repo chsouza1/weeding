@@ -1,9 +1,17 @@
 "use client";
 
 import { adminApiFetch } from "@/lib/api";
+import { type PrepareResponse, compressPhoto, declaration, sendToStorage } from "@/lib/direct-upload";
 import type { MediaUpload, SiteSettings } from "@/lib/types";
 import { ImagePlus, LoaderCircle, X } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
+
+function objectKeyFrom(value: string | null) {
+  const match = value?.match(
+    /(photos|videos)\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.(jpg|png|webp|mp4|mov|webm)/,
+  );
+  return match?.[0] ?? null;
+}
 
 const blankSettings: SiteSettings = {
   brideName: "",
@@ -24,6 +32,8 @@ export default function AdminSitePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [pendingHeroKey, setPendingHeroKey] = useState<string | null>(null);
+  const [savedHeroKey, setSavedHeroKey] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -31,6 +41,7 @@ export default function AdminSitePage() {
     adminApiFetch<SiteSettings>("admin/site-settings")
       .then((data) => {
         setForm(data);
+        setSavedHeroKey(objectKeyFrom(data.heroImageUrl));
         setReady(true);
       })
       .catch((reason) =>
@@ -43,22 +54,39 @@ export default function AdminSitePage() {
       .finally(() => setLoading(false));
   }, []);
 
+  function discardPendingHero() {
+    if (!pendingHeroKey) return;
+    const key = pendingHeroKey;
+    setPendingHeroKey(null);
+    void adminApiFetch<void>(`admin/media/images?publicId=${encodeURIComponent(key)}`, {
+      method: "DELETE",
+    }).catch(() => undefined);
+  }
+
   async function uploadHero(file: File) {
     setUploading(true);
     setError("");
     try {
-      const data = new FormData();
-      data.append("file", file);
-      const media = await adminApiFetch<MediaUpload>("admin/media/images", {
+      const image = await compressPhoto(file, { maxEdge: 2400, quality: 0.86, maxSourceBytes: 40 * 1024 * 1024 });
+      const prepared = await adminApiFetch<PrepareResponse>("admin/media/uploads", {
         method: "POST",
-        body: data,
+        body: JSON.stringify({
+          files: [declaration(image.file, image.width, image.height, "MEDIA")],
+        }),
       });
+      await sendToStorage(prepared.uploads, [image.file]);
+      const media = await adminApiFetch<MediaUpload>("admin/media/uploads/complete", {
+        method: "POST",
+        body: JSON.stringify({ uploadIds: prepared.uploads.map((item) => item.id) }),
+      });
+      discardPendingHero();
+      setPendingHeroKey(media.publicId);
       setForm((current) => ({ ...current, heroImageUrl: media.url }));
     } catch (reason) {
       setError(
         reason instanceof Error
           ? reason.message
-          : "Não foi possível enviar a imagem.",
+          : "Não foi possível enviar a foto. Tente novamente.",
       );
     } finally {
       setUploading(false);
@@ -86,6 +114,14 @@ export default function AdminSitePage() {
           heroImageUrl: form.heroImageUrl || null,
         }),
       });
+      const nextKey = objectKeyFrom(result.heroImageUrl);
+      if (savedHeroKey && savedHeroKey !== nextKey) {
+        void adminApiFetch<void>(`admin/media/images?publicId=${encodeURIComponent(savedHeroKey)}`, {
+          method: "DELETE",
+        }).catch(() => undefined);
+      }
+      setSavedHeroKey(nextKey);
+      setPendingHeroKey(null);
       setForm(result);
       setSuccess("Conteúdo atualizado. As mudanças já estão no site.");
     } catch (reason) {
@@ -238,7 +274,10 @@ export default function AdminSitePage() {
                 <button
                   type="button"
                   aria-label="Remover imagem"
-                  onClick={() => setForm({ ...form, heroImageUrl: null })}
+                  onClick={() => {
+                    discardPendingHero();
+                    setForm({ ...form, heroImageUrl: null });
+                  }}
                 >
                   <X size={16} />
                 </button>
@@ -256,9 +295,9 @@ export default function AdminSitePage() {
                 />
                 {uploading ? <LoaderCircle className="spin" /> : <ImagePlus />}
                 <strong>
-                  {uploading ? "Enviando para o Cloudinary..." : "Escolher imagem de capa"}
+                  {uploading ? "Enviando a foto..." : "Escolher imagem de capa"}
                 </strong>
-                <span>Use uma fotografia horizontal e com boa resolução.</span>
+                <span>Fotos de até 20 MB. Use uma fotografia horizontal.</span>
               </span>
             )}
             <small>

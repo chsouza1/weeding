@@ -1,6 +1,14 @@
 "use client";
 
 import { adminApiFetch, adminHeaders } from "@/lib/api";
+import {
+  type PrepareResponse,
+  MAX_VIDEO_BYTES,
+  compressPhoto,
+  declaration,
+  isAllowedVideo,
+  sendToStorage,
+} from "@/lib/direct-upload";
 import type {
   AlbumAdminSummary,
   AlbumComment,
@@ -54,34 +62,8 @@ function frameStill(image: Pick<AlbumPhotoImage, "imageUrl" | "mediaType" | "thu
 }
 
 async function compressAdminPhoto(file: File) {
-  if (!file.type.startsWith("image/")) throw new Error("Escolha uma foto.");
-  if (file.size > 40 * 1024 * 1024) throw new Error("A foto pode ter no máximo 40 MB antes da compressão.");
-  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => {
-    throw new Error("Não foi possível abrir a foto. Use JPG ou PNG.");
-  });
-  const maximum = 2400;
-  const scale = Math.min(1, maximum / Math.max(bitmap.width, bitmap.height));
-  const width = Math.max(1, Math.round(bitmap.width * scale));
-  const height = Math.max(1, Math.round(bitmap.height * scale));
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("Seu navegador não conseguiu preparar a foto.");
-  context.fillStyle = "#ffffff";
-  context.fillRect(0, 0, width, height);
-  context.drawImage(bitmap, 0, 0, width, height);
-  bitmap.close();
-  const blob = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob(
-      (result) => (result ? resolve(result) : reject(new Error("Falha ao comprimir a foto."))),
-      "image/jpeg",
-      0.86,
-    ),
-  );
-  if (blob.size > 20 * 1024 * 1024) throw new Error("A foto continua acima de 20 MB depois da compressão.");
-  const base = file.name.replace(/\.[^.]+$/, "").slice(0, 80) || "foto";
-  return new File([blob], `${base}.jpg`, { type: "image/jpeg" });
+  const image = await compressPhoto(file, { maxEdge: 2400, quality: 0.86, maxSourceBytes: 40 * 1024 * 1024 });
+  return image;
 }
 
 export default function AdminAlbumPage() {
@@ -99,6 +81,8 @@ export default function AdminAlbumPage() {
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState("");
   const [videoMeta, setVideoMeta] = useState({ width: 0, height: 0, duration: 0 });
+  const [coverMeta, setCoverMeta] = useState({ width: 1, height: 1 });
+  const [uploadPercent, setUploadPercent] = useState(0);
   const previewRef = useRef<HTMLVideoElement>(null);
   const siteUrl = useSyncExternalStore(
     () => () => undefined,
@@ -144,7 +128,9 @@ export default function AdminAlbumPage() {
     setPreview("");
     setCoverFile(null);
     setCoverPreview("");
+    setCoverMeta({ width: 1, height: 1 });
     setVideoMeta({ width: 0, height: 0, duration: 0 });
+    setUploadPercent(0);
   }
 
   function chooseType(next: "IMAGE" | "VIDEO") {
@@ -159,22 +145,16 @@ export default function AdminAlbumPage() {
     setError("");
     try {
       if (mediaType === "VIDEO") {
-        const name = next.name.toLowerCase();
-        const allowed = next.type === "video/mp4"
-          || next.type === "video/quicktime"
-          || next.type === "video/webm"
-          || name.endsWith(".mp4")
-          || name.endsWith(".mov")
-          || name.endsWith(".webm");
-        if (!allowed) throw new Error("Use um vídeo MP4, MOV ou WebM.");
-        if (next.size > 80 * 1024 * 1024) throw new Error("O vídeo pode ter no máximo 80 MB.");
+        if (!isAllowedVideo(next)) throw new Error("Este formato de arquivo não é permitido.");
+        if (next.size > MAX_VIDEO_BYTES) throw new Error("O vídeo ultrapassa o limite de 300 MB.");
         setMediaFile(next);
         setPreview(URL.createObjectURL(next));
         setVideoMeta({ width: 0, height: 0, duration: 0 });
       } else {
         const prepared = await compressAdminPhoto(next);
-        setMediaFile(prepared);
-        setPreview(URL.createObjectURL(prepared));
+        setMediaFile(prepared.file);
+        setPreview(URL.createObjectURL(prepared.file));
+        setVideoMeta({ width: prepared.width, height: prepared.height, duration: 0 });
       }
     } catch (caught) {
       setError(reason(caught, "Não foi possível abrir o arquivo."));
@@ -191,8 +171,9 @@ export default function AdminAlbumPage() {
     }
     try {
       const prepared = await compressAdminPhoto(next);
-      setCoverFile(prepared);
-      setCoverPreview(URL.createObjectURL(prepared));
+      setCoverFile(prepared.file);
+      setCoverMeta({ width: prepared.width, height: prepared.height });
+      setCoverPreview(URL.createObjectURL(prepared.file));
     } catch (caught) {
       setError(reason(caught, "Não foi possível usar esta capa."));
     }
@@ -211,24 +192,53 @@ export default function AdminAlbumPage() {
       if (!blob) return;
       const next = new File([blob], "capa.jpg", { type: "image/jpeg" });
       setCoverFile(next);
+      setCoverMeta({ width: canvas.width, height: canvas.height });
       setCoverPreview(URL.createObjectURL(next));
     }, "image/jpeg", 0.86);
+  }
+
+  function currentVideoMeta() {
+    const video = previewRef.current;
+    if (video && video.videoWidth) {
+      return {
+        width: video.videoWidth,
+        height: video.videoHeight,
+        duration: Number.isFinite(video.duration) ? video.duration : 0,
+      };
+    }
+    return {
+      width: videoMeta.width || 720,
+      height: videoMeta.height || 1280,
+      duration: videoMeta.duration,
+    };
   }
 
   async function publishMedia() {
     if (!mediaFile) return;
     setWorking("publish");
+    setUploadPercent(0);
     setError("");
     try {
-      const body = new FormData();
-      body.append("file", mediaFile);
-      body.append("mediaType", mediaType);
-      body.append("placement", "FEED");
-      if (videoMeta.width) body.append("width", String(videoMeta.width));
-      if (videoMeta.height) body.append("height", String(videoMeta.height));
-      if (videoMeta.duration) body.append("durationSeconds", String(videoMeta.duration));
-      if (mediaType === "VIDEO" && coverFile) body.append("thumbnail", coverFile);
-      await adminApiFetch(`admin/album/events/${slug}/media`, { method: "POST", body });
+      const meta = mediaType === "VIDEO" ? currentVideoMeta() : {
+        width: videoMeta.width || 1,
+        height: videoMeta.height || 1,
+        duration: 0,
+      };
+      const files = [declaration(mediaFile, meta.width, meta.height, "MEDIA", mediaType === "VIDEO" ? meta.duration : null)];
+      const blobs: Blob[] = [mediaFile];
+      if (mediaType === "VIDEO" && coverFile) {
+        files.push(declaration(coverFile, coverMeta.width, coverMeta.height, "POSTER"));
+        blobs.push(coverFile);
+      }
+      const preparedUpload = await adminApiFetch<PrepareResponse>(`admin/album/events/${slug}/uploads`, {
+        method: "POST",
+        body: JSON.stringify({ files }),
+      });
+      await sendToStorage(preparedUpload.uploads, blobs, (_index, percent) => setUploadPercent(percent));
+      await adminApiFetch(`admin/album/events/${slug}/uploads/complete`, {
+        method: "POST",
+        body: JSON.stringify({ uploadIds: preparedUpload.uploads.map((item) => item.id) }),
+      });
       resetComposer();
       setSuccess(mediaType === "VIDEO" ? "Vídeo publicado." : "Foto publicada.");
       await load();
@@ -278,9 +288,20 @@ export default function AdminAlbumPage() {
     setError("");
     try {
       const prepared = await compressAdminPhoto(file);
-      const body = new FormData();
-      body.append("file", prepared);
-      await adminApiFetch(`admin/album/events/${slug}/photos/${photoId}/cover`, { method: "POST", body });
+      const preparedUpload = await adminApiFetch<PrepareResponse>(
+        `admin/album/events/${slug}/photos/${photoId}/cover/uploads`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            files: [declaration(prepared.file, prepared.width, prepared.height, "MEDIA")],
+          }),
+        },
+      );
+      await sendToStorage(preparedUpload.uploads, [prepared.file]);
+      await adminApiFetch(`admin/album/events/${slug}/photos/${photoId}/cover/complete`, {
+        method: "POST",
+        body: JSON.stringify({ uploadIds: preparedUpload.uploads.map((item) => item.id) }),
+      });
       setSuccess("Capa atualizada.");
       await load();
     } catch (caught) {
@@ -470,7 +491,7 @@ export default function AdminAlbumPage() {
         <div className="admin-panel-header">
           <div>
             <h2>Publicar no álbum</h2>
-            <span>Fotos e vídeos entram direto no álbum.</span>
+            <span>Fotos de até 20 MB e vídeos de até 300 MB entram direto no álbum.</span>
           </div>
         </div>
         <div className="album-admin-compose">
@@ -531,7 +552,7 @@ export default function AdminAlbumPage() {
           )}
           <button type="button" className="button" disabled={!mediaFile || working === "publish"} onClick={() => void publishMedia()}>
             {working === "publish" ? <LoaderCircle className="spin" /> : mediaType === "VIDEO" ? <Video /> : <ImagePlus />}
-            {working === "publish" ? "Publicando..." : mediaType === "VIDEO" ? "Publicar vídeo" : "Publicar foto"}
+            {working === "publish" ? `Enviando ${uploadPercent}%` : mediaType === "VIDEO" ? "Publicar vídeo" : "Publicar foto"}
           </button>
         </div>
       </section>

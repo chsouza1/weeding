@@ -1,7 +1,18 @@
 "use client";
 
 import { TurnstileWidget } from "@/components/security/TurnstileWidget";
-import { ApiError, apiFetch } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
+import {
+  type IssuedUpload,
+  type PrepareResponse,
+  compressPhoto,
+  declaration,
+  isAllowedPhoto,
+  isAllowedVideo,
+  MAX_PHOTO_BYTES,
+  MAX_VIDEO_BYTES,
+  sendToStorage,
+} from "@/lib/direct-upload";
 import type {
   AlbumComment,
   AlbumEvent,
@@ -50,16 +61,9 @@ type PreparedPhoto = {
   width: number;
   height: number;
   mediaType: "IMAGE" | "VIDEO";
+  durationSeconds?: number;
+  poster?: File | null;
 };
-
-const MAX_VIDEO_BYTES = 80 * 1024 * 1024;
-
-function isAllowedVideo(file: File) {
-  const type = file.type.toLowerCase();
-  const named = /\.(mp4|mov|webm)$/i.test(file.name);
-  if (type === "video/mp4" || type === "video/quicktime" || type === "video/webm") return true;
-  return (type === "" || type === "application/octet-stream") && named;
-}
 
 function looksLikeVideo(file: File) {
   return file.type.startsWith("video/") || /\.(mp4|mov|webm)$/i.test(file.name);
@@ -81,14 +85,6 @@ function headers(session: AlbumSession | null, write = false) {
 
 function messageFrom(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
-}
-
-function albumUploadUrl(slug: string) {
-  const path = `album/events/${encodeURIComponent(slug)}/photos`;
-  if (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") {
-    return `/api/backend/${path}`;
-  }
-  return `https://api.anneliseecarlos.site/api/v1/${path}`;
 }
 
 function initials(name: string) {
@@ -115,78 +111,79 @@ function Avatar({ profile, large = false }: { profile: AlbumProfile; large?: boo
 }
 
 async function prepareImage(file: File): Promise<PreparedPhoto> {
-  if (!file.type.startsWith("image/")) {
-    throw new Error(`${file.name} não é uma imagem.`);
-  }
-  if (file.size > 20 * 1024 * 1024) {
-    throw new Error(`${file.name} ultrapassa 20 MB.`);
-  }
-
-  let bitmap: ImageBitmap;
-  try {
-    bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  } catch {
-    throw new Error(`Não foi possível abrir ${file.name}. Use JPG, PNG, WebP ou uma foto compatível.`);
-  }
-  const maximum = 2000;
-  const scale = Math.min(1, maximum / Math.max(bitmap.width, bitmap.height));
-  const width = Math.max(1, Math.round(bitmap.width * scale));
-  const height = Math.max(1, Math.round(bitmap.height * scale));
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("Seu navegador não conseguiu preparar a imagem.");
-  context.fillStyle = "#ffffff";
-  context.fillRect(0, 0, width, height);
-  context.drawImage(bitmap, 0, 0, width, height);
-  bitmap.close();
-  const blob = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob(
-      (result) => (result ? resolve(result) : reject(new Error("Falha ao comprimir a imagem."))),
-      "image/jpeg",
-      0.82,
-    ),
-  );
-  const base = file.name.replace(/\.[^.]+$/, "").slice(0, 80) || "foto";
-  const compressed = new File([blob], `${base}.jpg`, { type: "image/jpeg" });
+  if (!isAllowedPhoto(file)) throw new Error("Este formato de arquivo não é permitido.");
+  if (file.size > MAX_PHOTO_BYTES) throw new Error("A foto ultrapassa o limite de 20 MB.");
+  const image = await compressPhoto(file, { maxEdge: 2000, quality: 0.82, maxSourceBytes: MAX_PHOTO_BYTES });
   return {
     id: `${file.name}-${file.lastModified}-${crypto.randomUUID()}`,
-    file: compressed,
-    preview: URL.createObjectURL(compressed),
-    width,
-    height,
+    file: image.file,
+    preview: URL.createObjectURL(image.file),
+    width: image.width,
+    height: image.height,
     mediaType: "IMAGE",
   };
 }
 
-async function prepareVideo(file: File): Promise<PreparedPhoto> {
-  if (!isAllowedVideo(file)) {
-    throw new Error("Use um vídeo MP4, MOV ou WebM.");
-  }
-  if (file.size > MAX_VIDEO_BYTES) {
-    throw new Error(`${file.name} ultrapassa 80 MB.`);
-  }
-  const preview = URL.createObjectURL(file);
-  const size = await new Promise<{ width: number; height: number }>((resolve) => {
+async function capturePoster(preview: string) {
+  return new Promise<{ width: number; height: number; duration: number; poster: File | null }>((resolve) => {
     const video = document.createElement("video");
-    const finish = (width = 0, height = 0) => {
+    video.preload = "auto";
+    video.muted = true;
+    video.playsInline = true;
+    let timer = 0;
+    const finish = (width = 720, height = 1280, duration = 0, poster: File | null = null) => {
+      window.clearTimeout(timer);
       video.removeAttribute("src");
       video.load();
-      resolve({ width, height });
+      resolve({ width: width || 720, height: height || 1280, duration, poster });
     };
-    video.preload = "metadata";
-    video.onloadedmetadata = () => finish(video.videoWidth, video.videoHeight);
+    timer = window.setTimeout(() => finish(), 4000);
     video.onerror = () => finish();
+    video.onloadeddata = () => {
+      const width = video.videoWidth || 720;
+      const height = video.videoHeight || 1280;
+      const duration = Number.isFinite(video.duration) ? video.duration : 0;
+      try {
+        const canvas = document.createElement("canvas");
+        const scale = Math.min(1, 900 / Math.max(width, height));
+        canvas.width = Math.max(1, Math.round(width * scale));
+        canvas.height = Math.max(1, Math.round(height * scale));
+        const context = canvas.getContext("2d");
+        if (!context) {
+          finish(width, height, duration);
+          return;
+        }
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob((blob) => {
+          finish(
+            width,
+            height,
+            duration,
+            blob && blob.size > 0 ? new File([blob], "capa.jpg", { type: "image/jpeg" }) : null,
+          );
+        }, "image/jpeg", 0.8);
+      } catch {
+        finish(width, height, duration);
+      }
+    };
     video.src = preview;
   });
+}
+
+async function prepareVideo(file: File): Promise<PreparedPhoto> {
+  if (!isAllowedVideo(file)) throw new Error("Este formato de arquivo não é permitido.");
+  if (file.size > MAX_VIDEO_BYTES) throw new Error("O vídeo ultrapassa o limite de 300 MB.");
+  const preview = URL.createObjectURL(file);
+  const captured = await capturePoster(preview);
   return {
     id: `${file.name}-${file.lastModified}-${crypto.randomUUID()}`,
     file,
     preview,
-    width: size.width || 720,
-    height: size.height || 1280,
+    width: captured.width,
+    height: captured.height,
     mediaType: "VIDEO",
+    durationSeconds: captured.duration,
+    poster: captured.poster,
   };
 }
 
@@ -349,6 +346,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
   const [uploading, setUploading] = useState(false);
   const [uploadingPhotos, setUploadingPhotos] = useState<UploadingPhoto[]>([]);
   const [progress, setProgress] = useState(0);
+  const [fileProgress, setFileProgress] = useState<Record<string, number>>({});
   const [uploadToken, setUploadToken] = useState<string | null>(null);
   const [uploadReset, setUploadReset] = useState(0);
   const [activePhoto, setActivePhoto] = useState<AlbumPhoto | null>(null);
@@ -521,11 +519,24 @@ export function AlbumExperience({ slug }: { slug: string }) {
     let avatar: PreparedPhoto | null = null;
     try {
       avatar = await prepareImage(file);
-      const data = new FormData();
-      data.append("file", avatar.file);
+      const preparedUpload = await apiFetch<PrepareResponse>(
+        `album/events/${encodeURIComponent(slug)}/profile/avatar/uploads`,
+        {
+          method: "POST",
+          headers: headers(session, true),
+          body: JSON.stringify({
+            files: [declaration(avatar.file, avatar.width, avatar.height, "MEDIA")],
+          }),
+        },
+      );
+      await sendToStorage(preparedUpload.uploads, [avatar.file]);
       const profile = await apiFetch<AlbumProfile>(
-        `album/events/${encodeURIComponent(slug)}/profile/avatar`,
-        { method: "PUT", headers: headers(session, true), body: data },
+        `album/events/${encodeURIComponent(slug)}/profile/avatar/complete`,
+        {
+          method: "POST",
+          headers: headers(session, true),
+          body: JSON.stringify({ uploadIds: preparedUpload.uploads.map((item) => item.id) }),
+        },
       );
       saveSession({ ...session, profile });
       setNotice("Foto de perfil atualizada.");
@@ -547,7 +558,11 @@ export function AlbumExperience({ slug }: { slug: string }) {
       return;
     }
     if (videos.length === 1 && !isAllowedVideo(videos[0])) {
-      setError("Use um vídeo MP4, MOV ou WebM.");
+      setError("Este formato de arquivo não é permitido.");
+      return;
+    }
+    if (videos.length === 0 && selected.some((file) => !isAllowedPhoto(file))) {
+      setError("Este formato de arquivo não é permitido.");
       return;
     }
     setPreparing(true);
@@ -571,6 +586,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
     prepared.forEach((item) => URL.revokeObjectURL(item.preview));
     setPrepared([]);
     setProgress(0);
+    setFileProgress({});
   }
 
   async function uploadPhotos() {
@@ -582,38 +598,52 @@ export function AlbumExperience({ slug }: { slug: string }) {
     setUploading(true);
     setUploadingPhotos(prepared.map((item) => ({ ...item, author: session.profile })));
     setProgress(0);
+    setFileProgress({});
     setError("");
+    const batch = prepared.flatMap((item) => {
+      const files: { id: string; file: File; declared: ReturnType<typeof declaration> }[] = [{
+        id: item.id,
+        file: item.file,
+        declared: declaration(item.file, item.width, item.height, "MEDIA", item.durationSeconds),
+      }];
+      if (item.poster) {
+        files.push({
+          id: `${item.id}-poster`,
+          file: item.poster,
+          declared: declaration(item.poster, item.width, item.height, "POSTER"),
+        });
+      }
+      return files;
+    });
     try {
-      const data = new FormData();
-      prepared.forEach((item) => data.append("files", item.file));
-      data.append("turnstileToken", uploadToken);
-      const result = await new Promise<AlbumUpload>((resolve, reject) => {
-        const request = new XMLHttpRequest();
-        request.open("POST", albumUploadUrl(slug));
-        request.setRequestHeader("X-Album-Token", session.token);
-        request.setRequestHeader("X-Album-CSRF", session.csrfToken);
-        request.upload.onprogress = (progressEvent) => {
-          if (progressEvent.lengthComputable) {
-            setProgress(Math.round((progressEvent.loaded / progressEvent.total) * 100));
-          }
-        };
-        request.onload = () => {
-          let body: AlbumUpload | { detail?: string } | null = null;
-          try {
-            body = JSON.parse(request.responseText) as AlbumUpload | { detail?: string };
-          } catch {
-          }
-          if (request.status >= 200 && request.status < 300 && body && "photos" in body) {
-            resolve(body);
-          } else {
-            reject(new ApiError(request.status, body && "detail" in body && body.detail
-              ? body.detail
-              : "Não foi possível enviar."));
-          }
-        };
-        request.onerror = () => reject(new Error("A conexão foi interrompida durante o envio."));
-        request.send(data);
+      const preparedUpload = await apiFetch<PrepareResponse>(
+        `album/events/${encodeURIComponent(slug)}/uploads`,
+        {
+          method: "POST",
+          headers: headers(session, true),
+          body: JSON.stringify({
+            turnstileToken: uploadToken,
+            files: batch.map((item) => item.declared),
+          }),
+        },
+      );
+      const parts = new Array<number>(batch.length).fill(0);
+      await sendToStorage(preparedUpload.uploads, batch.map((item) => item.file), (index, percent) => {
+        parts[index] = percent;
+        const id = batch[index]?.id ?? "";
+        if (!id.endsWith("-poster")) {
+          setFileProgress((current) => ({ ...current, [id]: percent }));
+        }
+        setProgress(Math.round(parts.reduce((sum, value) => sum + value, 0) / parts.length));
       });
+      const result = await apiFetch<AlbumUpload>(
+        `album/events/${encodeURIComponent(slug)}/uploads/complete`,
+        {
+          method: "POST",
+          headers: headers(session, true),
+          body: JSON.stringify({ uploadIds: preparedUpload.uploads.map((item: IssuedUpload) => item.id) }),
+        },
+      );
       const published = result.photos.filter((photo) => photo.status === "APPROVED");
       if (published.length) {
         setPhotos((current) => [
@@ -639,7 +669,12 @@ export function AlbumExperience({ slug }: { slug: string }) {
       );
     } catch (reason) {
       setUploadingPhotos([]);
-      setError(messageFrom(reason, "Não foi possível enviar."));
+      setError(messageFrom(
+        reason,
+        prepared.some((item) => item.mediaType === "VIDEO")
+          ? "Não foi possível enviar o vídeo. Tente novamente."
+          : "Não foi possível enviar a foto. Tente novamente.",
+      ));
       setUploadReset((current) => current + 1);
     } finally {
       setUploading(false);
@@ -842,14 +877,14 @@ export function AlbumExperience({ slug }: { slug: string }) {
           <div>
             <span className="album-composer-eyebrow">Compartilhe no álbum</span>
             <strong>Qual momento você quer guardar?</strong>
-            <span>Até 6 fotos, ou um vídeo de até 80 MB.</span>
+            <span>Até 6 fotos de até 20 MB, ou um vídeo de até 300 MB.</span>
           </div>
         </div>
         <input
           ref={inputRef}
           type="file"
           multiple
-          accept="image/*,video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm"
+          accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp,video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm"
           hidden
           onChange={(change) => void selectFiles(change)}
         />
@@ -873,6 +908,9 @@ export function AlbumExperience({ slug }: { slug: string }) {
                   ) : (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={item.preview} alt="Prévia da foto escolhida" />
+                  )}
+                  {uploading && (
+                    <small className="album-preview-progress">{fileProgress[item.id] ?? 0}%</small>
                   )}
                 </span>
               ))}

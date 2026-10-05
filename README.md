@@ -10,7 +10,7 @@ Site de casamento em Next.js/React com:
 - checkout por Pix e cartão de crédito integrado ao Spring Boot/Asaas;
 - Cloudflare Turnstile no pagamento e no login administrativo;
 - painel administrativo protegido por JWT;
-- CRUD de presentes e upload de imagens pelo backend/Cloudinary;
+- CRUD de presentes e envio de imagens direto ao Cloudflare R2;
 - gestão de convidados e envio individual do convite pelo WhatsApp;
 - edição dos textos e detalhes do evento;
 - dashboard de pagamentos e mensagens dos convidados.
@@ -57,7 +57,7 @@ credenciais de administrador configuradas no backend.
 - Pix: `POST /api/v1/checkout/pix`
 - cartão: `POST /api/v1/checkout/card`
 - retorno do cartão: `/checkout/retorno`
-- imagens: enviadas pelo painel ao backend, que integra com o Cloudinary
+- imagens e vídeos: o navegador envia direto ao Cloudflare R2 com URL temporária
 - convidados e RSVP: `/api/v1/admin/convidados` e `/api/v1/rsvp/**`
 - pagamentos: criados e confirmados exclusivamente pelo backend/Asaas
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { adminApiFetch } from "@/lib/api";
+import { type PrepareResponse, compressPhoto, declaration, sendToStorage } from "@/lib/direct-upload";
 import { formatCurrency } from "@/lib/format";
 import type { Gift, MediaUpload } from "@/lib/types";
 import {
@@ -145,11 +146,17 @@ export default function AdminGiftsPage() {
     setUploading(true);
     setError("");
     try {
-      const data = new FormData();
-      data.append("file", file);
-      const media = await adminApiFetch<MediaUpload>("admin/media/images", {
+      const image = await compressPhoto(file, { maxEdge: 2400, quality: 0.86, maxSourceBytes: 40 * 1024 * 1024 });
+      const prepared = await adminApiFetch<PrepareResponse>("admin/media/uploads", {
         method: "POST",
-        body: data,
+        body: JSON.stringify({
+          files: [declaration(image.file, image.width, image.height, "MEDIA")],
+        }),
+      });
+      await sendToStorage(prepared.uploads, [image.file]);
+      const media = await adminApiFetch<MediaUpload>("admin/media/uploads/complete", {
+        method: "POST",
+        body: JSON.stringify({ uploadIds: prepared.uploads.map((item) => item.id) }),
       });
       setForm((current) =>
         current
@@ -164,7 +171,7 @@ export default function AdminGiftsPage() {
       setError(
         reason instanceof Error
           ? reason.message
-          : "Não foi possível enviar a imagem.",
+          : "Não foi possível enviar a foto. Tente novamente.",
       );
     } finally {
       setUploading(false);
@@ -436,9 +443,16 @@ export default function AdminGiftsPage() {
                   <button
                     type="button"
                     aria-label="Remover imagem"
-                    onClick={() =>
-                      setForm({ ...form, imageUrl: "", imagePublicId: "" })
-                    }
+                    onClick={() => {
+                      const unused = form.imagePublicId;
+                      setForm({ ...form, imageUrl: "", imagePublicId: "" });
+                      if (unused && unused !== originalImagePublicId) {
+                        void adminApiFetch<void>(
+                          `admin/media/images?publicId=${encodeURIComponent(unused)}`,
+                          { method: "DELETE" },
+                        ).catch(() => undefined);
+                      }
+                    }}
                   >
                     <X size={16} />
                   </button>
@@ -460,9 +474,9 @@ export default function AdminGiftsPage() {
                     <ImagePlus />
                   )}
                   <strong>
-                    {uploading ? "Enviando para o Cloudinary..." : "Escolher imagem"}
+                    {uploading ? "Enviando a foto..." : "Escolher imagem"}
                   </strong>
-                  <span>JPG, PNG ou WebP. Máximo definido pelo backend.</span>
+                  <span>JPG, PNG ou WebP. Fotos de até 20 MB.</span>
                 </label>
               ) : null}
             </div>
