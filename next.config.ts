@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
               "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: blob: https://res.cloudinary.com",
+              "media-src 'self' blob: https://res.cloudinary.com",
               "font-src 'self' data:",
               "connect-src 'self' https://api.anneliseecarlos.site https://challenges.cloudflare.com",
               "frame-src https://challenges.cloudflare.com https://www.google.com",

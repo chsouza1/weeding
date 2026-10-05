@@ -32,6 +32,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
+import { AlbumStories } from "./AlbumStories";
+import { FeedVideo, mediaFrames, stillUrl } from "./AlbumMedia";
 import {
   type ChangeEvent,
   type FormEvent,
@@ -146,9 +148,14 @@ async function prepareImage(file: File): Promise<PreparedPhoto> {
 type CarouselImage = AlbumPhotoImage;
 
 function imagesFor(photo: AlbumPhoto): CarouselImage[] {
-  return photo.images?.length
-    ? photo.images
-    : [{ id: photo.id, imageUrl: photo.imageUrl, width: photo.width, height: photo.height }];
+  return mediaFrames(photo);
+}
+
+function postKind(photo: AlbumPhoto) {
+  const frames = imagesFor(photo);
+  const video = frames.some((image) => image.mediaType === "VIDEO");
+  if (frames.length > 1) return `${frames.length} ${video ? "mídias" : "fotos"}`;
+  return video ? "vídeo" : "1 momento";
 }
 
 function AlbumCarousel({
@@ -167,9 +174,12 @@ function AlbumCarousel({
   const [index, setIndex] = useState(0);
   const touchStart = useRef<number | null>(null);
   const didSwipe = useRef(false);
-  const cover = images[0];
-  const ratio = cover
-    ? Math.min(1.91, Math.max(0.8, cover.width / cover.height))
+  const current = images[index] ?? images[0];
+  const natural = current?.mediaType === "VIDEO";
+  const ratio = current && current.width > 0 && current.height > 0
+    ? natural
+      ? current.width / current.height
+      : Math.min(1.91, Math.max(0.8, current.width / current.height))
     : 1;
 
   function move(direction: -1 | 1) {
@@ -178,7 +188,7 @@ function AlbumCarousel({
 
   return (
     <div
-      className="album-post-image album-carousel"
+      className={`album-post-image album-carousel${natural ? " album-carousel--natural" : ""}`}
       style={{ aspectRatio: String(ratio) }}
       onTouchStart={(event) => {
         didSwipe.current = false;
@@ -199,7 +209,16 @@ function AlbumCarousel({
         style={{ transform: `translateX(-${index * 100}%)` }}
       >
         {images.map((image, imageIndex) =>
-          onOpen ? (
+          image.mediaType === "VIDEO" ? (
+            <div className="album-carousel-slide album-carousel-slide--video" key={image.id}>
+              <FeedVideo
+                src={image.imageUrl}
+                poster={stillUrl(image)}
+                active={imageIndex === index}
+                label={`${alt}, vídeo ${imageIndex + 1} de ${images.length}`}
+              />
+            </div>
+          ) : onOpen ? (
             <button
               type="button"
               className="album-carousel-slide"
@@ -660,7 +679,11 @@ export function AlbumExperience({ slug }: { slug: string }) {
 
   const activeImages = activePhoto ? imagesFor(activePhoto) : [];
   const activeImage = activeImages[activeImageIndex] ?? activeImages[0];
-  const heroMoments = photos.flatMap(imagesFor).slice(0, 3);
+  const heroMoments = photos
+    .flatMap(imagesFor)
+    .map((image) => ({ image, src: image.mediaType === "VIDEO" ? stillUrl(image) : image.imageUrl }))
+    .filter((item) => item.src)
+    .slice(0, 3);
 
   return (
     <main className="album-page">
@@ -713,17 +736,17 @@ export function AlbumExperience({ slug }: { slug: string }) {
             <a href="#memorias">Explorar as memórias</a>
           </div>
           <div className="album-hero-stats" aria-label="Resumo do álbum">
-            <span><strong>{event?.approvedPhotos ?? 0}</strong> fotos</span>
+            <span><strong>{event?.approvedPhotos ?? 0}</strong> memórias</span>
             <span><strong>{event?.guests ?? 0}</strong> convidados</span>
           </div>
         </div>
 
         <div className={`album-hero-collage ${heroMoments.length ? "" : "is-empty"}`} aria-label="Destaques do álbum">
           {heroMoments.length ? (
-            heroMoments.map((image, index) => (
-              <figure key={image.id} className={`album-hero-photo album-hero-photo--${index + 1}`}>
+            heroMoments.map((item, index) => (
+              <figure key={item.image.id} className={`album-hero-photo album-hero-photo--${index + 1}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={image.imageUrl} alt="Foto compartilhada no álbum" />
+                <img src={item.src} alt="Foto compartilhada no álbum" />
               </figure>
             ))
           ) : (
@@ -818,6 +841,8 @@ export function AlbumExperience({ slug }: { slug: string }) {
         )}
       </section>
 
+      <AlbumStories slug={slug} />
+
       <section className="album-feed-section" id="memorias">
         <div className="album-feed-heading">
           <div>
@@ -871,7 +896,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
                   <Avatar profile={photo.author} />
                   <div><strong>{photo.author.displayName}</strong><small>{new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(photo.createdAt))}</small></div>
                   <span className="album-post-kind">
-                    {imagesFor(photo).length > 1 ? `${imagesFor(photo).length} fotos` : "1 momento"}
+                    {postKind(photo)}
                   </span>
                 </header>
                 <AlbumCarousel
@@ -890,7 +915,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
                       <span>Comentar</span>
                     </button>
                     <button type="button" className="album-post-open" onClick={() => openPhoto(photo)}>
-                      <Images /><span>Ver foto</span>
+                      <Images /><span>{imagesFor(photo).some((image) => image.mediaType === "VIDEO") ? "Ver vídeo" : "Ver foto"}</span>
                     </button>
                   </div>
                   <div className="album-post-engagement">
@@ -977,8 +1002,20 @@ export function AlbumExperience({ slug }: { slug: string }) {
           <div className="album-lightbox-image">
             {activeImage && (
               <>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={activeImage.imageUrl} alt={`Foto de ${activePhoto.author.displayName}`} />
+                {activeImage.mediaType === "VIDEO" ? (
+                  <FeedVideo
+                    src={activeImage.imageUrl}
+                    poster={stillUrl(activeImage)}
+                    active
+                    layout="natural"
+                    width={activeImage.width}
+                    height={activeImage.height}
+                    label={`Vídeo de ${activePhoto.author.displayName}`}
+                  />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={activeImage.imageUrl} alt={`Foto de ${activePhoto.author.displayName}`} />
+                )}
                 {activeImages.length > 1 && (
                   <span className="album-lightbox-count">{activeImageIndex + 1}/{activeImages.length}</span>
                 )}

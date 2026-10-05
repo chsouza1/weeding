@@ -172,11 +172,17 @@ export type AlbumSession = {
   event: AlbumEvent;
 };
 
+export type AlbumMediaType = "IMAGE" | "VIDEO";
+export type AlbumPlacement = "STORY" | "FEED" | "STORY_AND_FEED";
+
 export type AlbumPhotoImage = {
   id: string;
   imageUrl: string;
   width: number;
   height: number;
+  mediaType?: AlbumMediaType;
+  thumbnailUrl?: string | null;
+  durationSeconds?: number | null;
 };
 
 export type AlbumPhoto = {
@@ -191,6 +197,11 @@ export type AlbumPhoto = {
   comments: number;
   status: "PENDING" | "APPROVED" | "REJECTED";
   createdAt: string;
+  mediaType?: AlbumMediaType;
+  placement?: AlbumPlacement;
+  thumbnailUrl?: string | null;
+  durationSeconds?: number | null;
+  displayOrder?: number;
 };
 
 export type AlbumPhotoPage = PageResponse<AlbumPhoto>;
