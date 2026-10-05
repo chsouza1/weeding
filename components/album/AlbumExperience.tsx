@@ -28,11 +28,11 @@ import {
   Send,
   Upload,
   UserRound,
+  Video,
   X,
 } from "lucide-react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { AlbumStories } from "./AlbumStories";
 import { FeedVideo, mediaFrames, stillUrl } from "./AlbumMedia";
 import {
   type ChangeEvent,
@@ -49,7 +49,21 @@ type PreparedPhoto = {
   preview: string;
   width: number;
   height: number;
+  mediaType: "IMAGE" | "VIDEO";
 };
+
+const MAX_VIDEO_BYTES = 80 * 1024 * 1024;
+
+function isAllowedVideo(file: File) {
+  const type = file.type.toLowerCase();
+  const named = /\.(mp4|mov|webm)$/i.test(file.name);
+  if (type === "video/mp4" || type === "video/quicktime" || type === "video/webm") return true;
+  return (type === "" || type === "application/octet-stream") && named;
+}
+
+function looksLikeVideo(file: File) {
+  return file.type.startsWith("video/") || /\.(mp4|mov|webm)$/i.test(file.name);
+}
 
 type UploadingPhoto = PreparedPhoto & {
   author: AlbumProfile;
@@ -142,6 +156,37 @@ async function prepareImage(file: File): Promise<PreparedPhoto> {
     preview: URL.createObjectURL(compressed),
     width,
     height,
+    mediaType: "IMAGE",
+  };
+}
+
+async function prepareVideo(file: File): Promise<PreparedPhoto> {
+  if (!isAllowedVideo(file)) {
+    throw new Error("Use um vídeo MP4, MOV ou WebM.");
+  }
+  if (file.size > MAX_VIDEO_BYTES) {
+    throw new Error(`${file.name} ultrapassa 80 MB.`);
+  }
+  const preview = URL.createObjectURL(file);
+  const size = await new Promise<{ width: number; height: number }>((resolve) => {
+    const video = document.createElement("video");
+    const finish = (width = 0, height = 0) => {
+      video.removeAttribute("src");
+      video.load();
+      resolve({ width, height });
+    };
+    video.preload = "metadata";
+    video.onloadedmetadata = () => finish(video.videoWidth, video.videoHeight);
+    video.onerror = () => finish();
+    video.src = preview;
+  });
+  return {
+    id: `${file.name}-${file.lastModified}-${crypto.randomUUID()}`,
+    file,
+    preview,
+    width: size.width || 720,
+    height: size.height || 1280,
+    mediaType: "VIDEO",
   };
 }
 
@@ -493,20 +538,30 @@ export function AlbumExperience({ slug }: { slug: string }) {
   }
 
   async function selectFiles(change: ChangeEvent<HTMLInputElement>) {
-    const selected = Array.from(change.target.files ?? []).slice(0, 6);
+    const selected = Array.from(change.target.files ?? []);
     change.target.value = "";
     if (!selected.length) return;
+    const videos = selected.filter(looksLikeVideo);
+    if (videos.length > 1 || (videos.length === 1 && selected.length > 1)) {
+      setError("Envie um vídeo por vez, ou até 6 fotos. Não misture os dois.");
+      return;
+    }
+    if (videos.length === 1 && !isAllowedVideo(videos[0])) {
+      setError("Use um vídeo MP4, MOV ou WebM.");
+      return;
+    }
     setPreparing(true);
     setError("");
-    prepared.forEach((item) => URL.revokeObjectURL(item.preview));
     try {
-      const next: PreparedPhoto[] = [];
-      for (const file of selected) next.push(await prepareImage(file));
+      const next = videos.length === 1
+        ? [await prepareVideo(videos[0])]
+        : await Promise.all(selected.slice(0, 6).map((file) => prepareImage(file)));
+      prepared.forEach((item) => URL.revokeObjectURL(item.preview));
       setPrepared(next);
       setUploadToken(null);
       setUploadReset((current) => current + 1);
     } catch (reason) {
-      setError(messageFrom(reason, "Não foi possível preparar as fotos."));
+      setError(messageFrom(reason, "Não foi possível preparar o arquivo."));
     } finally {
       setPreparing(false);
     }
@@ -553,7 +608,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
           } else {
             reject(new ApiError(request.status, body && "detail" in body && body.detail
               ? body.detail
-              : "Não foi possível enviar as fotos."));
+              : "Não foi possível enviar."));
           }
         };
         request.onerror = () => reject(new Error("A conexão foi interrompida durante o envio."));
@@ -572,14 +627,19 @@ export function AlbumExperience({ slug }: { slug: string }) {
       setUploadingPhotos([]);
       clearPrepared();
       setUploadReset((current) => current + 1);
+      const video = prepared.some((item) => item.mediaType === "VIDEO");
       setNotice(
         result.pendingReview
-          ? "Fotos recebidas! Elas aparecerão após a aprovação dos noivos."
-          : "Fotos publicadas no álbum!",
+          ? video
+            ? "Vídeo recebido! Ele aparecerá após a aprovação dos noivos."
+            : "Fotos recebidas! Elas aparecerão após a aprovação dos noivos."
+          : video
+            ? "Vídeo publicado no álbum!"
+            : "Fotos publicadas no álbum!",
       );
     } catch (reason) {
       setUploadingPhotos([]);
-      setError(messageFrom(reason, "Não foi possível enviar as fotos."));
+      setError(messageFrom(reason, "Não foi possível enviar."));
       setUploadReset((current) => current + 1);
     } finally {
       setUploading(false);
@@ -722,7 +782,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
           </span>
           <h1>Nosso álbum</h1>
           <span className="album-intro-description">
-            Compartilhe os momentos que você está vivendo com a gente. Poste suas fotos e faça parte das lembranças do nosso casamento.
+            Compartilhe os momentos que você está vivendo com a gente. Poste fotos e vídeos e faça parte das lembranças do nosso casamento.
           </span>
           <div className="album-intro-actions">
             <button
@@ -731,7 +791,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
               onClick={openUpload}
               disabled={preparing || !event?.uploadsEnabled}
             >
-              <ImagePlus /> Adicionar foto
+              <ImagePlus /> Adicionar foto ou vídeo
             </button>
             <a href="#memorias">Explorar as memórias</a>
           </div>
@@ -752,7 +812,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
           ) : (
             <figure className="album-hero-placeholder">
               <img src="/images/casorio-monogram.png" alt="" />
-              <figcaption>As fotos de quem estava lá entram aqui.</figcaption>
+              <figcaption>As fotos e os vídeos de quem estava lá entram aqui.</figcaption>
             </figure>
           )}
           {heroMoments.length > 0 && (
@@ -782,14 +842,14 @@ export function AlbumExperience({ slug }: { slug: string }) {
           <div>
             <span className="album-composer-eyebrow">Compartilhe no álbum</span>
             <strong>Qual momento você quer guardar?</strong>
-            <span>Publique até 6 fotos de uma vez.</span>
+            <span>Até 6 fotos, ou um vídeo de até 80 MB.</span>
           </div>
         </div>
         <input
           ref={inputRef}
           type="file"
           multiple
-          accept="image/*"
+          accept="image/*,video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm"
           hidden
           onChange={(change) => void selectFiles(change)}
         />
@@ -800,7 +860,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
           disabled={preparing || !event?.uploadsEnabled}
         >
           {preparing ? <LoaderCircle className="spin" /> : <ImagePlus />}
-          {event?.uploadsEnabled ? (preparing ? "Preparando..." : "Adicionar fotos") : "Envios encerrados"}
+          {event?.uploadsEnabled ? (preparing ? "Preparando..." : "Adicionar fotos ou vídeo") : "Envios encerrados"}
         </button>
 
         {prepared.length > 0 && (
@@ -808,11 +868,15 @@ export function AlbumExperience({ slug }: { slug: string }) {
             <div className="album-previews">
               {prepared.map((item) => (
                 <span key={item.id}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={item.preview} alt="Prévia da foto escolhida" />
+                  {item.mediaType === "VIDEO" ? (
+                    <video src={item.preview} muted playsInline preload="metadata" aria-label="Prévia do vídeo escolhido" />
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={item.preview} alt="Prévia da foto escolhida" />
+                  )}
                 </span>
               ))}
-              <button type="button" onClick={openUpload} aria-label="Escolher outras fotos"><Pencil /></button>
+              <button type="button" onClick={openUpload} aria-label="Escolher outros arquivos"><Pencil /></button>
             </div>
             <div className="album-upload-confirm">
               <TurnstileWidget action="album_upload" onTokenChange={setUploadToken} resetKey={uploadReset} />
@@ -832,16 +896,18 @@ export function AlbumExperience({ slug }: { slug: string }) {
                   onClick={() => void uploadPhotos()}
                   disabled={uploading || !uploadToken}
                 >
-                  {uploading ? <LoaderCircle className="spin" /> : <Upload />}
-                  {uploading ? "Enviando..." : `Compartilhar ${prepared.length} foto${prepared.length > 1 ? "s" : ""}`}
+                  {uploading ? <LoaderCircle className="spin" /> : prepared.some((item) => item.mediaType === "VIDEO") ? <Video /> : <Upload />}
+                  {uploading
+                    ? "Enviando..."
+                    : prepared.some((item) => item.mediaType === "VIDEO")
+                      ? "Compartilhar vídeo"
+                      : `Compartilhar ${prepared.length} foto${prepared.length > 1 ? "s" : ""}`}
                 </button>
               </div>
             </div>
           </div>
         )}
       </section>
-
-      <AlbumStories slug={slug} />
 
       <section className="album-feed-section" id="memorias">
         <div className="album-feed-heading">
@@ -932,10 +998,10 @@ export function AlbumExperience({ slug }: { slug: string }) {
           <div className="album-empty">
             <Camera />
             <h3>A primeira memória pode ser sua.</h3>
-            <p>Assim que alguém enviar uma foto, ela aparecerá aqui para todos.</p>
+            <p>Assim que alguém enviar uma foto ou um vídeo, aparece aqui para todos.</p>
             {event?.uploadsEnabled && (
               <button type="button" className="album-upload-button" onClick={openUpload}>
-                <ImagePlus /> Publicar a primeira foto
+                <ImagePlus /> Publicar foto ou vídeo
               </button>
             )}
           </div>
@@ -954,7 +1020,7 @@ export function AlbumExperience({ slug }: { slug: string }) {
           type="button"
           className="album-mobile-upload"
           onClick={openUpload}
-          aria-label="Adicionar fotos ao álbum"
+          aria-label="Adicionar fotos ou vídeo ao álbum"
         >
           <ImagePlus /> <span>Publicar</span>
         </button>

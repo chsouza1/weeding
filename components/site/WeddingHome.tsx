@@ -1,13 +1,13 @@
 "use client";
 
-import { apiFetch } from "@/lib/api";
-import { fallbackGifts, fallbackSettings } from "@/lib/fallback-data";
 import { receptionMapUrl } from "@/lib/event-location";
 import { formatDate, normalizeTime } from "@/lib/format";
 import type { Gift, SiteSettings } from "@/lib/types";
+import { useBackendQuery } from "@/lib/use-backend-query";
 import { ArrowDown, ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties } from "react";
+import { BackendWait } from "./BackendWait";
 import { Countdown } from "./Countdown";
 import { GiftCard } from "./GiftCard";
 import { SiteFooter } from "./SiteFooter";
@@ -17,34 +17,19 @@ import { Reveal } from "@/components/motion/Reveal";
 const STORY_PLACEHOLDER = "Nossa história será contada aqui.";
 
 export function WeddingHome() {
-  const [settings, setSettings] = useState<SiteSettings>(fallbackSettings);
-  const [gifts, setGifts] = useState<Gift[]>(fallbackGifts);
+  const { data: settings, waiting: settingsWaiting } = useBackendQuery<SiteSettings>("public/site");
+  const { data: gifts, waiting: giftsWaiting } = useBackendQuery<Gift[]>("public/gifts");
 
-  useEffect(() => {
-    Promise.allSettled([
-      apiFetch<SiteSettings>("public/site"),
-      apiFetch<Gift[]>("public/gifts"),
-    ])
-      .then(([siteResult, giftResult]) => {
-        if (siteResult.status === "fulfilled") {
-          setSettings(siteResult.value);
-        }
-        if (
-          giftResult.status === "fulfilled" &&
-          giftResult.value.length
-        ) {
-          setGifts(giftResult.value);
-        }
-      });
-  }, []);
-
-  const heroImage = settings.heroImageUrl?.trim() || "";
-  const story = settings.coupleStory?.trim() ?? "";
+  const heroImage = settings?.heroImageUrl?.trim() || "";
+  const story = settings?.coupleStory?.trim() ?? "";
   const showStory = story.length > 0 && story !== STORY_PLACEHOLDER;
-  const traditionalGifts = gifts.filter(
+  const traditionalGifts = (gifts ?? []).filter(
     (gift) => (gift.category ?? "TRADICIONAL") === "TRADICIONAL",
   );
-  const initials = `${settings.brideName.charAt(0)} & ${settings.groomName.charAt(0)}`;
+  const initials = settings
+    ? `${settings.brideName.charAt(0)} & ${settings.groomName.charAt(0)}`
+    : "";
+  const detailsWaiting = settingsWaiting || !settings;
 
   return (
     <main>
@@ -67,11 +52,15 @@ export function WeddingHome() {
             />
           )}
           <p className="hero-kicker">Nós vamos nos casar</p>
-          <h1>
-            <span>{settings.brideName}</span>
-            <i>&</i>
-            <span>{settings.groomName}</span>
-          </h1>
+          {detailsWaiting ? (
+            <BackendWait compact />
+          ) : (
+            <h1>
+              <span>{settings.brideName}</span>
+              <i>&</i>
+              <span>{settings.groomName}</span>
+            </h1>
+          )}
           <div className="hero-rule" />
           <p className="hero-date">10 · 04 · 2027</p>
         </div>
@@ -109,10 +98,12 @@ export function WeddingHome() {
           <p className="eyebrow">para você</p>
           <h2>O nosso casamento.</h2>
         </div>
-        <div className="welcome-copy">
-          <p>{settings.welcomeMessage}</p>
-          <span className="signature">{initials}</span>
-        </div>
+        {!detailsWaiting && (
+          <div className="welcome-copy">
+            <p>{settings.welcomeMessage}</p>
+            <span className="signature">{initials}</span>
+          </div>
+        )}
       </section>
 
       {showStory && (
@@ -125,12 +116,16 @@ export function WeddingHome() {
       <section className="event-section" id="detalhes">
         <div className="event-intro">
           <p className="eyebrow">o grande dia</p>
-          <h2>{formatDate(settings.eventDate)}</h2>
-          <p>
-            Cerimônia às {normalizeTime(settings.eventTime)}, na{" "}
-            {settings.ceremonyLocation}. A festa segue em{" "}
-            {settings.receptionLocation}.
-          </p>
+          {!detailsWaiting && (
+            <>
+              <h2>{formatDate(settings.eventDate)}</h2>
+              <p>
+                Cerimônia às {normalizeTime(settings.eventTime)}, na{" "}
+                {settings.ceremonyLocation}. A festa segue em{" "}
+                {settings.receptionLocation}.
+              </p>
+            </>
+          )}
         </div>
 
         <div className="event-showcase">
@@ -139,7 +134,7 @@ export function WeddingHome() {
             role="img"
             aria-label="Fachada da Paróquia São Pedro do Umbará"
           >
-            <span>{settings.ceremonyLocation}</span>
+            {!detailsWaiting && <span>{settings.ceremonyLocation}</span>}
           </div>
 
           <div className="event-details">
@@ -149,36 +144,40 @@ export function WeddingHome() {
               <small>2027</small>
             </div>
 
-            <div className="event-grid">
-              <article className="event-card">
-                <p className="eyebrow">Cerimônia</p>
-                <h3>{normalizeTime(settings.eventTime)}</h3>
-                <p>{settings.ceremonyLocation}</p>
-                <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(settings.ceremonyLocation)}`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Ver no mapa
-                </a>
-              </article>
-              <article className="event-card">
-                <p className="eyebrow">Recepção</p>
-                <h3>Após a cerimônia</h3>
-                <p>{settings.receptionLocation}</p>
-                <a href={receptionMapUrl} target="_blank" rel="noreferrer">
-                  Ver no mapa
-                </a>
-              </article>
-            </div>
+            {!detailsWaiting && (
+              <div className="event-grid">
+                <article className="event-card">
+                  <p className="eyebrow">Cerimônia</p>
+                  <h3>{normalizeTime(settings.eventTime)}</h3>
+                  <p>{settings.ceremonyLocation}</p>
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(settings.ceremonyLocation)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Ver no mapa
+                  </a>
+                </article>
+                <article className="event-card">
+                  <p className="eyebrow">Recepção</p>
+                  <h3>Após a cerimônia</h3>
+                  <p>{settings.receptionLocation}</p>
+                  <a href={receptionMapUrl} target="_blank" rel="noreferrer">
+                    Ver no mapa
+                  </a>
+                </article>
+              </div>
+            )}
           </div>
         </div>
 
-        <Countdown
-          eventDate={settings.eventDate}
-          eventTime={normalizeTime(settings.eventTime)}
-        />
-        {settings.notices && <p className="event-note">{settings.notices}</p>}
+        {!detailsWaiting && (
+          <Countdown
+            eventDate={settings.eventDate}
+            eventTime={normalizeTime(settings.eventTime)}
+          />
+        )}
+        {!detailsWaiting && settings.notices && <p className="event-note">{settings.notices}</p>}
       </section>
 
       <section className="gifts-preview">
@@ -192,11 +191,15 @@ export function WeddingHome() {
           </p>
         </div>
 
-        <div className="gifts-grid">
-          {traditionalGifts.slice(0, 3).map((gift, index) => (
-            <Reveal delay={index * 90} key={gift.id}><GiftCard gift={gift} /></Reveal>
-          ))}
-        </div>
+        {giftsWaiting || !gifts ? (
+          <BackendWait compact />
+        ) : (
+          <div className="gifts-grid">
+            {traditionalGifts.slice(0, 3).map((gift, index) => (
+              <Reveal delay={index * 90} key={gift.id}><GiftCard gift={gift} /></Reveal>
+            ))}
+          </div>
+        )}
 
         <Link href="/presentes" className="text-link">
           Ver a lista completa <ArrowRight size={17} />
@@ -208,11 +211,13 @@ export function WeddingHome() {
         <h2>
           Esperamos <i>você.</i>
         </h2>
-        <p>
-          A cerimônia começa às {normalizeTime(settings.eventTime)}, na{" "}
-          {settings.ceremonyLocation}. Confirme sua presença para a gente
-          guardar o seu lugar.
-        </p>
+        {!detailsWaiting && (
+          <p>
+            A cerimônia começa às {normalizeTime(settings.eventTime)}, na{" "}
+            {settings.ceremonyLocation}. Confirme sua presença para a gente
+            guardar o seu lugar.
+          </p>
+        )}
         <Link href="/rsvp" className="button">
           Confirmar presença
         </Link>

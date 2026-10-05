@@ -7,7 +7,6 @@ import type {
   AlbumPhoto,
   AlbumPhotoImage,
   AlbumPhotoPage,
-  AlbumPlacement,
 } from "@/lib/types";
 import {
   Check,
@@ -47,16 +46,6 @@ function formatMoment(value: string) {
 
 function reason(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
-}
-
-const placementOptions: { value: AlbumPlacement; label: string }[] = [
-  { value: "STORY", label: "Stories" },
-  { value: "FEED", label: "Feed" },
-  { value: "STORY_AND_FEED", label: "Stories + Feed" },
-];
-
-function placementLabel(value?: AlbumPlacement) {
-  return placementOptions.find((item) => item.value === value)?.label ?? "Feed";
 }
 
 function frameStill(image: Pick<AlbumPhotoImage, "imageUrl" | "mediaType" | "thumbnailUrl">) {
@@ -105,7 +94,6 @@ export default function AdminAlbumPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [mediaType, setMediaType] = useState<"IMAGE" | "VIDEO">("IMAGE");
-  const [placement, setPlacement] = useState<AlbumPlacement>("FEED");
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [coverFile, setCoverFile] = useState<File | null>(null);
@@ -235,7 +223,7 @@ export default function AdminAlbumPage() {
       const body = new FormData();
       body.append("file", mediaFile);
       body.append("mediaType", mediaType);
-      body.append("placement", placement);
+      body.append("placement", "FEED");
       if (videoMeta.width) body.append("width", String(videoMeta.width));
       if (videoMeta.height) body.append("height", String(videoMeta.height));
       if (videoMeta.duration) body.append("durationSeconds", String(videoMeta.duration));
@@ -246,24 +234,6 @@ export default function AdminAlbumPage() {
       await load();
     } catch (caught) {
       setError(reason(caught, "Não foi possível publicar."));
-    } finally {
-      setWorking("");
-    }
-  }
-
-  async function changePlacement(photo: AlbumPhoto, next: AlbumPlacement) {
-    if (photo.placement === next) return;
-    setWorking(`${photo.id}-placement`);
-    setError("");
-    try {
-      await adminApiFetch<void>(`admin/album/events/${slug}/photos/${photo.id}/placement`, {
-        method: "PATCH",
-        body: JSON.stringify({ placement: next }),
-      });
-      setSuccess(`Publicação em ${placementLabel(next)}.`);
-      await load();
-    } catch (caught) {
-      setError(reason(caught, "Não foi possível alterar onde o conteúdo aparece."));
     } finally {
       setWorking("");
     }
@@ -286,7 +256,7 @@ export default function AdminAlbumPage() {
   }
 
   async function setPublished(photo: AlbumPhoto, published: boolean) {
-    if (!published && !window.confirm("Despublicar este conteúdo? Ele sai dos Stories e do Feed, e o arquivo continua guardado.")) return;
+    if (!published && !window.confirm("Despublicar este conteúdo? Ele sai do álbum, e o arquivo continua guardado.")) return;
     setWorking(`${photo.id}-status`);
     setError("");
     try {
@@ -433,7 +403,7 @@ export default function AdminAlbumPage() {
         <div>
           <p>Memórias compartilhadas</p>
           <h1>Álbum do casamento</h1>
-          <span>Publique fotos e vídeos nos Stories, no Feed ou nos dois, e acompanhe o que os convidados enviarem.</span>
+          <span>Publique fotos e vídeos no álbum e acompanhe o que os convidados enviarem.</span>
         </div>
         <div className="album-admin-heading-actions">
           <button type="button" className="button button--secondary" onClick={() => void load()} disabled={loading}>
@@ -463,7 +433,7 @@ export default function AdminAlbumPage() {
               <span>A <i>&</i> C</span>
               <small>Nosso casamento</small>
               <h3>Compartilhe seus momentos</h3>
-              <p>Aponte a câmera, abra o álbum e envie as fotos que você registrar hoje.</p>
+              <p>Aponte a câmera, abra o álbum e envie as fotos e os vídeos que você registrar hoje.</p>
               {siteUrl && <QRCodeSVG value={siteUrl} size={194} level="H" marginSize={2} fgColor="#1f4437" bgColor="#fbfaf5" />}
               <strong>Escaneie e participe</strong>
             </div>
@@ -482,7 +452,7 @@ export default function AdminAlbumPage() {
             </span>
             <div>
               <strong>{summary?.event.uploadsEnabled ? "Envios abertos" : "Envios encerrados"}</strong>
-              <p>{summary?.event.uploadsEnabled ? "Convidados podem enviar novas fotos." : "O álbum está visível, mas não recebe novas fotos."}</p>
+              <p>{summary?.event.uploadsEnabled ? "Convidados podem enviar fotos e vídeos." : "O álbum está visível, mas não recebe novos envios."}</p>
             </div>
           </div>
           <button type="button" className={`button ${summary?.event.uploadsEnabled ? "button--danger" : ""}`} disabled={working === "event"} onClick={() => void toggleUploads()}>
@@ -491,7 +461,7 @@ export default function AdminAlbumPage() {
           </button>
           <button type="button" className="button button--secondary" disabled={working === "export" || !summary?.event.approvedPhotos} onClick={() => void downloadAlbum()}>
             {working === "export" ? <LoaderCircle className="spin" /> : <Download />}
-            Baixar fotos aprovadas (.zip)
+            Baixar álbum aprovado (.zip)
           </button>
         </article>
       </section>
@@ -500,7 +470,7 @@ export default function AdminAlbumPage() {
         <div className="admin-panel-header">
           <div>
             <h2>Publicar no álbum</h2>
-            <span>O mesmo arquivo serve para Stories e Feed. Nada é duplicado.</span>
+            <span>Fotos e vídeos entram direto no álbum.</span>
           </div>
         </div>
         <div className="album-admin-compose">
@@ -509,21 +479,6 @@ export default function AdminAlbumPage() {
             <div className="album-review-filters" role="group" aria-label="Tipo de conteúdo">
               <button type="button" className={mediaType === "IMAGE" ? "is-active" : ""} onClick={() => chooseType("IMAGE")}>Foto</button>
               <button type="button" className={mediaType === "VIDEO" ? "is-active" : ""} onClick={() => chooseType("VIDEO")}>Vídeo</button>
-            </div>
-          </div>
-          <div className="album-admin-compose-row">
-            <span>Publicar em</span>
-            <div className="album-review-filters" role="group" aria-label="Onde publicar">
-              {placementOptions.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  className={placement === option.value ? "is-active" : ""}
-                  onClick={() => setPlacement(option.value)}
-                >
-                  {option.label}
-                </button>
-              ))}
             </div>
           </div>
           <label className="button button--secondary album-admin-file">
@@ -576,14 +531,14 @@ export default function AdminAlbumPage() {
           )}
           <button type="button" className="button" disabled={!mediaFile || working === "publish"} onClick={() => void publishMedia()}>
             {working === "publish" ? <LoaderCircle className="spin" /> : mediaType === "VIDEO" ? <Video /> : <ImagePlus />}
-            {working === "publish" ? "Publicando..." : `Publicar em ${placementLabel(placement)}`}
+            {working === "publish" ? "Publicando..." : mediaType === "VIDEO" ? "Publicar vídeo" : "Publicar foto"}
           </button>
         </div>
       </section>
 
       <section className="admin-panel album-review-panel">
         <div className="admin-panel-header album-review-heading">
-          <div><h2>Conteúdo do álbum</h2><span>A ordem segue os Stories, do primeiro ao último. No Feed, o mais recente desta ordem aparece primeiro.</span></div>
+          <div><h2>Conteúdo do álbum</h2><span>No álbum, o mais recente desta ordem aparece primeiro.</span></div>
           <div className="album-review-filters">
             {(["APPROVED", "ALL"] as Filter[]).map((value) => (
               <button key={value} type="button" className={filter === value ? "is-active" : ""} onClick={() => setFilter(value)}>
@@ -642,22 +597,9 @@ export default function AdminAlbumPage() {
                   <small className={`album-review-status album-review-status--${photo.status.toLowerCase()}`}>
                     {{ PENDING: "Aguardando", APPROVED: "Publicada", REJECTED: "Despublicada" }[photo.status]}
                   </small>
-                  <small className="album-admin-meta">{video ? "Vídeo" : "Foto"} · {placementLabel(photo.placement)}</small>
+                  <small className="album-admin-meta">{video ? "Vídeo" : "Foto"}</small>
                 </div>
                 <div className="album-admin-photo-actions">
-                  <div className="album-review-filters" role="group" aria-label="Onde este conteúdo aparece">
-                    {placementOptions.map((option) => (
-                      <button
-                        key={option.value}
-                        type="button"
-                        className={(photo.placement ?? "FEED") === option.value ? "is-active" : ""}
-                        disabled={!!working}
-                        onClick={() => void changePlacement(photo, option.value)}
-                      >
-                        {option.label}
-                      </button>
-                    ))}
-                  </div>
                   <div className="album-admin-order">
                     <button type="button" disabled={!!working || photoIndex === 0} onClick={() => void movePhoto(photo, "EARLIER")}>Antes</button>
                     <button type="button" disabled={!!working || photoIndex === photos.length - 1} onClick={() => void movePhoto(photo, "LATER")}>Depois</button>
@@ -682,7 +624,7 @@ export default function AdminAlbumPage() {
             })}
           </div>
         ) : (
-          <div className="empty-state"><Images /><h3>O álbum ainda está vazio.</h3><p>As fotos dos convidados e o que vocês publicarem aparecem aqui.</p></div>
+          <div className="empty-state"><Images /><h3>O álbum ainda está vazio.</h3><p>As fotos, os vídeos dos convidados e o que vocês publicarem aparecem aqui.</p></div>
         )}
       </section>
 

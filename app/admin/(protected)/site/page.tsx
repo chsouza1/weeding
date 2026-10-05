@@ -2,12 +2,25 @@
 
 import { adminApiFetch } from "@/lib/api";
 import type { MediaUpload, SiteSettings } from "@/lib/types";
-import { fallbackSettings } from "@/lib/fallback-data";
 import { ImagePlus, LoaderCircle, X } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 
+const blankSettings: SiteSettings = {
+  brideName: "",
+  groomName: "",
+  eventDate: "",
+  eventTime: "00:00",
+  ceremonyLocation: "",
+  receptionLocation: "",
+  welcomeMessage: null,
+  coupleStory: null,
+  notices: null,
+  heroImageUrl: null,
+};
+
 export default function AdminSitePage() {
-  const [form, setForm] = useState<SiteSettings>(fallbackSettings);
+  const [form, setForm] = useState<SiteSettings>(blankSettings);
+  const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -16,7 +29,10 @@ export default function AdminSitePage() {
 
   useEffect(() => {
     adminApiFetch<SiteSettings>("admin/site-settings")
-      .then(setForm)
+      .then((data) => {
+        setForm(data);
+        setReady(true);
+      })
       .catch((reason) =>
         setError(
           reason instanceof Error
@@ -85,6 +101,21 @@ export default function AdminSitePage() {
 
   if (loading) {
     return <div className="admin-loading"><LoaderCircle className="spin" /></div>;
+  }
+
+  if (!ready) {
+    return (
+      <>
+        <div className="admin-page-heading">
+          <div>
+            <p>Personalização</p>
+            <h1>Conteúdo do site</h1>
+            <span>Atualize nomes, data, locais, história e imagem de capa.</span>
+          </div>
+        </div>
+        {error && <div className="admin-alert" role="alert">{error}</div>}
+      </>
+    );
   }
 
   return (

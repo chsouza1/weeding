@@ -1,8 +1,7 @@
 "use client";
 
 import { TurnstileWidget } from "@/components/security/TurnstileWidget";
-import { apiFetch } from "@/lib/api";
-import { fallbackGifts } from "@/lib/fallback-data";
+import { ApiError, apiFetch } from "@/lib/api";
 import { formatCurrency } from "@/lib/format";
 import type {
   CardCheckout,
@@ -69,10 +68,8 @@ const formatCountdown = (totalSeconds: number) => {
 };
 
 export function CheckoutExperience({ giftId }: { giftId: string }) {
-  const fallbackGift = fallbackGifts.find((item) => item.id === giftId) ?? null;
-  const [gift, setGift] = useState<Gift | null>(fallbackGift);
-  const [giftLoading, setGiftLoading] = useState(!fallbackGift);
-  const [giftLoadError, setGiftLoadError] = useState("");
+  const [gift, setGift] = useState<Gift | null>(null);
+  const [giftLoading, setGiftLoading] = useState(true);
   const [showPayment, setShowPayment] = useState(false);
   const [form, setForm] = useState<FormData>(emptyForm);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("pix");
@@ -88,16 +85,32 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
 
   useEffect(() => {
     idempotencyKey.current = window.crypto.randomUUID();
-    apiFetch<Gift>(`public/gifts/${giftId}`)
-      .then(setGift)
-      .catch(() => {
-        if (!fallbackGift) {
-          setGiftLoadError("Não foi possível carregar este presente.");
-        }
-      })
-      .finally(() => setGiftLoading(false));
-    // The fallback is read only when the page is first opened.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let cancelled = false;
+    let timer = 0;
+    const loadGift = () => {
+      apiFetch<Gift>(`public/gifts/${giftId}`)
+        .then((value) => {
+          if (cancelled) return;
+          setGift(value);
+          setGiftLoading(false);
+        })
+        .catch((reason) => {
+          if (cancelled) return;
+          if (reason instanceof ApiError && reason.status === 404) {
+            setGift(null);
+            setGiftLoading(false);
+            return;
+          }
+          setGift(null);
+          setGiftLoading(true);
+          timer = window.setTimeout(loadGift, 4000);
+        });
+    };
+    loadGift();
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [giftId]);
 
   const transactionId = checkout?.transactionId;
@@ -157,12 +170,6 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
     if (!gift) return;
     if (!turnstileToken) {
       setError("Conclua a verificação anti-robô antes de continuar.");
-      return;
-    }
-    if (gift.id.startsWith("demo-")) {
-      setError(
-        "Este é um presente de demonstração. Cadastre os presentes no painel e mantenha o backend ativo para testar o pagamento.",
-      );
       return;
     }
     setLoading(true);
@@ -293,11 +300,8 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
           <span className="success-icon">
             {giftLoading ? <LoaderCircle className="spin" /> : <CircleX />}
           </span>
-          <p className="eyebrow">
-            {giftLoading ? "carregando presente" : "presente indisponível"}
-          </p>
-          <h1>{giftLoading ? "Só um instante..." : "Não encontramos este presente."}</h1>
-          {!giftLoading && <p>{giftLoadError}</p>}
+          {!giftLoading && <p className="eyebrow">presente indisponível</p>}
+          <h1>{giftLoading ? "Aguardando resposta do backend..." : "Não encontramos este presente."}</h1>
           {!giftLoading && (
             <Link href="/presentes" className="button">
               Voltar para os presentes

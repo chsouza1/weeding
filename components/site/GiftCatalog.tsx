@@ -1,33 +1,22 @@
 "use client";
 
-import { apiFetch } from "@/lib/api";
-import { fallbackGifts } from "@/lib/fallback-data";
 import type { Gift } from "@/lib/types";
+import { useBackendQuery } from "@/lib/use-backend-query";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { BackendWait } from "./BackendWait";
 import { GiftCard } from "./GiftCard";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 import { Reveal } from "@/components/motion/Reveal";
 
 export function GiftCatalog() {
-  const [gifts, setGifts] = useState<Gift[]>(fallbackGifts);
-  const [usingPreview, setUsingPreview] = useState(true);
+  const { data, waiting } = useBackendQuery<Gift[]>("public/gifts");
+  const gifts = data ?? [];
   const [activeCategory, setActiveCategory] = useState<Gift["category"]>(
     "TRADICIONAL",
   );
-
-  useEffect(() => {
-    apiFetch<Gift[]>("public/gifts")
-      .then((data) => {
-        if (data.length) {
-          setGifts(data);
-          setUsingPreview(false);
-        }
-      })
-      .catch(() => setUsingPreview(true));
-  }, []);
 
   const traditionalGifts = gifts.filter(
     (gift) => (gift.category ?? "TRADICIONAL") === "TRADICIONAL",
@@ -54,11 +43,10 @@ export function GiftCatalog() {
       </section>
 
       <section className="catalog-section">
-        {usingPreview && (
-          <div className="preview-note">
-            Prévia do catálogo
-          </div>
-        )}
+        {waiting ? (
+          <BackendWait compact />
+        ) : (
+        <>
         <div className="catalog-tabs" aria-label="Categorias de presentes">
           <button
             type="button"
@@ -93,11 +81,18 @@ export function GiftCatalog() {
               </Reveal>
             ))}
           </div>
-        ) : (
+        ) : activeCategory === "DIVERTIDO" ? (
           <div className="catalog-empty">
             <h2>Os presentes divertidos estão chegando.</h2>
             <p>Em breve teremos algumas ideias bem-humoradas por aqui.</p>
           </div>
+        ) : (
+          <div className="catalog-empty">
+            <h2>A lista ainda está vazia.</h2>
+            <p>Quando os presentes forem publicados, eles aparecem aqui.</p>
+          </div>
+        )}
+        </>
         )}
       </section>
       <SiteFooter />

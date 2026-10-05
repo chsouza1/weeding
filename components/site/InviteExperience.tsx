@@ -1,12 +1,12 @@
 "use client";
 
 import { apiFetch } from "@/lib/api";
-import { fallbackSettings } from "@/lib/fallback-data";
 import type { RsvpGuest, SiteSettings } from "@/lib/types";
 import { ArrowLeft, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
+import { BackendWait } from "./BackendWait";
 import { InteractiveEnvelope } from "./InteractiveEnvelope";
 import { InvitationDetails } from "./InvitationDetails";
 
@@ -14,7 +14,7 @@ export function InviteExperience() {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [guest, setGuest] = useState<RsvpGuest | null>(null);
-  const [settings, setSettings] = useState<SiteSettings>(fallbackSettings);
+  const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [attending, setAttending] = useState(true);
   const [companions, setCompanions] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -34,16 +34,26 @@ export function InviteExperience() {
 
     window.queueMicrotask(() => setCode(storedCode));
 
-    Promise.all([
-      apiFetch<RsvpGuest>("rsvp/validar-codigo", {
-        method: "POST",
-        body: JSON.stringify({ code: storedCode }),
-      }),
-      apiFetch<SiteSettings>("public/site").catch(() => fallbackSettings),
-    ])
-      .then(([guestData, siteData]) => {
+    let cancelled = false;
+    let timer = 0;
+    const loadSettings = () => {
+      apiFetch<SiteSettings>("public/site")
+        .then((siteData) => {
+          if (!cancelled) setSettings(siteData);
+        })
+        .catch(() => {
+          if (!cancelled) timer = window.setTimeout(loadSettings, 4000);
+        });
+    };
+    loadSettings();
+
+    apiFetch<RsvpGuest>("rsvp/validar-codigo", {
+      method: "POST",
+      body: JSON.stringify({ code: storedCode }),
+    })
+      .then((guestData) => {
+        if (cancelled) return;
         setGuest(guestData);
-        setSettings(siteData);
         setCompanions(guestData.confirmedCompanions);
         setAttending(guestData.status !== "RECUSADO");
       })
@@ -51,7 +61,13 @@ export function InviteExperience() {
         window.sessionStorage.removeItem("wedding_invite_code");
         router.replace("/rsvp");
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [router]);
 
   async function confirm(event: FormEvent) {
@@ -122,14 +138,18 @@ export function InviteExperience() {
       />
 
       {envelopeOpen && (
-        <InvitationDetails
-          settings={settings}
-          guestName={guest.name}
-          attending={attending}
-          companions={companions}
-          responded={responded}
-          onChangeResponse={changeResponse}
-        />
+        settings ? (
+          <InvitationDetails
+            settings={settings}
+            guestName={guest.name}
+            attending={attending}
+            companions={companions}
+            responded={responded}
+            onChangeResponse={changeResponse}
+          />
+        ) : (
+          <BackendWait compact />
+        )
       )}
 
       {showForm && (
