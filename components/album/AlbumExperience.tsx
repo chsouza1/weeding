@@ -44,7 +44,6 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { createPortal } from "react-dom";
 import { FeedVideo, mediaFrames, stillUrl } from "./AlbumMedia";
 import { AlbumNotifications } from "./AlbumNotifications";
@@ -367,11 +366,10 @@ export function AlbumExperience({
   const [sendingComment, setSendingComment] = useState(false);
   const [unread, setUnread] = useState(0);
   const [pendingComment, setPendingComment] = useState<string | null>(null);
+  const [focusPost, setFocusPost] = useState<string | null>(null);
+  const [focusComment, setFocusComment] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const focusHandled = useRef("");
-  const searchParams = useSearchParams();
-  const focusPost = searchParams.get("post");
-  const focusComment = searchParams.get("comentario");
   const sentinelRef = useRef<HTMLDivElement>(null);
   const uploadingPostRef = useRef<HTMLElement>(null);
 
@@ -504,6 +502,12 @@ export function AlbumExperience({
       window.removeEventListener("focus", refresh);
     };
   }, [session, slug]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setFocusPost(params.get("post"));
+    setFocusComment(params.get("comentario"));
+  }, []);
 
   useEffect(() => {
     if (surface !== "home" || !focusPost || !sessionLoaded || loadingFeed) return;
