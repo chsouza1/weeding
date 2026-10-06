@@ -66,6 +66,7 @@ type PreparedPhoto = {
   mediaType: "IMAGE" | "VIDEO";
   durationSeconds?: number;
   poster?: File | null;
+  posterPreview?: string | null;
 };
 
 function looksLikeVideo(file: File) {
@@ -127,67 +128,320 @@ async function prepareImage(file: File): Promise<PreparedPhoto> {
   };
 }
 
-async function capturePoster(preview: string) {
-  return new Promise<{ width: number; height: number; duration: number; poster: File | null }>((resolve) => {
-    const video = document.createElement("video");
-    video.preload = "auto";
-    video.muted = true;
-    video.playsInline = true;
-    let timer = 0;
-    const finish = (width = 720, height = 1280, duration = 0, poster: File | null = null) => {
+type CapturedPoster = {
+  width: number;
+  height: number;
+  duration: number;
+  poster: File | null;
+};
+
+function waitForMedia(target: EventTarget, success: string, ms: number) {
+  return new Promise<void>((resolve, reject) => {
+    const timer = window.setTimeout(() => finish(new Error(success)), ms);
+    const onSuccess = () => finish();
+    const onError = () => finish(new Error("video"));
+    function finish(error?: Error) {
       window.clearTimeout(timer);
-      video.removeAttribute("src");
-      video.load();
-      resolve({ width: width || 720, height: height || 1280, duration, poster });
+      target.removeEventListener(success, onSuccess);
+      target.removeEventListener("error", onError);
+      if (error) reject(error);
+      else resolve();
+    }
+    target.addEventListener(success, onSuccess, { once: true });
+    target.addEventListener("error", onError, { once: true });
+  });
+}
+
+function seekVideo(video: HTMLVideoElement, time: number) {
+  if (Math.abs(video.currentTime - time) < 0.03 && video.readyState >= 2) return Promise.resolve();
+  return new Promise<void>((resolve, reject) => {
+    const timer = window.setTimeout(() => {
+      video.removeEventListener("seeked", onSeeked);
+      reject(new Error("seek"));
+    }, 1500);
+    const onSeeked = () => {
+      window.clearTimeout(timer);
+      resolve();
     };
-    timer = window.setTimeout(() => finish(), 4000);
-    video.onerror = () => finish();
-    video.onloadeddata = () => {
-      const width = video.videoWidth || 720;
-      const height = video.videoHeight || 1280;
-      const duration = Number.isFinite(video.duration) ? video.duration : 0;
+    video.addEventListener("seeked", onSeeked, { once: true });
+    try {
+      video.currentTime = time;
+    } catch (error) {
+      window.clearTimeout(timer);
+      video.removeEventListener("seeked", onSeeked);
+      reject(error instanceof Error ? error : new Error("seek"));
+    }
+  });
+}
+
+function nextFrame() {
+  return new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  });
+}
+
+// An undecoded video buffer is stored as empty YUV and paints as flat chroma green.
+function frameLooksUndecoded(context: CanvasRenderingContext2D, width: number, height: number) {
+  let data: Uint8ClampedArray;
+  try {
+    data = context.getImageData(0, 0, width, height).data;
+  } catch {
+    return false;
+  }
+  const pixels = width * height;
+  const step = Math.max(1, Math.floor(pixels / 360));
+  let count = 0;
+  let chroma = 0;
+  let black = 0;
+  let sumR = 0;
+  let sumG = 0;
+  let sumB = 0;
+  let sumR2 = 0;
+  let sumG2 = 0;
+  let sumB2 = 0;
+  for (let pixel = 0; pixel < pixels; pixel += step) {
+    const index = pixel * 4;
+    const red = data[index];
+    const green = data[index + 1];
+    const blue = data[index + 2];
+    sumR += red;
+    sumG += green;
+    sumB += blue;
+    sumR2 += red * red;
+    sumG2 += green * green;
+    sumB2 += blue * blue;
+    count += 1;
+    if (green > 70 && red < 45 && blue < 45 && green > red * 2 && green > blue * 2) chroma += 1;
+    if (red < 10 && green < 10 && blue < 10) black += 1;
+  }
+  if (!count) return true;
+  const meanR = sumR / count;
+  const meanG = sumG / count;
+  const meanB = sumB / count;
+  const variance = sumR2 / count - meanR * meanR + (sumG2 / count - meanG * meanG) + (sumB2 / count - meanB * meanB);
+  if (chroma / count > 0.82) return true;
+  if (black / count > 0.96) return true;
+  return variance < 90 && meanG > meanR + 24 && meanG > meanB + 24;
+}
+
+function canvasFile(canvas: HTMLCanvasElement) {
+  return new Promise<File | null>((resolve) => {
+    canvas.toBlob((blob) => {
+      resolve(blob && blob.size > 0 ? new File([blob], "capa.jpg", { type: "image/jpeg" }) : null);
+    }, "image/jpeg", 0.82);
+  });
+}
+
+async function drawGoodFrame(video: HTMLVideoElement, width: number, height: number, duration: number) {
+  const canvas = document.createElement("canvas");
+  const scale = Math.min(1, 900 / Math.max(width, height));
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) return null;
+  const points = [0.12, 0.45, 1, 2].filter((time) => duration <= 0 || time < Math.max(0.05, duration - 0.04));
+  if (!points.length) points.push(0);
+
+  const paint = async () => {
+    await nextFrame();
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    if (frameLooksUndecoded(context, canvas.width, canvas.height)) return null;
+    return canvasFile(canvas);
+  };
+
+  for (const time of points) {
+    try {
+      await seekVideo(video, time);
+      const poster = await paint();
+      if (poster) return poster;
+    } catch {
+      // Try a later timestamp. The first decoded sample is often blank.
+    }
+  }
+
+  try {
+    await video.play();
+    await new Promise((resolve) => window.setTimeout(resolve, 180));
+    video.pause();
+    return await paint();
+  } catch {
+    return null;
+  }
+}
+
+async function captureFromVideo(preview: string): Promise<CapturedPoster> {
+  const video = document.createElement("video");
+  video.muted = true;
+  video.defaultMuted = true;
+  video.playsInline = true;
+  video.preload = "auto";
+  video.setAttribute("playsinline", "");
+  const holder = document.createElement("div");
+  holder.setAttribute("aria-hidden", "true");
+  holder.style.cssText = "position:fixed;left:0;top:0;width:64px;height:64px;opacity:0.02;overflow:hidden;pointer-events:none;z-index:-1;";
+  video.style.width = "64px";
+  video.style.height = "64px";
+  holder.appendChild(video);
+  document.body.appendChild(holder);
+  const empty = (width = 0, height = 0, duration = 0): CapturedPoster => ({ width, height, duration, poster: null });
+  try {
+    const ready = waitForMedia(video, "loadedmetadata", 2500);
+    video.src = preview;
+    await ready;
+    const width = video.videoWidth || 0;
+    const height = video.videoHeight || 0;
+    const duration = Number.isFinite(video.duration) ? video.duration : 0;
+    if (!width || !height) return empty(width, height, duration);
+    const poster = await drawGoodFrame(video, width, height, duration);
+    return { width, height, duration, poster };
+  } catch {
+    return empty(
+      video.videoWidth || 0,
+      video.videoHeight || 0,
+      Number.isFinite(video.duration) ? video.duration : 0,
+    );
+  } finally {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    holder.remove();
+  }
+}
+
+function jpegChunks(bytes: Uint8Array) {
+  const found: ArrayBuffer[] = [];
+  for (let start = 0; start < bytes.length - 3 && found.length < 6; start += 1) {
+    if (bytes[start] !== 0xff || bytes[start + 1] !== 0xd8 || bytes[start + 2] !== 0xff) continue;
+    let end = -1;
+    const limit = Math.min(bytes.length - 1, start + 1_500_000);
+    for (let marker = start + 10; marker < limit; marker += 1) {
+      if (bytes[marker] === 0xff && bytes[marker + 1] === 0xd9) {
+        end = marker + 2;
+        break;
+      }
+    }
+    if (end < 0 || end - start < 8_000) {
+      start += 2;
+      continue;
+    }
+    const copy = new ArrayBuffer(end - start);
+    new Uint8Array(copy).set(bytes.subarray(start, end));
+    found.push(copy);
+    start = end - 1;
+  }
+  return found;
+}
+
+async function embeddedPoster(file: File) {
+  const read = 12 * 1024 * 1024;
+  const slices = [file.slice(0, Math.min(read, file.size))];
+  if (file.size > read) slices.push(file.slice(file.size - read));
+  let best: { file: File; width: number; height: number; area: number } | null = null;
+  for (const slice of slices) {
+    const bytes = new Uint8Array(await slice.arrayBuffer());
+    for (const jpeg of jpegChunks(bytes)) {
       try {
-        const canvas = document.createElement("canvas");
-        const scale = Math.min(1, 900 / Math.max(width, height));
-        canvas.width = Math.max(1, Math.round(width * scale));
-        canvas.height = Math.max(1, Math.round(height * scale));
-        const context = canvas.getContext("2d");
-        if (!context) {
-          finish(width, height, duration);
-          return;
+        const bitmap = await createImageBitmap(new Blob([jpeg], { type: "image/jpeg" }));
+        const width = bitmap.width;
+        const height = bitmap.height;
+        bitmap.close();
+        const area = width * height;
+        if (Math.min(width, height) < 80) continue;
+        if (!best || area > best.area) {
+          best = { file: new File([jpeg], "capa.jpg", { type: "image/jpeg" }), width, height, area };
         }
-        context.drawImage(video, 0, 0, canvas.width, canvas.height);
-        canvas.toBlob((blob) => {
-          finish(
-            width,
-            height,
-            duration,
-            blob && blob.size > 0 ? new File([blob], "capa.jpg", { type: "image/jpeg" }) : null,
-          );
-        }, "image/jpeg", 0.8);
       } catch {
-        finish(width, height, duration);
+        // The byte range looked like a JPEG and was not one.
+      }
+    }
+  }
+  return best;
+}
+
+async function capturePoster(file: File, preview: string): Promise<CapturedPoster> {
+  const captured = await captureFromVideo(preview);
+  if (captured.poster) {
+    return {
+      width: captured.width || 720,
+      height: captured.height || 1280,
+      duration: captured.duration,
+      poster: captured.poster,
+    };
+  }
+  const embedded = await embeddedPoster(file);
+  if (embedded) {
+    return {
+      width: captured.width || embedded.width || 720,
+      height: captured.height || embedded.height || 1280,
+      duration: captured.duration,
+      poster: embedded.file,
+    };
+  }
+  return {
+    width: captured.width || 720,
+    height: captured.height || 1280,
+    duration: captured.duration,
+    poster: null,
+  };
+}
+
+function VideoStill({ src }: { src: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    const showFrame = () => {
+      const duration = Number.isFinite(video.duration) ? video.duration : 0;
+      const time = duration > 0.2 ? Math.min(0.2, duration * 0.1) : 0;
+      if (time > 0 && video.currentTime < 0.05) {
+        try {
+          video.currentTime = time;
+        } catch {
+          // The media fragment may already have selected the frame.
+        }
       }
     };
-    video.src = preview;
-  });
+    video.addEventListener("loadeddata", showFrame);
+    return () => video.removeEventListener("loadeddata", showFrame);
+  }, [src]);
+  return (
+    <video
+      ref={ref}
+      src={`${src}#t=0.1`}
+      muted
+      playsInline
+      preload="auto"
+      aria-label="Prévia do vídeo escolhido"
+    />
+  );
 }
 
 async function prepareVideo(file: File): Promise<PreparedPhoto> {
   if (!isAllowedVideo(file)) throw new Error("Este formato de arquivo não é permitido.");
   if (file.size > MAX_VIDEO_BYTES) throw new Error("O vídeo ultrapassa o limite de 300 MB.");
   const preview = URL.createObjectURL(file);
-  const captured = await capturePoster(preview);
-  return {
-    id: `${file.name}-${file.lastModified}-${crypto.randomUUID()}`,
-    file,
-    preview,
-    width: captured.width,
-    height: captured.height,
-    mediaType: "VIDEO",
-    durationSeconds: captured.duration,
-    poster: captured.poster,
-  };
+  try {
+    const captured = await capturePoster(file, preview);
+    return {
+      id: `${file.name}-${file.lastModified}-${crypto.randomUUID()}`,
+      file,
+      preview,
+      width: captured.width,
+      height: captured.height,
+      mediaType: "VIDEO",
+      durationSeconds: captured.duration,
+      poster: captured.poster,
+      posterPreview: captured.poster ? URL.createObjectURL(captured.poster) : null,
+    };
+  } catch (error) {
+    URL.revokeObjectURL(preview);
+    throw error;
+  }
+}
+
+function releasePrepared(item: PreparedPhoto) {
+  URL.revokeObjectURL(item.preview);
+  if (item.posterPreview) URL.revokeObjectURL(item.posterPreview);
 }
 
 type CarouselImage = AlbumPhotoImage;
@@ -672,7 +926,7 @@ export function AlbumExperience({
       const next = videos.length === 1
         ? [await prepareVideo(videos[0])]
         : await Promise.all(selected.slice(0, 6).map((file) => prepareImage(file)));
-      prepared.forEach((item) => URL.revokeObjectURL(item.preview));
+      prepared.forEach(releasePrepared);
       setPrepared(next);
       setUploadToken(null);
       setUploadReset((current) => current + 1);
@@ -684,7 +938,7 @@ export function AlbumExperience({
   }
 
   function clearPrepared() {
-    prepared.forEach((item) => URL.revokeObjectURL(item.preview));
+    prepared.forEach(releasePrepared);
     setPrepared([]);
     setProgress(0);
     setFileProgress({});
@@ -900,11 +1154,17 @@ export function AlbumExperience({
         {prepared.map((item) => (
           <span key={item.id}>
             {item.mediaType === "VIDEO" ? (
-              <video src={item.preview} muted playsInline preload="metadata" aria-label="Prévia do vídeo escolhido" />
+              item.posterPreview ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={item.posterPreview} alt="Prévia do vídeo escolhido" />
+              ) : (
+                <VideoStill src={item.preview} />
+              )
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={item.preview} alt="Prévia da foto escolhida" />
             )}
+            {item.mediaType === "VIDEO" && <small className="album-preview-kind">Vídeo</small>}
             {uploading && (
               <small className="album-preview-progress">{fileProgress[item.id] ?? 0}%</small>
             )}
@@ -1109,7 +1369,7 @@ export function AlbumExperience({
                 <AlbumCarousel
                   images={uploadingPhotos.map((photo) => ({
                     id: photo.id,
-                    imageUrl: photo.preview,
+                    imageUrl: photo.mediaType === "VIDEO" ? (photo.posterPreview || photo.preview) : photo.preview,
                     width: photo.width,
                     height: photo.height,
                   }))}

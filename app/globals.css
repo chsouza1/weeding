@@ -4101,9 +4101,9 @@ img {
   background: var(--meadow);
 }
 
-.album-preview-progress {
+.album-preview-progress,
+.album-preview-kind {
   position: absolute;
-  right: 4px;
   bottom: 4px;
   padding: 2px 4px;
   background: rgba(31, 68, 55, 0.82);
@@ -4111,6 +4111,15 @@ img {
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.04em;
+}
+
+.album-preview-progress {
+  right: 4px;
+}
+
+.album-preview-kind {
+  left: 4px;
+  text-transform: uppercase;
 }
 
 .album-previews img,
@@ -4121,8 +4130,7 @@ img {
 }
 
 .album-previews video {
-  object-fit: contain;
-  background: #1f4437;
+  background: var(--paper);
 }
 
 .album-previews button {
