@@ -31,6 +31,11 @@ export function stillUrl(image: Pick<AlbumPhotoImage, "imageUrl" | "mediaType" |
   return image.thumbnailUrl || image.imageUrl;
 }
 
+function framedSrc(src: string) {
+  if (!src || src.includes("#")) return src;
+  return `${src}#t=0.1`;
+}
+
 export function FeedVideo({
   src,
   poster,
@@ -50,9 +55,20 @@ export function FeedVideo({
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const wantPlay = useRef(false);
+  const nudged = useRef(false);
   const [started, setStarted] = useState(false);
+  const [frameReady, setFrameReady] = useState(false);
+  const [posterBroken, setPosterBroken] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(true);
+
+  useEffect(() => {
+    nudged.current = false;
+    setStarted(false);
+    setFrameReady(false);
+    setPosterBroken(false);
+    setPlaying(false);
+  }, [src]);
 
   useEffect(() => {
     if (active) return;
@@ -105,6 +121,22 @@ export function FeedVideo({
     }
   }
 
+  function revealFrame(video: HTMLVideoElement) {
+    if (started) return;
+    const duration = Number.isFinite(video.duration) ? video.duration : 0;
+    const target = duration > 0.3 ? Math.min(0.15, duration * 0.1) : 0;
+    if (!nudged.current && target > 0.05 && video.currentTime < 0.05) {
+      nudged.current = true;
+      try {
+        video.currentTime = target;
+        return;
+      } catch {
+        // The media fragment may already have selected a frame.
+      }
+    }
+    if (video.videoWidth > 0) setFrameReady(true);
+  }
+
   function toggleSound() {
     const video = videoRef.current;
     const next = !muted;
@@ -125,22 +157,23 @@ export function FeedVideo({
       style={layout === "natural" && width && height ? { aspectRatio: `${width} / ${height}` } : undefined}
       onClick={togglePlay}
     >
-      {!started && poster && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={poster} alt="" loading="lazy" decoding="async" />
-      )}
       <video
         ref={videoRef}
-        poster={poster || undefined}
-        src={started ? src : undefined}
-        preload={started ? "metadata" : "none"}
+        src={started ? src : framedSrc(src)}
+        preload="metadata"
         muted={muted}
         playsInline
         aria-label={label}
+        onLoadedData={(event) => revealFrame(event.currentTarget)}
+        onSeeked={(event) => revealFrame(event.currentTarget)}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
       />
+      {!started && poster && !frameReady && !posterBroken && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={poster} alt="" decoding="async" onError={() => setPosterBroken(true)} />
+      )}
       <div className="album-feed-video-controls" onClick={(event) => event.stopPropagation()}>
         <button type="button" onClick={togglePlay} aria-label={playing ? "Pausar vídeo" : "Reproduzir vídeo"}>
           {playing ? <Pause /> : <Play />}

@@ -1141,11 +1141,7 @@ export function AlbumExperience({
 
   const activeImages = activePhoto ? imagesFor(activePhoto) : [];
   const activeImage = activeImages[activeImageIndex] ?? activeImages[0];
-  const heroMoments = photos
-    .flatMap(imagesFor)
-    .map((image) => ({ image, src: image.mediaType === "VIDEO" ? stillUrl(image) : image.imageUrl }))
-    .filter((item) => item.src)
-    .slice(0, 3);
+  const heroMoments = photos.flatMap(imagesFor).filter((image) => image.imageUrl).slice(0, 3);
   const notifyLabel = unread > 0 ? `Notificações, ${unread} não lidas` : "Notificações";
   const unreadBadge = unread > 0 ? <small className="album-unread-badge">{unread > 9 ? "9+" : unread}</small> : null;
   const uploadChoices = prepared.length > 0 ? (
@@ -1294,10 +1290,20 @@ export function AlbumExperience({
 
         <div className={`album-hero-collage ${heroMoments.length ? "" : "is-empty"}`} aria-label="Destaques do álbum">
           {heroMoments.length ? (
-            heroMoments.map((item, index) => (
-              <figure key={item.image.id} className={`album-hero-photo album-hero-photo--${index + 1}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={item.src} alt="Foto compartilhada no álbum" />
+            heroMoments.map((image, index) => (
+              <figure key={image.id} className={`album-hero-photo album-hero-photo--${index + 1}`}>
+                {image.mediaType === "VIDEO" ? (
+                  <video
+                    src={image.imageUrl.includes("#") ? image.imageUrl : `${image.imageUrl}#t=0.1`}
+                    muted
+                    playsInline
+                    preload="metadata"
+                    aria-label="Vídeo compartilhado no álbum"
+                  />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={image.thumbnailUrl || image.imageUrl} alt="Foto compartilhada no álbum" />
+                )}
               </figure>
             ))
           ) : (

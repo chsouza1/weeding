@@ -5389,10 +5389,12 @@ img {
   box-shadow: 0 25px 65px rgba(30, 49, 41, .18);
 }
 
-.album-hero-photo img {
+.album-hero-photo img,
+.album-hero-photo video {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  background: transparent;
 }
 
 .album-hero-photo--1 {
@@ -7306,7 +7308,7 @@ img {
 }
 
 .album-carousel-slide--video {
-  background: #1c3129;
+  background: transparent;
   cursor: default;
 }
 
@@ -7314,7 +7316,7 @@ img {
   position: relative;
   width: 100%;
   height: 100%;
-  background: #1c3129;
+  background: transparent;
 }
 
 .album-feed-video img,
@@ -7324,7 +7326,7 @@ img {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  background: #1c3129;
+  background: transparent;
 }
 
 .album-feed-video video:not([src]) {
