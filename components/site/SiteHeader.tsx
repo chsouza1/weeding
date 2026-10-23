@@ -1,5 +1,8 @@
 "use client";
 
+import { useEventSettings } from "./EventProvider";
+import { coupleNames } from "@/lib/event-settings";
+import { formatDate } from "@/lib/format";
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -12,16 +15,15 @@ const links = [
 ];
 
 export function SiteHeader({ light = false }: { light?: boolean }) {
+  const { settings } = useEventSettings();
+  const names = coupleNames(settings);
+  const shortDate = settings ? settings.eventDate.split("-").reverse().join(" · ") : "O casamento";
   const [open, setOpen] = useState(false);
 
   return (
     <header className={`site-header ${light ? "site-header--light" : ""}`}>
       <Link href="/" className="brand-mark" aria-label="Início">
-        <img
-          className="brand-monogram"
-          src="/images/casorio-monogram.png"
-          alt="Annelise e Carlos"
-        />
+        <span className="brand-monogram event-monogram" aria-label={names}>{settings ? `${settings.brideName[0]} & ${settings.groomName[0]}` : "♡"}</span>
       </Link>
 
       <nav className="desktop-nav" aria-label="Navegação principal">
@@ -32,7 +34,7 @@ export function SiteHeader({ light = false }: { light?: boolean }) {
         ))}
       </nav>
 
-      <div className="header-actions"><Link className="header-date" href="/#detalhes">10 · 04 · 27</Link></div>
+      <div className="header-actions"><Link className="header-date" href="/#detalhes">{shortDate}</Link></div>
 
       <button
         className="mobile-menu-button"
@@ -51,7 +53,7 @@ export function SiteHeader({ light = false }: { light?: boolean }) {
               {link.label}
             </Link>
           ))}
-          <span>10 de abril de 2027</span>
+          <span>{settings ? formatDate(settings.eventDate) : "Detalhes do casamento"}</span>
         </nav>
       )}
     </header>

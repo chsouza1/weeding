@@ -1,5 +1,7 @@
 "use client";
 
+import { useEventSettings } from "@/components/site/EventProvider";
+import { coupleNames } from "@/lib/event-settings";
 import { apiFetch, clearAdminSession } from "@/lib/api";
 import {
   ExternalLink,
@@ -30,6 +32,7 @@ const navigation = [
 ];
 
 export function AdminShell({ children }: { children: ReactNode }) {
+  const { settings } = useEventSettings();
   const pathname = usePathname();
   const router = useRouter();
   const [ready, setReady] = useState(false);
@@ -98,7 +101,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <ThemeToggle />
           <span className="admin-avatar">AC</span>
           <div>
-            <strong>Annelise & Carlos</strong>
+            <strong>{coupleNames(settings)}</strong>
             <small>Administradores</small>
           </div>
         </header>

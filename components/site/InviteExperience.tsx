@@ -1,7 +1,8 @@
 "use client";
 
+import { useEventSettings } from "./EventProvider";
 import { apiFetch } from "@/lib/api";
-import type { RsvpGuest, SiteSettings } from "@/lib/types";
+import type { RsvpGuest } from "@/lib/types";
 import { ArrowLeft, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -14,7 +15,7 @@ export function InviteExperience() {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [guest, setGuest] = useState<RsvpGuest | null>(null);
-  const [settings, setSettings] = useState<SiteSettings | null>(null);
+  const { settings } = useEventSettings();
   const [attending, setAttending] = useState(true);
   const [companions, setCompanions] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -35,18 +36,6 @@ export function InviteExperience() {
     window.queueMicrotask(() => setCode(storedCode));
 
     let cancelled = false;
-    let timer = 0;
-    const loadSettings = () => {
-      apiFetch<SiteSettings>("public/site")
-        .then((siteData) => {
-          if (!cancelled) setSettings(siteData);
-        })
-        .catch(() => {
-          if (!cancelled) timer = window.setTimeout(loadSettings, 4000);
-        });
-    };
-    loadSettings();
-
     apiFetch<RsvpGuest>("rsvp/validar-codigo", {
       method: "POST",
       body: JSON.stringify({ code: storedCode }),
@@ -66,7 +55,6 @@ export function InviteExperience() {
       });
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
     };
   }, [router]);
 

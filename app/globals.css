@@ -6632,7 +6632,7 @@ img {
 }
 
 @media print {
-  body * {
+  body:has(#album-qr-print) * {
     visibility: hidden !important;
   }
 
@@ -7472,3 +7472,19 @@ img {
   .envelope-stage *, .envelope-stage *::before, .envelope-stage *::after { transition: none !important; animation: none !important; }
   .envelope-stage.is-open .envelope-flap { z-index: 1; }
 }
+
+@media print {
+  #album-qr-print .button { display: none !important; }
+  body:not(:has(#album-qr-print)) .admin-sidebar,
+  body:not(:has(#album-qr-print)) .admin-topbar,
+  body:not(:has(#album-qr-print)) .guest-dashboard,
+  body:not(:has(#album-qr-print)) .guest-actions,
+  body:not(:has(#album-qr-print)) .guest-filters,
+  body:not(:has(#album-qr-print)) .admin-page-heading .button { display: none !important; }
+  body:not(:has(#album-qr-print)) .admin-main { margin: 0; padding: 0; }
+  body:not(:has(#album-qr-print)) .admin-table-wrap { overflow: visible; }
+  body:not(:has(#album-qr-print)) .admin-table { min-width: 0; width: 100%; }
+  body:not(:has(#album-qr-print)) tr { break-inside: avoid; }
+}
+
+.event-monogram { display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-pinyon), cursive; font-size: 1.4rem; white-space: nowrap; }

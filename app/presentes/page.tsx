@@ -4,7 +4,7 @@ import { GiftCatalog } from "@/components/site/GiftCatalog";
 export const metadata: Metadata = {
   title: "Presentes",
   description:
-    "Escolha um presente simbólico para Annelise e Carlos e envie o valor por Pix.",
+    "Escolha um presente simbólico para os noivos e envie o valor por Pix.",
 };
 
 export default function GiftsPage() {

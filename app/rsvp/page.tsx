@@ -1,5 +1,7 @@
 "use client";
 
+import { useEventSettings } from "@/components/site/EventProvider";
+import { coupleNames } from "@/lib/event-settings";
 import { apiFetch } from "@/lib/api";
 import type { RsvpGuest } from "@/lib/types";
 import { LoaderCircle } from "lucide-react";
@@ -8,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
 export default function RsvpPage() {
+  const { settings } = useEventSettings();
   const router = useRouter();
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
@@ -36,7 +39,7 @@ export default function RsvpPage() {
     <main className="rsvp-login">
       <div className="rsvp-login-card">
         <Link href="/" className="rsvp-monogram">
-          <img src="/images/casorio-monogram.png" alt="Annelise e Carlos" />
+          <img src="/images/casorio-monogram.png" alt={coupleNames(settings)} />
         </Link>
         <p className="eyebrow">seu convite</p>
         <h1>Que alegria ter você aqui.</h1>

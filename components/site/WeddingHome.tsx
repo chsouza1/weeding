@@ -1,8 +1,9 @@
 "use client";
 
-import { receptionMapUrl } from "@/lib/event-location";
+import { mapUrl, coupleNames } from "@/lib/event-settings";
+import { useEventSettings } from "./EventProvider";
 import { formatDate, normalizeTime } from "@/lib/format";
-import type { Gift, SiteSettings } from "@/lib/types";
+import type { Gift } from "@/lib/types";
 import { useBackendQuery } from "@/lib/use-backend-query";
 import { ArrowDown, ArrowRight } from "lucide-react";
 import Link from "next/link";
@@ -17,7 +18,7 @@ import { Reveal } from "@/components/motion/Reveal";
 const STORY_PLACEHOLDER = "Nossa história será contada aqui.";
 
 export function WeddingHome() {
-  const { data: settings, waiting: settingsWaiting } = useBackendQuery<SiteSettings>("public/site");
+  const { settings } = useEventSettings();
   const { data: gifts, waiting: giftsWaiting } = useBackendQuery<Gift[]>("public/gifts");
 
   const heroImage = settings?.heroImageUrl?.trim() || "";
@@ -29,7 +30,7 @@ export function WeddingHome() {
   const initials = settings
     ? `${settings.brideName.charAt(0)} & ${settings.groomName.charAt(0)}`
     : "";
-  const detailsWaiting = settingsWaiting || !settings;
+  const detailsWaiting = !settings;
 
   return (
     <main>
@@ -62,7 +63,7 @@ export function WeddingHome() {
             </h1>
           )}
           <div className="hero-rule" />
-          <p className="hero-date">10 · 04 · 2027</p>
+          <p className="hero-date">{settings ? settings.eventDate.split("-").reverse().join(" · ") : ""}</p>
         </div>
         <a href="#detalhes" className="scroll-cue" aria-label="Ver o dia do casamento">
           <span>o grande dia</span>
@@ -87,10 +88,7 @@ export function WeddingHome() {
           algum dos sites disponíveis aqui. Fiquem à vontade!
         </p>
         <p>Aguardamos vocês no nosso grande dia!</p>
-        <img
-          src="/images/anne-carlos-logo.svg"
-          alt="Anne e Carlos"
-        />
+        <p className="signature">{coupleNames(settings)}</p>
       </section>
 
       <section className="welcome-section">
@@ -132,17 +130,17 @@ export function WeddingHome() {
           <div
             className="event-photo"
             role="img"
-            aria-label="Fachada da Paróquia São Pedro do Umbará"
+            aria-label={settings?.ceremonyLocation ?? "Local da cerimônia"}
           >
             {!detailsWaiting && <span>{settings.ceremonyLocation}</span>}
           </div>
 
           <div className="event-details">
-            <div className="event-date-seal" aria-label="10 de abril de 2027">
-              <span>ABR</span>
-              <strong>10</strong>
-              <small>2027</small>
-            </div>
+            {settings && <div className="event-date-seal" aria-label={formatDate(settings.eventDate)}>
+              <span>{new Intl.DateTimeFormat("pt-BR", { month: "short" }).format(new Date(`${settings.eventDate}T12:00:00`)).toUpperCase()}</span>
+              <strong>{settings.eventDate.slice(8, 10)}</strong>
+              <small>{settings.eventDate.slice(0, 4)}</small>
+            </div>}
 
             {!detailsWaiting && (
               <div className="event-grid">
@@ -162,7 +160,7 @@ export function WeddingHome() {
                   <p className="eyebrow">Recepção</p>
                   <h3>Após a cerimônia</h3>
                   <p>{settings.receptionLocation}</p>
-                  <a href={receptionMapUrl} target="_blank" rel="noreferrer">
+                  <a href={mapUrl(settings.receptionLocation)} target="_blank" rel="noreferrer">
                     Ver no mapa
                   </a>
                 </article>
@@ -207,7 +205,7 @@ export function WeddingHome() {
       </section>
 
       <section className="closing-section">
-        <p className="eyebrow">10 de abril de 2027</p>
+        <p className="eyebrow">{settings ? formatDate(settings.eventDate) : ""}</p>
         <h2>
           Esperamos <i>você.</i>
         </h2>

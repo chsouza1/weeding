@@ -1,12 +1,17 @@
+"use client";
+
+import { useEventSettings } from "./EventProvider";
+import { coupleNames } from "@/lib/event-settings";
 import Link from "next/link";
 
 export function SiteFooter() {
+  const { settings } = useEventSettings();
   return (
     <footer className="site-footer">
       <div className="footer-monogram" aria-hidden="true">
-        A <i>&</i> C
+        {settings?.brideName[0]} <i>&</i> {settings?.groomName[0]}
       </div>
-      <p>Com carinho, Anne e Carlos</p>
+      <p>Com carinho, {coupleNames(settings)}</p>
       <div className="footer-links">
         <Link href="/mural">Mural de recados</Link>
         <Link href="/presentes">Lista de presentes</Link>

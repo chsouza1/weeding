@@ -2,7 +2,22 @@ import assert from "node:assert/strict";
 import { access, readFile } from "node:fs/promises";
 import test from "node:test";
 
-async function render(pathname = "/") {
+const event = {
+  version: 0, brideName: "Annelise", groomName: "Carlos", eventDate: "2027-04-10", eventTime: "16:00:00",
+  ceremonyLocation: "Paróquia São Pedro do Umbará", receptionLocation: "Chácara Armin, Mandirituba",
+  welcomeMessage: "Venha celebrar conosco", coupleStory: null, notices: null, heroImageUrl: null, contactEmail: null,
+};
+
+async function render(t, pathname = "/", settings = event) {
+  const fetchOriginal = globalThis.fetch;
+  t.mock.method(globalThis, "fetch", async (input, init) => {
+    const url = typeof input === "string" || input instanceof URL ? String(input) : input.url;
+    if (new URL(url).pathname === "/api/v1/public/site") {
+      if (!settings) throw new Error("backend indisponível no teste");
+      return Response.json(settings);
+    }
+    return fetchOriginal(input, init);
+  });
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
   workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
   const { default: worker } = await import(workerUrl.href);
@@ -23,14 +38,14 @@ async function render(pathname = "/") {
   );
 }
 
-test("renderiza a página do casamento no servidor", async () => {
-  const response = await render();
+test("renderiza a página do casamento no servidor", async (t) => {
+  const response = await render(t);
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
 
   const html = await response.text();
   assert.match(html, /<html lang="pt-BR">/i);
-  assert.match(html, /<title>Annelise &amp; Carlos — 10\.04\.27<\/title>/i);
+  assert.match(html, /<title>Annelise e Carlos — 10\.04\.27<\/title>/i);
   assert.match(html, /Annelise/i);
   assert.match(html, /Carlos/i);
   assert.match(html, /Lista de presentes/i);
@@ -44,8 +59,8 @@ test("renderiza a página do casamento no servidor", async () => {
   assert.doesNotMatch(html, /Your site is taking shape|codex-preview/i);
 });
 
-test("inclui metadados sociais e remove o preview inicial", async () => {
-  const response = await render();
+test("inclui metadados sociais e remove o preview inicial", async (t) => {
+  const response = await render(t);
   const html = await response.text();
   const layout = await readFile(
     new URL("../app/layout.tsx", import.meta.url),
@@ -61,4 +76,23 @@ test("inclui metadados sociais e remove o preview inicial", async () => {
   await assert.rejects(
     access(new URL("../app/_sites-preview", import.meta.url)),
   );
+});
+
+
+test("mudanças no evento aparecem no HTML e nos metadados sem datas fixas", async (t) => {
+  const response = await render(t, "/", { ...event, brideName: "Luisa", groomName: "Miguel", eventDate: "2028-06-12", ceremonyLocation: "Novo local da cerimônia", receptionLocation: "Nova recepção" });
+  const html = await response.text();
+  assert.match(html, /<title>Luisa e Miguel — 12\.06\.28<\/title>/);
+  assert.match(html, /Novo local da cerimônia/);
+  assert.match(html, /Nova recepção/);
+  assert.match(html, /12 · 06 · 2028/);
+  assert.doesNotMatch(html, /10 de abril de 2027|10 · 04 · 2027/);
+});
+
+test("backend indisponível não faz o HTML anunciar uma data de outro evento", async (t) => {
+  const response = await render(t, "/", null);
+  const html = await response.text();
+  assert.equal(response.status, 200);
+  assert.match(html, /<title>Nosso casamento<\/title>/);
+  assert.doesNotMatch(html, /10 de abril de 2027|10 · 04 · 2027/);
 });

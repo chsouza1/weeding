@@ -1,7 +1,10 @@
 "use client";
 
+import { useEventSettings } from "@/components/site/EventProvider";
+import { coupleNames } from "@/lib/event-settings";
 import { TurnstileWidget } from "@/components/security/TurnstileWidget";
-import { apiFetch } from "@/lib/api";
+import { restoreAlbumSession } from "@/lib/album-session";
+import { ApiError, apiFetch } from "@/lib/api";
 import {
   type IssuedUpload,
   type PrepareResponse,
@@ -589,9 +592,11 @@ export function AlbumExperience({
   slug: string;
   surface?: "home" | "notifications";
 }) {
+  const { settings } = useEventSettings();
   const [event, setEvent] = useState<AlbumEvent | null>(null);
   const [session, setSession] = useState<AlbumSession | null>(null);
   const [sessionLoaded, setSessionLoaded] = useState(false);
+  const [inviteToken, setInviteToken] = useState("");
   const [photos, setPhotos] = useState<AlbumPhoto[]>([]);
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);
@@ -632,24 +637,30 @@ export function AlbumExperience({
       .then(setEvent)
       .catch((reason) => setError(messageFrom(reason, "Álbum não encontrado.")));
     let cancelled = false;
-    window.queueMicrotask(() => {
-      if (cancelled) return;
+    void (async () => {
+      const invitation = new URLSearchParams(window.location.hash.slice(1)).get("convite") ?? "";
+      if (invitation) setInviteToken(invitation);
       try {
-        const stored = window.localStorage.getItem(storageKey(slug));
-        if (stored) {
-          const restored = JSON.parse(stored) as AlbumSession;
-          setSession(restored);
-          setName(restored.profile.displayName);
+        const restored = await restoreAlbumSession(window.localStorage.getItem(storageKey(slug)),
+          (saved) => apiFetch(`album/events/${encodeURIComponent(slug)}/notifications/unread`, { headers: headers(saved) }));
+        if (cancelled) return;
+        if (restored.session) {
+          setSession(restored.session);
+          setName(restored.session.profile.displayName);
+          if (restored.unavailable) setError("A conexão com o álbum está indisponível. Sua sessão foi preservada; tente atualizar em instantes.");
         } else {
+          window.localStorage.removeItem(storageKey(slug));
           setOnboarding(true);
         }
       } catch {
+        if (cancelled) return;
         window.localStorage.removeItem(storageKey(slug));
+        setSession(null);
         setOnboarding(true);
       } finally {
-        setSessionLoaded(true);
+        if (!cancelled) setSessionLoaded(true);
       }
-    });
+    })();
     return () => { cancelled = true; };
   }, [slug]);
 
@@ -666,6 +677,14 @@ export function AlbumExperience({
         setPage(targetPage);
         setHasMore(targetPage + 1 < data.totalPages);
       } catch (reason) {
+        if (reason instanceof ApiError && reason.status === 401) {
+          window.localStorage.removeItem(storageKey(slug));
+          setSession(null);
+          setPhotos([]);
+          setActivePhoto(null);
+          setHasMore(false);
+          setOnboarding(true);
+        }
         setError(messageFrom(reason, "Não foi possível carregar as fotos."));
       } finally {
         setLoadingFeed(false);
@@ -677,15 +696,19 @@ export function AlbumExperience({
 
   useEffect(() => {
     if (!sessionLoaded) return;
+    if (!session) {
+      window.queueMicrotask(() => { setLoadingFeed(false); setHasMore(false); });
+      return;
+    }
     window.queueMicrotask(() => void loadPage(0, true));
-  }, [loadPage, sessionLoaded]);
+  }, [loadPage, sessionLoaded, session]);
 
   useEffect(() => {
     const element = sentinelRef.current;
     if (!element) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting && hasMore && !loadingMore && !loadingFeed) {
+        if (session && entry.isIntersecting && hasMore && !loadingMore && !loadingFeed) {
           void loadPage(page + 1);
         }
       },
@@ -693,7 +716,7 @@ export function AlbumExperience({
     );
     observer.observe(element);
     return () => observer.disconnect();
-  }, [hasMore, loadPage, loadingFeed, loadingMore, page]);
+  }, [hasMore, loadPage, loadingFeed, loadingMore, page, session]);
 
   useEffect(() => {
     if (!uploadingPhotos.length) return;
@@ -704,10 +727,11 @@ export function AlbumExperience({
     if (!activePhoto) return;
     apiFetch<AlbumComment[]>(
       `album/events/${encodeURIComponent(slug)}/photos/${activePhoto.id}/comments`,
+      { headers: headers(session) },
     )
       .then(setComments)
       .catch((reason) => setError(messageFrom(reason, "Não foi possível abrir os comentários.")));
-  }, [activePhoto, slug]);
+  }, [activePhoto, slug, session]);
 
   useEffect(() => {
     if (!onboarding && !profileOpen && !activePhoto) return;
@@ -830,9 +854,11 @@ export function AlbumExperience({
     try {
       const created = await apiFetch<AlbumSession>(
         `album/events/${encodeURIComponent(slug)}/session`,
-        { method: "POST", body: JSON.stringify({ displayName: name }) },
+        { method: "POST", body: JSON.stringify({ displayName: name, inviteToken }) },
       );
       saveSession(created);
+      setInviteToken("");
+      if (window.location.hash.includes("convite=")) window.history.replaceState(null, "", window.location.pathname + window.location.search);
       setOnboarding(false);
       setNotice("Pronto! Este aparelho já pode participar do álbum.");
     } catch (reason) {
@@ -1202,7 +1228,7 @@ export function AlbumExperience({
     <main className="album-page">
       <header className="album-header">
         <Link href="/" className="album-brand" aria-label="Voltar ao site do casamento">
-          <img className="brand-monogram" src="/images/casorio-monogram.png" alt="Annelise e Carlos" />
+          <img className="brand-monogram" src="/images/casorio-monogram.png" alt={coupleNames(settings)} />
         </Link>
         <div className="album-header-title">
           <small>Nosso casamento</small>
@@ -1470,7 +1496,7 @@ export function AlbumExperience({
             <span className="album-profile-art"><UserRound /></span>
             <p>{onboarding ? "Bem-vindo ao nosso álbum" : "Seu perfil"}</p>
             <h2>{onboarding ? "Como podemos chamar você?" : "Deixe sua marca nas memórias"}</h2>
-            <span className="album-profile-description">Sem cadastro e sem senha. Sua identificação fica guardada somente neste aparelho.</span>
+            <span className="album-profile-description">{onboarding ? (inviteToken ? "Seu convite autoriza o acesso. Escolha como aparecer no álbum." : "Abra o link ou QR individual enviado pelos noivos para acessar o álbum.") : "Sua identificação fica guardada neste aparelho por até sete dias."}</span>
             {!onboarding && session && (
               <label className="album-avatar-picker">
                 <Avatar profile={session.profile} large />
@@ -1485,7 +1511,7 @@ export function AlbumExperience({
               <label>Seu nome ou apelido
                 <input autoFocus required autoComplete="name" enterKeyHint="go" maxLength={60} value={name} onChange={(change) => setName(change.target.value)} placeholder="Ex.: Tia Ana" />
               </label>
-              <button className="album-upload-button" type="submit" disabled={savingProfile || !name.trim()}>
+              <button className="album-upload-button" type="submit" disabled={savingProfile || !name.trim() || (onboarding && !inviteToken)}>
                 {savingProfile ? <LoaderCircle className="spin" /> : !onboarding ? <Check /> : null}
                 {savingProfile ? "Salvando..." : onboarding ? "Entrar no álbum" : "Salvar perfil"}
               </button>

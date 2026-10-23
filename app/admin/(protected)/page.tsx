@@ -1,5 +1,8 @@
 "use client";
 
+import { PageNavigation } from "@/components/admin/PageNavigation";
+
+import { confirmedPeople } from "@/lib/guest-count";
 import { adminApiFetch } from "@/lib/api";
 import { formatCurrency, formatDateTime, statusLabel } from "@/lib/format";
 import type {
@@ -30,6 +33,8 @@ const emptySummary: DashboardSummary = {
 };
 
 export default function AdminDashboardPage() {
+  const [page, setPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
   const [summary, setSummary] = useState(emptySummary);
   const [transactions, setTransactions] = useState<GiftTransaction[]>([]);
   const [guests, setGuests] = useState<Guest[] | null>(null);
@@ -43,32 +48,38 @@ export default function AdminDashboardPage() {
     const [summaryData, transactionData] = await Promise.all([
       adminApiFetch<DashboardSummary>("admin/dashboard/summary"),
       adminApiFetch<PageResponse<GiftTransaction>>(
-        "admin/dashboard/transactions?page=0&size=100",
+        `admin/dashboard/transactions?page=${page}&size=25`,
       ),
     ]);
     setSummary(summaryData);
     setTransactions(transactionData.content);
+    setTotalPages(transactionData.totalPages);
   }
 
   useEffect(() => {
+    let active = true;
     Promise.all([
       adminApiFetch<DashboardSummary>("admin/dashboard/summary"),
       adminApiFetch<PageResponse<GiftTransaction>>(
-        "admin/dashboard/transactions?page=0&size=100",
+        `admin/dashboard/transactions?page=${page}&size=25`,
       ),
     ])
       .then(([summaryData, transactionData]) => {
+        if (!active) return;
         setSummary(summaryData);
         setTransactions(transactionData.content);
+    setTotalPages(transactionData.totalPages);
       })
-      .catch((reason) =>
+      .catch((reason) => {
+        if (!active) return;
         setError(
           reason instanceof Error
             ? reason.message
             : "Não foi possível carregar o painel.",
-        ),
-      );
-  }, []);
+        );
+      });
+    return () => { active = false; };
+  }, [page]);
 
   useEffect(() => {
     adminApiFetch<Guest[]>("admin/convidados")
@@ -92,13 +103,13 @@ export default function AdminDashboardPage() {
     setError("");
     setNotice("");
     try {
-      await adminApiFetch<GiftTransaction>(
+      const result = await adminApiFetch<GiftTransaction>(
         `admin/dashboard/transactions/${transaction.id}/cancel`,
         { method: "POST" },
       );
       await loadDashboard();
       setNotice(
-        "Pagamento cancelado no Asaas. Agora ele pode ser removido da lista.",
+        result.status === "CANCELLED" ? "Pagamento cancelado no Asaas. Agora ele pode ser removido da lista." : "O estado mudou durante o cancelamento. O painel foi atualizado.",
       );
     } catch (reason) {
       setError(
@@ -193,7 +204,7 @@ export default function AdminDashboardPage() {
           <article className="admin-stat">
             <span>Confirmados</span>
             <strong>{confirmedInvites.length}</strong>
-            <small>{confirmedInvites.reduce((total, guest) => total + peopleOn(guest), 0)} pessoas</small>
+            <small>{confirmedInvites.reduce((total, guest) => total + confirmedPeople(guest), 0)} pessoas</small>
           </article>
           <article className="admin-stat">
             <span>Pendentes</span>
@@ -380,6 +391,7 @@ export default function AdminDashboardPage() {
             <p>Assim que um convidado iniciar um pagamento, a movimentação será registrada.</p>
           </div>
         )}
+        <PageNavigation page={page} totalPages={totalPages} disabled={!!workingId} onChange={setPage} />
       </section>
     </>
   );

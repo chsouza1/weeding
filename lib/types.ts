@@ -1,4 +1,5 @@
 export type SiteSettings = {
+  version: number;
   brideName: string;
   groomName: string;
   eventDate: string;
@@ -9,10 +10,12 @@ export type SiteSettings = {
   coupleStory: string | null;
   notices: string | null;
   heroImageUrl: string | null;
+  contactEmail?: string | null;
   updatedAt?: string;
 };
 
 export type Gift = {
+  version: number;
   id: string;
   name: string;
   description: string | null;
@@ -35,6 +38,7 @@ export type Gift = {
 };
 
 export type Guest = {
+  version: number;
   id: string;
   name: string;
   inviteCode: string;
@@ -150,6 +154,7 @@ export type MediaUpload = {
 };
 
 export type AlbumEvent = {
+  version: number;
   slug: string;
   name: string;
   eventDate: string | null;
@@ -186,6 +191,7 @@ export type AlbumPhotoImage = {
 };
 
 export type AlbumPhoto = {
+  version: number;
   id: string;
   imageUrl: string;
   width: number;
@@ -207,6 +213,7 @@ export type AlbumPhoto = {
 export type AlbumPhotoPage = PageResponse<AlbumPhoto>;
 
 export type AlbumComment = {
+  version: number;
   id: string;
   author: AlbumProfile;
   body: string;

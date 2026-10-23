@@ -1,5 +1,7 @@
 "use client";
 
+import { watchPayment } from "@/lib/payment-polling";
+import { useEventSettings } from "./EventProvider";
 import { apiFetch } from "@/lib/api";
 import type { CheckoutStatus } from "@/lib/types";
 import { CheckCircle2, Clock3, LoaderCircle, XCircle } from "lucide-react";
@@ -12,31 +14,25 @@ type PaymentReturnProps = {
 };
 
 export function PaymentReturn({ transactionId, result }: PaymentReturnProps) {
+  const { settings } = useEventSettings();
+  const [stopped, setStopped] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [status, setStatus] = useState<CheckoutStatus | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
     if (!transactionId || result !== "sucesso") return;
 
-    let attempts = 0;
-    const check = async () => {
-      try {
-        const response = await apiFetch<CheckoutStatus>(
-          `checkout/${transactionId}/status`,
-        );
-        setStatus(response);
-        if (response.status === "PAID") return;
-      } catch {
-        setError("Ah que pena ouve um problema ao fazer seu processamento do pagamento. \n "+
-          "tente novamente mais tarde");
-      }
-      attempts += 1;
-      if (attempts < 20) window.setTimeout(check, 3_000);
-    };
-    void check();
-  }, [result, transactionId]);
+    return watchPayment(
+      (signal) => apiFetch<CheckoutStatus>(`checkout/${transactionId}/status`, { signal }),
+      (response) => { setStatus(response); setError(""); },
+      () => setError("Não foi possível consultar o pagamento agora. Estamos tentando novamente."),
+      () => { setStopped(true); setError(""); },
+    );
+  }, [result, transactionId, retry]);
 
-  const cancelled = result === "cancelado" || result === "expirado";
+  const cancelled = result === "cancelado" || result === "expirado" || ["CANCELLED", "EXPIRED", "REFUNDED"].includes(status?.status ?? "");
+  const waiting = !!transactionId && result === "sucesso" && !stopped;
   const paid = status?.status === "PAID";
 
   return (
@@ -64,14 +60,16 @@ export function PaymentReturn({ transactionId, result }: PaymentReturnProps) {
             ? "Você pode voltar à lista e tentar novamente quando quiser."
             : paid
               ? "Obrigado por fazer parte deste momento tão especial."
-              : "A confirmação segura chega pelo Asaas. Esta tela será atualizada automaticamente."}
+              : waiting ? "A confirmação segura chega pelo Asaas. Esta tela será atualizada automaticamente." : "A consulta automática terminou sem confirmação. Verifique novamente antes de iniciar outro pagamento."}
         </p>
-        {!cancelled && !paid && !error && (
+        {!cancelled && !paid && waiting && !error && (
           <div className="return-waiting">
             <LoaderCircle className="spin" /> Consultando pagamento
           </div>
         )}
         {error && <div className="form-error" role="alert">{error}</div>}
+        {!cancelled && !paid && !waiting && transactionId && <button type="button" className="button" onClick={() => { setStopped(false); setError(""); setRetry((value) => value + 1); }}>Verificar novamente</button>}
+        {!paid && <p>{settings?.contactEmail ? <a href={`mailto:${settings.contactEmail}`}>Falar com os noivos</a> : "Se a dúvida continuar, fale com os noivos pelo contato do seu convite."}</p>}
         <Link href="/presentes" className="button">
           {cancelled ? "Voltar aos presentes" : "Voltar para o site"}
         </Link>

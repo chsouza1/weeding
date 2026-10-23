@@ -1,19 +1,14 @@
 "use client";
 
+import { useEventSettings } from "@/components/site/EventProvider";
 import { adminApiFetch } from "@/lib/api";
 import { type PrepareResponse, compressPhoto, declaration, sendToStorage } from "@/lib/direct-upload";
 import type { MediaUpload, SiteSettings } from "@/lib/types";
 import { ImagePlus, LoaderCircle, X } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 
-function objectKeyFrom(value: string | null) {
-  const match = value?.match(
-    /(photos|videos)\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.(jpg|png|webp|mp4|mov|webm)/,
-  );
-  return match?.[0] ?? null;
-}
-
 const blankSettings: SiteSettings = {
+  version: 0,
   brideName: "",
   groomName: "",
   eventDate: "",
@@ -27,13 +22,13 @@ const blankSettings: SiteSettings = {
 };
 
 export default function AdminSitePage() {
+  const { updateSettings } = useEventSettings();
   const [form, setForm] = useState<SiteSettings>(blankSettings);
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [pendingHeroKey, setPendingHeroKey] = useState<string | null>(null);
-  const [savedHeroKey, setSavedHeroKey] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -41,7 +36,6 @@ export default function AdminSitePage() {
     adminApiFetch<SiteSettings>("admin/site-settings")
       .then((data) => {
         setForm(data);
-        setSavedHeroKey(objectKeyFrom(data.heroImageUrl));
         setReady(true);
       })
       .catch((reason) =>
@@ -60,7 +54,7 @@ export default function AdminSitePage() {
     setPendingHeroKey(null);
     void adminApiFetch<void>(`admin/media/images?publicId=${encodeURIComponent(key)}`, {
       method: "DELETE",
-    }).catch(() => undefined);
+    }).catch(() => setError("Não foi possível agendar a limpeza. O arquivo ficará para a rotina de uploads órfãos."));
   }
 
   async function uploadHero(file: File) {
@@ -102,6 +96,7 @@ export default function AdminSitePage() {
       const result = await adminApiFetch<SiteSettings>("admin/site-settings", {
         method: "PUT",
         body: JSON.stringify({
+          version: form.version,
           brideName: form.brideName,
           groomName: form.groomName,
           eventDate: form.eventDate,
@@ -112,17 +107,12 @@ export default function AdminSitePage() {
           coupleStory: form.coupleStory || null,
           notices: form.notices || null,
           heroImageUrl: form.heroImageUrl || null,
+          contactEmail: form.contactEmail || null,
         }),
       });
-      const nextKey = objectKeyFrom(result.heroImageUrl);
-      if (savedHeroKey && savedHeroKey !== nextKey) {
-        void adminApiFetch<void>(`admin/media/images?publicId=${encodeURIComponent(savedHeroKey)}`, {
-          method: "DELETE",
-        }).catch(() => undefined);
-      }
-      setSavedHeroKey(nextKey);
       setPendingHeroKey(null);
       setForm(result);
+      updateSettings(result);
       setSuccess("Conteúdo atualizado. As mudanças já estão no site.");
     } catch (reason) {
       setError(
@@ -234,6 +224,11 @@ export default function AdminSitePage() {
                 setForm({ ...form, receptionLocation: event.target.value })
               }
             />
+          </label>
+          <label className="admin-field">
+            E-mail público de contato
+            <input type="email" maxLength={254} value={form.contactEmail ?? ""} onChange={(event) => setForm({ ...form, contactEmail: event.target.value })} />
+            <small>Exibido aos convidados na consulta do pagamento.</small>
           </label>
           <label className="admin-field admin-field--wide">
             Mensagem de boas-vindas

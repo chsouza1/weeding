@@ -1,5 +1,6 @@
 "use client";
 
+import { InvitationCard } from "./InvitationCard";
 import { useId, useState } from "react";
 
 type InteractiveEnvelopeProps = {
@@ -37,11 +38,7 @@ export function InteractiveEnvelope({
         >
           <div className="invitation-paper-wrap">
             <div className="invitation-paper">
-              <img
-                className="invitation-art"
-                src="/images/convite-casamento.svg"
-                alt="Convite de Annelise Hoffmann e Carlos Henrique, 10 de abril de 2027, na Paróquia São Pedro"
-              />
+              <InvitationCard />
             </div>
           </div>
         </div>

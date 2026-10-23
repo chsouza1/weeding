@@ -1,5 +1,7 @@
 "use client";
 
+import { PageNavigation } from "@/components/admin/PageNavigation";
+
 import { adminApiFetch } from "@/lib/api";
 import { formatCurrency, formatDateTime, statusLabel } from "@/lib/format";
 import type { GiftTransaction, PageResponse } from "@/lib/types";
@@ -7,24 +9,29 @@ import { LoaderCircle, MessageSquareText, Quote } from "lucide-react";
 import { useEffect, useState } from "react";
 
 export default function AdminMessagesPage() {
+  const [page, setPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
   const [transactions, setTransactions] = useState<GiftTransaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
+    let active = true;
     adminApiFetch<PageResponse<GiftTransaction>>(
-      "admin/dashboard/transactions?page=0&size=100",
+      `admin/dashboard/messages?page=${page}&size=24`,
     )
-      .then((data) => setTransactions(data.content))
-      .catch((reason) =>
+      .then((data) => { if (active) { setTransactions(data.content); setTotalPages(data.totalPages); } })
+      .catch((reason) => {
+        if (!active) return;
         setError(
           reason instanceof Error
             ? reason.message
             : "Não foi possível carregar as mensagens.",
-        ),
-      )
-      .finally(() => setLoading(false));
-  }, []);
+        );
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [page]);
 
   const messages = transactions.filter((transaction) =>
     transaction.guestMessage?.trim(),
@@ -75,6 +82,7 @@ export default function AdminMessagesPage() {
           </div>
         </section>
       )}
+      <PageNavigation page={page} totalPages={totalPages} disabled={loading} onChange={setPage} />
     </>
   );
 }

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { Check, ChevronDown, MapPin, ExternalLink } from "lucide-react";
-import { receptionMapQuery, receptionMapUrl } from "@/lib/event-location";
+import { mapUrl, coupleNames } from "@/lib/event-settings";
 import { formatDate, normalizeTime } from "@/lib/format";
 import type { SiteSettings } from "@/lib/types";
 
@@ -19,13 +19,13 @@ type InvitationDetailsProps = {
 export function InvitationDetails({ settings, guestName, attending, companions, responded, onChangeResponse }: InvitationDetailsProps) {
   const [venue, setVenue] = useState<"ceremony" | "reception">("ceremony");
   const ceremonyQuery = encodeURIComponent(settings.ceremonyLocation);
-  const receptionQuery = encodeURIComponent(receptionMapQuery);
+  const receptionQuery = encodeURIComponent(settings.receptionLocation);
   const isCeremony = venue === "ceremony";
   const venueName = isCeremony ? settings.ceremonyLocation : settings.receptionLocation;
   const mapQuery = isCeremony ? ceremonyQuery : receptionQuery;
   const mapsUrl = isCeremony
     ? `https://www.google.com/maps/search/?api=1&query=${ceremonyQuery}`
-    : receptionMapUrl;
+    : mapUrl(settings.receptionLocation);
   const wazeUrl = isCeremony
     ? `https://waze.com/ul?q=${ceremonyQuery}&utm_source=anne_carlos`
     : `https://waze.com/ul?q=${receptionQuery}&navigate=yes&utm_source=anne_carlos`;
@@ -44,7 +44,7 @@ export function InvitationDetails({ settings, guestName, attending, companions, 
       </header>
 
       <figure className="guide-photo">
-        <Image src="/images/paroquia-sao-pedro-umbara-hd.png" alt="Fachada da Paróquia São Pedro do Umbará, local da cerimônia" width={1400} height={760} sizes="(max-width: 760px) 100vw, 1080px" />
+        <Image src="/images/paroquia-sao-pedro-umbara-hd.png" alt={settings.ceremonyLocation} width={1400} height={760} sizes="(max-width: 760px) 100vw, 1080px" />
         <figcaption>É aqui que começa o nosso sim.</figcaption>
       </figure>
 
@@ -105,7 +105,7 @@ export function InvitationDetails({ settings, guestName, attending, companions, 
         </div>
         <button type="button" onClick={onChangeResponse}>Alterar resposta</button>
       </footer>}
-      <Image className="guide-signature" src="/images/anne-carlos-logo.svg" alt="Com carinho, Anne & Carlos" width={240} height={40} />
+      <p className="guide-signature signature">Com carinho, {coupleNames(settings)}</p>
     </section>
   );
 }

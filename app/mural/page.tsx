@@ -4,7 +4,7 @@ import { GuestbookExperience } from "@/components/site/GuestbookExperience";
 export const metadata: Metadata = {
   title: "Mural de recados",
   description:
-    "Leia os recados deixados pelos convidados para Annelise e Carlos.",
+    "Leia os recados deixados pelos convidados para os noivos.",
 };
 
 export default function GuestbookPage() {

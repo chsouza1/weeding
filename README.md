@@ -1,4 +1,4 @@
-# Annelise & Carlos — frontend
+# Annelise e Carlos — frontend
 
 Site de casamento em Next.js/React com:
 
@@ -65,8 +65,8 @@ O cartão abre o Checkout hospedado do Asaas; o site não recebe nem armazena
 dados do cartão. O retorno do navegador consulta o status, mas a confirmação
 real continua dependendo do webhook reconciliado no backend.
 
-Os presentes de demonstração aparecem somente quando a API está offline e não
-geram cobrança.
+Se a API estiver indisponível, o site aguarda a conexão. Nenhum presente fictício
+é apresentado para cobrança.
 
 ## Deploy na Vercel
 
@@ -84,3 +84,55 @@ faça um novo deploy depois de cadastrá-la ou alterá-la.
 O `vercel.json` mantém o build da Vercel separado do build Vinext/Sites. Na
 Vercel, use `npm run build:vercel` e deixe o diretório de saída no padrão do
 Next.js, sem configurar manualmente `dist` ou `.next`.
+
+
+## Convites, CSV e evento
+
+O álbum usa um link/QR individual por convite, gerado em **Convidados → QR do
+álbum**. O código RSVP não autoriza o álbum. Revogar o acesso bloqueia as sessões;
+substituir o link invalida o anterior. A sessão dura até sete dias.
+
+O CSV usa Papa Parse e preserva aspas, vírgulas, linhas dentro de campos,
+integrantes (coluna **Integrantes JSON**), telefone, e-mail e mesa. A importação
+cria novos convites com novos códigos e RSVP pendente; RSVP e acompanhantes
+confirmados da exportação são informativos, não são restaurados. O formato
+antigo de **Pessoas** é aceito quando separa integrantes por `; `.
+
+Nomes, data, horário e locais vêm de **Conteúdo do site**. A mesma configuração
+alimenta o cabeçalho, home, convite gráfico, mapas, metadados, WhatsApp, e-mail e
+álbum. Sem conexão, metadados usam texto genérico; não exibem outra data fixa.
+O e-mail público de contato é opcional e aparece no retorno do pagamento.
+
+Imagens externas devem usar a própria origem, R2 ou o domínio Cloudinary legado,
+conforme a CSP. O upload atual sempre usa R2. Cloudinary permanece permitido para
+os registros históricos documentados no backend; sua remoção depende de migrar
+esses registros, não apenas de remover credenciais.
+
+O retorno do pagamento consulta até vinte vezes. Ao atingir o limite, oferece
+**Verificar novamente** e o contato configurado. Sair da tela cancela timers e a
+requisição em andamento.
+
+
+As edições enviam a versão carregada do registro. Em conflito (409), os dados do
+formulário são preservados e a mensagem pede recarregar antes de salvar novamente.
+A versão deve acompanhar o backend; implante os dois projetos juntos.
+
+Excluir uma mídia a retira do álbum e agenda a limpeza do objeto. A confirmação
+na tela informa que a limpeza ocorre em segundo plano; erros no armazenamento
+não são apresentados como arquivo já removido. Uploads não salvos entram na
+limpeza de órfãos após 24 horas.
+
+
+## Testes e inventário CSS
+
+`npm test` faz o build e executa os testes de comportamento e de HTML renderizado.
+A API de conteúdo é simulada nesses testes: eles verificam o evento alterado e a
+indisponibilidade do backend, sem depender de dados de produção. A execução usa
+`--experimental-test-isolation=none` para carregar o worker Vinext no mesmo
+processo, com `--experimental-strip-types` para ler os auxiliares TypeScript;
+as flags também existem no Node 22.13 aceito pelo projeto.
+
+`npm run audit:css` regenera [o mapa de duplicações e o plano de módulos](docs/CSS-AUDIT.md).
+A divisão em módulos foi apenas planejada; nenhuma duplicação foi removida em
+massa. O relatório completo da revisão fica em
+[../Site-Casamento-Beckend/docs/AUDITORIA.md](../Site-Casamento-Beckend/docs/AUDITORIA.md).

@@ -1,5 +1,7 @@
 "use client";
 
+import { PageNavigation } from "@/components/admin/PageNavigation";
+
 import { adminApiFetch, adminHeaders } from "@/lib/api";
 import {
   type PrepareResponse,
@@ -26,7 +28,6 @@ import {
   LoaderCircle,
   Lock,
   MessageCircle,
-  Printer,
   QrCode,
   RefreshCcw,
   ShieldCheck,
@@ -36,12 +37,11 @@ import {
   Video,
   X,
 } from "lucide-react";
-import { QRCodeSVG } from "qrcode.react";
-import { type ChangeEvent, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
 
 const slug = process.env.NEXT_PUBLIC_ALBUM_SLUG ?? "annelise-e-carlos-2027";
 
-type Filter = "ALL" | "APPROVED";
+type Filter = "ALL" | "APPROVED" | "PENDING" | "REJECTED";
 
 function formatMoment(value: string) {
   return new Intl.DateTimeFormat("pt-BR", {
@@ -67,6 +67,8 @@ async function compressAdminPhoto(file: File) {
 }
 
 export default function AdminAlbumPage() {
+  const [page, setPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
   const [summary, setSummary] = useState<AlbumAdminSummary | null>(null);
   const [photos, setPhotos] = useState<AlbumPhoto[]>([]);
   const [comments, setComments] = useState<AlbumComment[]>([]);
@@ -84,32 +86,33 @@ export default function AdminAlbumPage() {
   const [coverMeta, setCoverMeta] = useState({ width: 1, height: 1 });
   const [uploadPercent, setUploadPercent] = useState(0);
   const previewRef = useRef<HTMLVideoElement>(null);
-  const siteUrl = useSyncExternalStore(
-    () => () => undefined,
-    () => `${window.location.origin}/casamento/${slug}`,
-    () => `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/casamento/${slug}`,
-  );
 
+
+  const loadSequence = useRef(0);
   const load = useCallback(async () => {
+    const sequence = ++loadSequence.current;
     setLoading(true);
     setError("");
     try {
       const [summaryData, photoData, commentData] = await Promise.all([
         adminApiFetch<AlbumAdminSummary>(`admin/album/events/${slug}/summary`),
         adminApiFetch<AlbumPhotoPage>(
-          `admin/album/events/${slug}/photos?status=${filter}&page=0&size=100`,
+          `admin/album/events/${slug}/photos?status=${filter}&page=${page}&size=24`,
         ),
         adminApiFetch<AlbumComment[]>(`admin/album/events/${slug}/comments/pending`),
       ]);
+      if (sequence !== loadSequence.current) return;
       setSummary(summaryData);
       setPhotos(photoData.content);
+      setTotalPages(photoData.totalPages);
       setComments(commentData);
     } catch (caught) {
+      if (sequence !== loadSequence.current) return;
       setError(reason(caught, "Não foi possível carregar o álbum."));
     } finally {
-      setLoading(false);
+      if (sequence === loadSequence.current) setLoading(false);
     }
-  }, [filter]);
+  }, [filter, page]);
 
   useEffect(() => {
     window.queueMicrotask(() => void load());
@@ -255,7 +258,7 @@ export default function AdminAlbumPage() {
     try {
       await adminApiFetch<void>(`admin/album/events/${slug}/photos/${photo.id}/order`, {
         method: "PATCH",
-        body: JSON.stringify({ direction }),
+        body: JSON.stringify({ direction, version: photo.version }),
       });
       await load();
     } catch (caught) {
@@ -272,7 +275,7 @@ export default function AdminAlbumPage() {
     try {
       await adminApiFetch<void>(`admin/album/events/${slug}/photos/${photo.id}/moderation`, {
         method: "PATCH",
-        body: JSON.stringify({ status: published ? "APPROVED" : "REJECTED", reason: null }),
+        body: JSON.stringify({ status: published ? "APPROVED" : "REJECTED", reason: null, version: photo.version }),
       });
       setSuccess(published ? "Conteúdo publicado de novo." : "Conteúdo despublicado.");
       await load();
@@ -300,7 +303,7 @@ export default function AdminAlbumPage() {
       await sendToStorage(preparedUpload.uploads, [prepared.file]);
       await adminApiFetch(`admin/album/events/${slug}/photos/${photoId}/cover/complete`, {
         method: "POST",
-        body: JSON.stringify({ uploadIds: preparedUpload.uploads.map((item) => item.id) }),
+        body: JSON.stringify({ uploadIds: preparedUpload.uploads.map((item) => item.id), version: photos.find((photo) => photo.id === photoId)?.version }),
       });
       setSuccess("Capa atualizada.");
       await load();
@@ -321,10 +324,10 @@ export default function AdminAlbumPage() {
     setWorking(`${photo.id}-delete`);
     setError("");
     try {
-      await adminApiFetch<void>(`admin/album/events/${slug}/photos/${photo.id}`, {
+      await adminApiFetch<void>(`admin/album/events/${slug}/photos/${photo.id}?version=${photo.version}`, {
         method: "DELETE",
       });
-      setSuccess("Foto excluída do álbum e do armazenamento.");
+      setSuccess("Foto removida do álbum. A limpeza do arquivo será feita em segundo plano.");
       await load();
     } catch (caught) {
       setError(reason(caught, "Não foi possível excluir a foto."));
@@ -339,10 +342,10 @@ export default function AdminAlbumPage() {
     setError("");
     try {
       await adminApiFetch<void>(
-        `admin/album/events/${slug}/photos/${photo.id}/images/${imageId}`,
+        `admin/album/events/${slug}/photos/${photo.id}/images/${imageId}?version=${photo.version}`,
         { method: "DELETE" },
       );
-      setSuccess("Foto removida da publicação e do armazenamento.");
+      setSuccess("Foto removida da publicação. A limpeza do arquivo será feita em segundo plano.");
       await load();
     } catch (caught) {
       setError(reason(caught, "Não foi possível excluir a foto."));
@@ -357,7 +360,7 @@ export default function AdminAlbumPage() {
     try {
       await adminApiFetch<void>(
         `admin/album/events/${slug}/comments/${comment.id}/moderation`,
-        { method: "PATCH", body: JSON.stringify({ status, reason: null }) },
+        { method: "PATCH", body: JSON.stringify({ status, reason: null, version: comment.version }) },
       );
       setSuccess(status === "APPROVED" ? "Comentário aprovado." : "Comentário rejeitado.");
       await load();
@@ -377,7 +380,7 @@ export default function AdminAlbumPage() {
     try {
       await adminApiFetch(`admin/album/events/${slug}`, {
         method: "PATCH",
-        body: JSON.stringify({ uploadsEnabled: enabled }),
+        body: JSON.stringify({ uploadsEnabled: enabled, version: summary.event.version }),
       });
       setSuccess(enabled ? "Novos envios foram reabertos." : "Novos envios foram encerrados.");
       await load();
@@ -447,22 +450,10 @@ export default function AdminAlbumPage() {
       </section>
 
       <section className="album-admin-tools">
-        <article className="admin-panel album-admin-qr" id="album-qr-print">
-          <div className="admin-panel-header"><h2><QrCode /> QR Code dos convidados</h2></div>
-          <div className="album-qr-card">
-            <div className="album-qr-paper">
-              <span>A <i>&</i> C</span>
-              <small>Nosso casamento</small>
-              <h3>Compartilhe seus momentos</h3>
-              <p>Aponte a câmera, abra o álbum e envie as fotos e os vídeos que você registrar hoje.</p>
-              {siteUrl && <QRCodeSVG value={siteUrl} size={194} level="H" marginSize={2} fgColor="#1f4437" bgColor="#fbfaf5" />}
-              <strong>Escaneie e participe</strong>
-            </div>
-            <div className="album-qr-actions">
-              <button className="button button--secondary" type="button" onClick={() => window.print()}><Printer /> Imprimir cartão</button>
-              <button className="button" type="button" onClick={() => void navigator.clipboard.writeText(siteUrl).then(() => setSuccess("Link do álbum copiado."))}>Copiar link</button>
-            </div>
-          </div>
+        <article className="admin-panel album-admin-qr">
+          <div className="admin-panel-header"><h2><QrCode /> Convites individuais</h2></div>
+          <p>O álbum exige o link ou QR exclusivo de cada convite. Gere e distribua os acessos na lista de convidados.</p>
+          <a className="button" href="/admin/convidados">Gerar QR por convite</a>
         </article>
 
         <article className="admin-panel album-admin-control">
@@ -561,9 +552,9 @@ export default function AdminAlbumPage() {
         <div className="admin-panel-header album-review-heading">
           <div><h2>Conteúdo do álbum</h2><span>No álbum, o mais recente desta ordem aparece primeiro.</span></div>
           <div className="album-review-filters">
-            {(["APPROVED", "ALL"] as Filter[]).map((value) => (
-              <button key={value} type="button" className={filter === value ? "is-active" : ""} onClick={() => setFilter(value)}>
-                {{ APPROVED: "No álbum", ALL: "Todas" }[value]}
+            {(["APPROVED", "PENDING", "REJECTED", "ALL"] as Filter[]).map((value) => (
+              <button key={value} type="button" className={filter === value ? "is-active" : ""} onClick={() => { setPage(0); setFilter(value); }}>
+                {{ APPROVED: "No álbum", PENDING: "Aguardando aprovação", REJECTED: "Despublicadas", ALL: "Todas" }[value]}
               </button>
             ))}
           </div>
@@ -648,6 +639,8 @@ export default function AdminAlbumPage() {
           <div className="empty-state"><Images /><h3>O álbum ainda está vazio.</h3><p>As fotos, os vídeos dos convidados e o que vocês publicarem aparecem aqui.</p></div>
         )}
       </section>
+
+      <PageNavigation page={page} totalPages={totalPages} disabled={loading || !!working} onChange={setPage} />
 
       <section className="admin-panel album-comment-review">
         <div className="admin-panel-header"><div><h2>Comentários para revisar</h2><span>Links e conteúdos suspeitos ficam retidos automaticamente.</span></div></div>

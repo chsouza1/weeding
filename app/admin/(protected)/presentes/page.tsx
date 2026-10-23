@@ -1,5 +1,6 @@
 "use client";
 
+import { allowedMediaUrl } from "@/lib/media-url";
 import { adminApiFetch } from "@/lib/api";
 import { type PrepareResponse, compressPhoto, declaration, sendToStorage } from "@/lib/direct-upload";
 import { formatCurrency } from "@/lib/format";
@@ -17,6 +18,7 @@ import {
 import { type FormEvent, useEffect, useState } from "react";
 
 type GiftForm = {
+  version?: number;
   id?: string;
   name: string;
   description: string;
@@ -51,6 +53,7 @@ const emptyForm: GiftForm = {
 
 const toForm = (gift: Gift): GiftForm => ({
   id: gift.id,
+  version: gift.version,
   name: gift.name,
   description: gift.description ?? "",
   price: String(gift.price),
@@ -137,7 +140,7 @@ export default function AdminGiftsPage() {
       void adminApiFetch<void>(
         `admin/media/images?publicId=${encodeURIComponent(unusedUploadPublicId)}`,
         { method: "DELETE" },
-      ).catch(() => undefined);
+      ).catch(() => setError("Não foi possível agendar a limpeza. O arquivo ficará para a rotina de uploads órfãos."));
     }
   }
 
@@ -185,7 +188,9 @@ export default function AdminGiftsPage() {
     setError("");
     setSuccess("");
     try {
+      if (!allowedMediaUrl(form.imageUrl.trim(), window.location.origin)) throw new Error("Use uma imagem deste site ou do Cloudflare R2, ou envie o arquivo.");
       const body = {
+        version: form.version,
         name: form.name,
         description: form.description || null,
         price: Number(form.price.replace(",", ".")),
@@ -199,7 +204,7 @@ export default function AdminGiftsPage() {
         externalUrl: form.receiptType === "LOJA_EXTERNA" ? form.externalUrl : null,
         partnerStore: form.receiptType === "LOJA_EXTERNA" ? form.partnerStore : null,
       };
-      const gift = await adminApiFetch<Gift>(
+      await adminApiFetch<Gift>(
         form.id ? `admin/gifts/${form.id}` : "admin/gifts",
         {
           method: form.id ? "PUT" : "POST",
@@ -207,15 +212,6 @@ export default function AdminGiftsPage() {
         },
       );
 
-      if (
-        originalImagePublicId &&
-        originalImagePublicId !== gift.imagePublicId
-      ) {
-        await adminApiFetch<void>(
-          `admin/media/images?publicId=${encodeURIComponent(originalImagePublicId)}`,
-          { method: "DELETE" },
-        ).catch(() => undefined);
-      }
       setSuccess(form.id ? "Presente atualizado." : "Presente adicionado.");
       setForm(null);
       await loadGifts();
@@ -430,9 +426,9 @@ export default function AdminGiftsPage() {
                         imagePublicId: "",
                       })
                     }
-                    placeholder="https://exemplo.com/imagem.jpg"
+                    placeholder="https://seu-bucket.r2.cloudflarestorage.com/..."
                   />
-                  <small>Use um endereço HTTPS que abra diretamente a imagem.</small>
+                  <small>Use um endereço deste site ou do Cloudflare R2. Para outros domínios, envie o arquivo.</small>
                 </label>
               )}
 
@@ -450,7 +446,7 @@ export default function AdminGiftsPage() {
                         void adminApiFetch<void>(
                           `admin/media/images?publicId=${encodeURIComponent(unused)}`,
                           { method: "DELETE" },
-                        ).catch(() => undefined);
+                        ).catch(() => setError("Não foi possível agendar a limpeza. O arquivo ficará para a rotina de uploads órfãos."));
                       }
                     }}
                   >
