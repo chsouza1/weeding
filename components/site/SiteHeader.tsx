@@ -23,7 +23,7 @@ export function SiteHeader({ light = false }: { light?: boolean }) {
   return (
     <header className={`site-header ${light ? "site-header--light" : ""}`}>
       <Link href="/" className="brand-mark" aria-label="Início">
-        <span className="brand-monogram event-monogram" aria-label={names}>{settings ? `${settings.brideName[0]} e ${settings.groomName[0]}` : "♡"}</span>
+        <span className="brand-monogram event-monogram" aria-label={names}>{settings ? `${settings.brideName[0]} E ${settings.groomName[0]}` : "♡"}</span>
       </Link>
 
       <nav className="desktop-nav" aria-label="Navegação principal">

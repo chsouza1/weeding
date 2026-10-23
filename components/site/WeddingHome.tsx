@@ -30,7 +30,7 @@ export function WeddingHome() {
     (gift) => (gift.category ?? "TRADICIONAL") === "TRADICIONAL",
   );
   const initials = settings
-    ? `${settings.brideName.charAt(0)} e ${settings.groomName.charAt(0)}`
+    ? `${settings.brideName.charAt(0)} E ${settings.groomName.charAt(0)}`
     : "";
   const detailsWaiting = !settings;
 
@@ -69,7 +69,7 @@ export function WeddingHome() {
           ) : (
             <h1>
               <span>{settings.brideName}</span>
-              <i>e</i>
+              <i>E</i>
               <span>{settings.groomName}</span>
             </h1>
           )}
