@@ -263,11 +263,28 @@ img {
   min-height: 680px;
   flex-direction: column;
   overflow: hidden;
-  background:
-    linear-gradient(90deg, rgba(14, 38, 30, 0.82), rgba(14, 38, 30, 0.24) 58%, rgba(14, 38, 30, 0.08)),
-    linear-gradient(0deg, rgba(14, 38, 30, 0.36), transparent 45%),
-    var(--hero-image) center 54% / cover no-repeat;
+  background: #0e261e;
   color: white;
+}
+
+.hero-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 54%;
+}
+
+.home-hero--portrait .hero-photo {
+  left: auto;
+  width: 72%;
+  object-position: center 42%;
+}
+
+.home-hero--portrait .hero-copy {
+  max-width: 58%;
+  padding-right: 0;
 }
 
 .home-hero--paper {
@@ -285,11 +302,20 @@ img {
 
 .hero-wash {
   position: absolute;
+  z-index: 1;
   inset: 0;
   background:
+    linear-gradient(90deg, rgba(14, 38, 30, 0.82), rgba(14, 38, 30, 0.24) 58%, rgba(14, 38, 30, 0.08)),
+    linear-gradient(0deg, rgba(14, 38, 30, 0.36), transparent 45%),
     radial-gradient(circle at 76% 24%, rgba(252, 247, 225, 0.13), transparent 26%),
     linear-gradient(115deg, rgba(164, 179, 143, 0.09), transparent 48%);
   pointer-events: none;
+}
+
+.home-hero--portrait .hero-wash {
+  background:
+    linear-gradient(90deg, #0e261e 20%, rgba(14, 38, 30, 0.94) 33%, rgba(14, 38, 30, 0.66) 47%, rgba(14, 38, 30, 0.08) 73%),
+    linear-gradient(0deg, rgba(14, 38, 30, 0.4), transparent 40%);
 }
 
 .home-hero .site-header {
@@ -3510,6 +3536,36 @@ img {
   .hero-copy {
     max-width: 100%;
     padding: 22px 24px 104px;
+  }
+
+  .home-hero--portrait .hero-photo {
+    width: 100%;
+    object-position: center 35%;
+  }
+
+  .home-hero--portrait .hero-wash {
+    background: linear-gradient(0deg, rgba(14, 38, 30, 0.96), rgba(14, 38, 30, 0.78) 30%, rgba(14, 38, 30, 0.32) 52%, rgba(14, 38, 30, 0.04) 80%);
+  }
+
+  .home-hero--portrait .hero-copy {
+    max-width: 100%;
+    justify-content: flex-end;
+    padding: 22px 24px 84px;
+  }
+
+  .home-hero--portrait .hero-kicker {
+    margin-bottom: 12px;
+    font-size: 34px;
+  }
+
+  .home-hero--portrait .hero-copy h1 {
+    font-size: clamp(46px, 13.3vw, 58px);
+    line-height: 1.08;
+  }
+
+  .home-hero--portrait .hero-rule {
+    margin-top: 22px;
+    margin-bottom: 16px;
   }
 
   .hero-kicker {

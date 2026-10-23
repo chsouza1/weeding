@@ -50,6 +50,7 @@ test("renderiza a página do casamento no servidor", async (t) => {
   assert.match(html, /Carlos/i);
   assert.match(html, /Lista de presentes/i);
   assert.match(html, /casorio-monogram\.png/i);
+  assert.match(html, /class="home-hero home-hero--paper"/);
   assert.doesNotMatch(html, /country-sunset-hero\.png/i);
   assert.match(html, /class="hero-copy"/i);
   assert.match(html, /Nós vamos nos casar/i);
@@ -57,6 +58,20 @@ test("renderiza a página do casamento no servidor", async (t) => {
   assert.match(html, /Paróquia São Pedro do Umbará/i);
   assert.doesNotMatch(html, /entre o céu e o campo/i);
   assert.doesNotMatch(html, /Your site is taking shape|codex-preview/i);
+});
+
+test("foto cadastrada aparece somente na capa e preserva a igreja e o horário configurado", async (t) => {
+  const photo = "https://example.r2.cloudflarestorage.com/photos/capa-casal.jpg";
+  const response = await render(t, "/", { ...event, heroImageUrl: photo, eventTime: "13:00:00" });
+  const html = await response.text();
+  assert.match(html, /<img[^>]*class="hero-photo"[^>]*src="https:\/\/example\.r2\.cloudflarestorage\.com\/photos\/capa-casal\.jpg"/);
+  assert.match(html, /alt="Annelise e Carlos"/);
+  assert.match(html, /class="hero-copy"/);
+  assert.doesNotMatch(html, /class="home-hero home-hero--paper"/);
+  assert.doesNotMatch(html, /class="hero-monogram"/);
+  assert.match(html, /Cerimônia às <!-- -->13:00/);
+  const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(css, /url\("\/images\/paroquia-sao-pedro-umbara-hd\.png"\)/);
 });
 
 test("inclui metadados sociais e remove o preview inicial", async (t) => {

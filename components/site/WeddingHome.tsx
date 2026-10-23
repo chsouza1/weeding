@@ -7,7 +7,7 @@ import type { Gift } from "@/lib/types";
 import { useBackendQuery } from "@/lib/use-backend-query";
 import { ArrowDown, ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { type CSSProperties } from "react";
+import { useState } from "react";
 import { BackendWait } from "./BackendWait";
 import { Countdown } from "./Countdown";
 import { GiftCard } from "./GiftCard";
@@ -22,6 +22,8 @@ export function WeddingHome() {
   const { data: gifts, waiting: giftsWaiting } = useBackendQuery<Gift[]>("public/gifts");
 
   const heroImage = settings?.heroImageUrl?.trim() || "";
+  const [heroSize, setHeroSize] = useState<{ src: string; portrait: boolean } | null>(null);
+  const portraitHero = heroSize?.src === heroImage && heroSize.portrait;
   const story = settings?.coupleStory?.trim() ?? "";
   const showStory = story.length > 0 && story !== STORY_PLACEHOLDER;
   const traditionalGifts = (gifts ?? []).filter(
@@ -36,13 +38,22 @@ export function WeddingHome() {
     <main>
       <SiteHeader />
       <section
-        className={`home-hero ${heroImage ? "" : "home-hero--paper"}`}
-        style={
-          heroImage
-            ? ({ "--hero-image": `url("${heroImage}")` } as CSSProperties)
-            : undefined
-        }
+        className={`home-hero ${heroImage ? (portraitHero ? "home-hero--portrait" : "") : "home-hero--paper"}`}
       >
+        {heroImage && (
+          // A imagem mantém a proporção original; o enquadramento depende da orientação.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            className="hero-photo"
+            src={heroImage}
+            alt={coupleNames(settings)}
+            fetchPriority="high"
+            onLoad={(event) => {
+              const image = event.currentTarget;
+              setHeroSize({ src: heroImage, portrait: image.naturalHeight > image.naturalWidth });
+            }}
+          />
+        )}
         {heroImage && <div className="hero-wash" aria-hidden="true" />}
         <div className="hero-copy">
           {!heroImage && (

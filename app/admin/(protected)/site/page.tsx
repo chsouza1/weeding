@@ -2,7 +2,7 @@
 
 import { useEventSettings } from "@/components/site/EventProvider";
 import { adminApiFetch } from "@/lib/api";
-import { type PrepareResponse, compressPhoto, declaration, sendToStorage } from "@/lib/direct-upload";
+import { MAX_PHOTO_BYTES, type PrepareResponse, compressPhoto, declaration, sendToStorage } from "@/lib/direct-upload";
 import type { MediaUpload, SiteSettings } from "@/lib/types";
 import { ImagePlus, LoaderCircle, X } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
@@ -61,7 +61,7 @@ export default function AdminSitePage() {
     setUploading(true);
     setError("");
     try {
-      const image = await compressPhoto(file, { maxEdge: 2400, quality: 0.86, maxSourceBytes: 40 * 1024 * 1024 });
+      const image = await compressPhoto(file, { maxEdge: 2400, quality: 0.86, maxSourceBytes: MAX_PHOTO_BYTES });
       const prepared = await adminApiFetch<PrepareResponse>("admin/media/uploads", {
         method: "POST",
         body: JSON.stringify({
@@ -292,11 +292,11 @@ export default function AdminSitePage() {
                 <strong>
                   {uploading ? "Enviando a foto..." : "Escolher imagem de capa"}
                 </strong>
-                <span>Fotos de até 20 MB. Use uma fotografia horizontal.</span>
+                <span>JPG, PNG ou WEBP de até 20 MB. Aceita fotos horizontais ou verticais.</span>
               </span>
             )}
             <small>
-              Sem uma imagem cadastrada, o site usa a fotografia editorial padrão.
+              A foto é comprimida para até 2400 px. Sem imagem cadastrada, a capa mantém o fundo em papel e o monograma.
             </small>
           </label>
         </div>
