@@ -22,6 +22,8 @@ export function WeddingHome() {
   const { data: gifts, waiting: giftsWaiting } = useBackendQuery<Gift[]>("public/gifts");
 
   const heroImage = settings?.heroImageUrl?.trim() || "";
+  const welcomeImage = settings?.welcomeImageUrl?.trim() || "";
+  const closingImage = settings?.closingImageUrl?.trim() || "";
   const [heroSize, setHeroSize] = useState<{ src: string; portrait: boolean } | null>(null);
   const portraitHero = heroSize?.src === heroImage && heroSize.portrait;
   const story = settings?.coupleStory?.trim() ?? "";
@@ -82,24 +84,30 @@ export function WeddingHome() {
         </a>
       </section>
 
-      <section className="host-letter" aria-label="Recado dos noivos">
-        <p>
-          Criamos esse site para compartilhar com vocês os detalhes da
-          organização do nosso casamento. Estamos muito felizes e contamos com
-          a presença de todos no nosso grande dia!
-        </p>
-        <p>
-          Ah, é importante também confirmar sua presença. Para isto contamos
-          com sua ajuda clicando no menu{" "}
-          <Link href="/rsvp">“Confirme sua Presença”</Link>.
-        </p>
-        <p>
-          Para nos presentear, escolha qualquer item da{" "}
-          <Link href="/presentes">Lista de Casamento</Link>, seja um item de
-          algum dos sites disponíveis aqui. Fiquem à vontade!
-        </p>
-        <p>Aguardamos vocês no nosso grande dia!</p>
-        <p className="signature">{coupleNames(settings)}</p>
+      <section className={`host-letter${welcomeImage ? " host-letter--photo" : ""}`} aria-label="Recado dos noivos">
+        {welcomeImage && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className="host-letter-photo" src={welcomeImage} alt={coupleNames(settings)} loading="lazy" />
+        )}
+        <div className="host-letter-copy">
+          <p>
+            Criamos esse site para compartilhar com vocês os detalhes da
+            organização do nosso casamento. Estamos muito felizes e contamos com
+            a presença de todos no nosso grande dia!
+          </p>
+          <p>
+            Ah, é importante também confirmar sua presença. Para isto contamos
+            com sua ajuda clicando no menu{" "}
+            <Link href="/rsvp">“Confirme sua Presença”</Link>.
+          </p>
+          <p>
+            Para nos presentear, escolha qualquer item da{" "}
+            <Link href="/presentes">Lista de Casamento</Link>, seja um item de
+            algum dos sites disponíveis aqui. Fiquem à vontade!
+          </p>
+          <p>Aguardamos vocês no nosso grande dia!</p>
+          <p className="signature">{coupleNames(settings)}</p>
+        </div>
       </section>
 
       <section className="welcome-section">
@@ -215,7 +223,11 @@ export function WeddingHome() {
         </Link>
       </section>
 
-      <section className="closing-section">
+      <section className={`closing-section${closingImage ? " closing-section--photo" : ""}`}>
+        {closingImage && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className="closing-photo" src={closingImage} alt={coupleNames(settings)} loading="lazy" />
+        )}
         <p className="eyebrow">{settings ? formatDate(settings.eventDate) : ""}</p>
         <h2>
           Esperamos <i>você.</i>

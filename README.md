@@ -52,6 +52,15 @@ credenciais de administrador configuradas no backend.
 
 ## Integração
 
+Em **Admin → Conteúdo do site**, as fotos são cadastradas separadamente:
+**Imagem principal**, **Foto do recado dos noivos** (abaixo da capa) e
+**Foto do final do site** (bloco “Esperamos você”). Escolha JPG, PNG ou WEBP de
+até 20 MB e clique em **Salvar alterações**. O navegador comprime a foto para
+até 2400 px e envia ao R2 pelo fluxo existente. Fotos verticais são aceitas.
+Sem foto nas duas novas posições, as seções mantêm o visual anterior; as imagens
+não são publicadas no álbum. Para habilitar esses campos, publique primeiro o
+backend com a migration V25 e depois o frontend atualizado.
+
 - conteúdo público: `/api/v1/public/**`
 - autenticação e painel: `/api/v1/admin/**`
 - Pix: `POST /api/v1/checkout/pix`

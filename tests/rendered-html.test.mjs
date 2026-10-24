@@ -51,6 +51,7 @@ test("renderiza a página do casamento no servidor", async (t) => {
   assert.match(html, /Lista de presentes/i);
   assert.match(html, /casorio-monogram\.png/i);
   assert.match(html, /class="home-hero home-hero--paper"/);
+  assert.doesNotMatch(html, /class="host-letter-photo"|class="closing-photo"/);
   assert.doesNotMatch(html, /country-sunset-hero\.png/i);
   assert.match(html, /class="hero-copy"/i);
   assert.match(html, /Nós vamos nos casar/i);
@@ -72,6 +73,35 @@ test("foto cadastrada aparece somente na capa e preserva a igreja e o horário c
   assert.match(html, /Cerimônia às <!-- -->13:00/);
   const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
   assert.match(css, /url\("\/images\/paroquia-sao-pedro-umbara-hd\.png"\)/);
+});
+
+test("fotos do recado e do final são independentes da capa e mantêm o conteúdo", async (t) => {
+  const welcomeImageUrl = "https://example.r2.cloudflarestorage.com/photos/recado.jpg";
+  const closingImageUrl = "https://example.r2.cloudflarestorage.com/photos/final.jpg";
+  const response = await render(t, "/", { ...event, welcomeImageUrl, closingImageUrl });
+  const html = await response.text();
+  assert.match(html, /class="host-letter host-letter--photo"/);
+  assert.match(html, /class="host-letter-photo"[^>]*src="https:\/\/example\.r2\.cloudflarestorage\.com\/photos\/recado\.jpg"/);
+  assert.match(html, /class="closing-section closing-section--photo"/);
+  assert.match(html, /class="closing-photo"[^>]*src="https:\/\/example\.r2\.cloudflarestorage\.com\/photos\/final\.jpg"/);
+  assert.match(html, /class="home-hero home-hero--paper"/);
+  assert.match(html, /Criamos esse site/);
+  assert.match(html, /Esperamos <i>você\.<\/i>/);
+  assert.match(html, /Confirmar presença/);
+});
+
+test("cada foto adicional pode ficar vazia sem ocultar a outra", async (t) => {
+  for (const welcome of [true, false]) {
+    const response = await render(t, "/", { ...event,
+      welcomeImageUrl: welcome ? "https://example.r2.cloudflarestorage.com/recado.jpg" : null,
+      closingImageUrl: welcome ? null : "https://example.r2.cloudflarestorage.com/final.jpg",
+    });
+    const html = await response.text();
+    assert.equal(html.includes('class="host-letter-photo"'), welcome);
+    assert.equal(html.includes('class="closing-photo"'), !welcome);
+    assert.match(html, /Recado dos noivos/);
+    assert.match(html, /Esperamos/);
+  }
 });
 
 test("inclui metadados sociais e remove o preview inicial", async (t) => {

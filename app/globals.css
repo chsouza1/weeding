@@ -470,6 +470,25 @@ img {
   margin: 28px auto 0;
 }
 
+.host-letter--photo {
+  display: grid;
+  max-width: 1180px;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: clamp(32px, 5vw, 74px);
+  text-align: left;
+}
+
+.host-letter--photo .host-letter-photo {
+  width: 100%;
+  height: auto;
+  max-height: 680px;
+  aspect-ratio: 2 / 3;
+  margin: 0;
+  object-fit: cover;
+  object-position: center 40%;
+}
+
 .welcome-section {
   display: grid;
   max-width: 1180px;
@@ -1305,6 +1324,50 @@ img {
   max-width: 46ch;
   margin: 22px 0 36px;
   color: var(--ink-soft);
+}
+
+.closing-section--photo {
+  position: relative;
+  min-height: 640px;
+  align-items: flex-start;
+  overflow: hidden;
+  background: #0e261e;
+  padding-inline: clamp(24px, 8vw, 124px);
+  text-align: left;
+}
+
+.closing-section--photo .closing-photo {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 68%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+}
+
+.closing-section--photo::before {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(90deg, #0e261e 20%, rgba(14, 38, 30, 0.94) 33%, rgba(14, 38, 30, 0.66) 47%, rgba(14, 38, 30, 0.08) 73%);
+  content: "";
+  pointer-events: none;
+}
+
+.closing-section--photo > :not(.closing-photo) {
+  position: relative;
+  z-index: 2;
+  max-width: min(46ch, 48%);
+}
+
+.closing-section--photo h2,
+.closing-section--photo > p:not(.eyebrow) {
+  color: var(--paper);
+}
+
+.closing-section--photo .button {
+  background: var(--paper);
+  color: var(--forest);
 }
 
 /* Footer */
@@ -3522,6 +3585,29 @@ img {
 }
 
 @media (max-width: 600px) {
+  .host-letter--photo {
+    grid-template-columns: 1fr;
+  }
+
+  .closing-section--photo {
+    min-height: 760px;
+    justify-content: flex-end;
+    padding-top: 360px;
+  }
+
+  .closing-section--photo .closing-photo {
+    width: 100%;
+    object-position: center 35%;
+  }
+
+  .closing-section--photo::before {
+    background: linear-gradient(0deg, rgba(14, 38, 30, 0.98), rgba(14, 38, 30, 0.84) 35%, rgba(14, 38, 30, 0.12) 80%);
+  }
+
+  .closing-section--photo > :not(.closing-photo) {
+    max-width: 100%;
+  }
+
   .home-hero {
     height: min(760px, 100svh);
     min-height: 640px;

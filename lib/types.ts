@@ -10,6 +10,8 @@ export type SiteSettings = {
   coupleStory: string | null;
   notices: string | null;
   heroImageUrl: string | null;
+  welcomeImageUrl?: string | null;
+  closingImageUrl?: string | null;
   contactEmail?: string | null;
   updatedAt?: string;
 };
