@@ -459,6 +459,11 @@ img {
   line-height: 1.85;
 }
 
+.host-letter p.signature {
+  font-size: clamp(30px, 3vw, 38px);
+  line-height: 1.25;
+}
+
 .host-letter .host-letter-intro {
   font-family: var(--font-display), serif;
   font-size: clamp(24px, 2.3vw, 30px);
@@ -1381,9 +1386,9 @@ img {
 }
 
 .footer-logo {
-  width: min(240px, 100%);
+  width: min(96px, 100%);
   height: auto;
-  max-height: 72px;
+  max-height: 96px;
   object-fit: contain;
 }
 
