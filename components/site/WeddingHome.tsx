@@ -7,15 +7,13 @@ import type { Gift } from "@/lib/types";
 import { useBackendQuery } from "@/lib/use-backend-query";
 import { ArrowDown, ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { BackendWait } from "./BackendWait";
 import { Countdown } from "./Countdown";
 import { GiftCard } from "./GiftCard";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 import { Reveal } from "@/components/motion/Reveal";
-
-const STORY_PLACEHOLDER = "Nossa história será contada aqui.";
 
 export function WeddingHome() {
   const { settings } = useEventSettings();
@@ -26,8 +24,12 @@ export function WeddingHome() {
   const closingImage = settings?.closingImageUrl?.trim() || "";
   const [heroSize, setHeroSize] = useState<{ src: string; portrait: boolean } | null>(null);
   const portraitHero = heroSize?.src === heroImage && heroSize.portrait;
-  const story = settings?.coupleStory?.trim() ?? "";
-  const showStory = story.length > 0 && story !== STORY_PLACEHOLDER;
+  const updateHeroSize = useCallback((image: HTMLImageElement | null) => {
+    if (!image?.complete || !image.naturalWidth) return;
+    const portrait = image.naturalHeight > image.naturalWidth;
+    setHeroSize((current) => current?.src === heroImage && current.portrait === portrait
+      ? current : { src: heroImage, portrait });
+  }, [heroImage]);
   const traditionalGifts = (gifts ?? []).filter(
     (gift) => (gift.category ?? "TRADICIONAL") === "TRADICIONAL",
   );
@@ -46,14 +48,12 @@ export function WeddingHome() {
           // A imagem mantém a proporção original; o enquadramento depende da orientação.
           // eslint-disable-next-line @next/next/no-img-element
           <img
+            ref={updateHeroSize}
             className="hero-photo"
             src={heroImage}
             alt={coupleNames(settings)}
             fetchPriority="high"
-            onLoad={(event) => {
-              const image = event.currentTarget;
-              setHeroSize({ src: heroImage, portrait: image.naturalHeight > image.naturalWidth });
-            }}
+            onLoad={(event) => updateHeroSize(event.currentTarget)}
           />
         )}
         {heroImage && <div className="hero-wash" aria-hidden="true" />}
@@ -90,7 +90,7 @@ export function WeddingHome() {
           <img className="host-letter-photo" src={welcomeImage} alt={coupleNames(settings)} loading="lazy" />
         )}
         <div className="host-letter-copy">
-          <p>
+          <p className="host-letter-intro">
             Criamos esse site para compartilhar com vocês os detalhes da
             organização do nosso casamento. Estamos muito felizes e contamos com
             a presença de todos no nosso grande dia!
@@ -122,13 +122,6 @@ export function WeddingHome() {
           </div>
         )}
       </section>
-
-      {showStory && (
-        <section className="story-section">
-          <p className="eyebrow">a nossa história</p>
-          <p>{story}</p>
-        </section>
-      )}
 
       <section className="event-section" id="detalhes">
         <div className="event-intro">

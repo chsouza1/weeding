@@ -3,14 +3,14 @@
 import { useEventSettings } from "./EventProvider";
 import { coupleNames } from "@/lib/event-settings";
 import Link from "next/link";
+import Image from "next/image";
 
 export function SiteFooter() {
   const { settings } = useEventSettings();
   return (
     <footer className="site-footer">
-      <div className="footer-monogram" aria-hidden="true">
-        {settings?.brideName[0]} <i>&</i> {settings?.groomName[0]}
-      </div>
+      <Image className="footer-logo" src="/images/anne-carlos-logo.svg"
+        alt={`Logo de ${coupleNames(settings)}`} width={240} height={40} />
       <p>Com carinho, {coupleNames(settings)}</p>
       <div className="footer-links">
         <Link href="/mural">Mural de recados</Link>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Manrope, Pinyon_Script } from "next/font/google";
+import { Cormorant_Garamond, Great_Vibes, Manrope, Pinyon_Script } from "next/font/google";
 import "./globals.css";
 import { getEventSettings } from "@/lib/server-event";
 import { coupleNames, eventTitle } from "@/lib/event-settings";
@@ -21,6 +21,13 @@ const sans = Manrope({
 
 const script = Pinyon_Script({
   variable: "--font-pinyon",
+  subsets: ["latin"],
+  weight: "400",
+  display: "swap",
+});
+
+const welcomeScript = Great_Vibes({
+  variable: "--font-great-vibes",
   subsets: ["latin"],
   weight: "400",
   display: "swap",
@@ -50,7 +57,7 @@ export default async function RootLayout({
   const settings = await getEventSettings();
   return (
     <html lang="pt-BR" suppressHydrationWarning>
-      <body className={`${display.variable} ${sans.variable} ${script.variable}`}><ThemeProvider><EventProvider initialSettings={settings}>{children}</EventProvider></ThemeProvider></body>
+      <body className={`${display.variable} ${sans.variable} ${script.variable} ${welcomeScript.variable}`}><ThemeProvider><EventProvider initialSettings={settings}>{children}</EventProvider></ThemeProvider></body>
     </html>
   );
 }
