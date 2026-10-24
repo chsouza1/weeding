@@ -4,7 +4,7 @@ import { useEventSettings } from "./EventProvider";
 import { coupleNames } from "@/lib/event-settings";
 import Link from "next/link";
 import Image from "next/image";
-import footerLogo from "@/app/apple-icon.png";
+import footerLogo from "@/app/icon-sem-fundo.png";
 
 export function SiteFooter() {
   const { settings } = useEventSettings();
