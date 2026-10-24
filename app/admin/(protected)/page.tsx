@@ -109,14 +109,20 @@ export default function AdminDashboardPage() {
       );
       await loadDashboard();
       setNotice(
-        result.status === "CANCELLED" ? "Pagamento cancelado no Asaas. Agora ele pode ser removido da lista." : "O estado mudou durante o cancelamento. O painel foi atualizado.",
+        result.status === "CANCELLED"
+          ? "Pagamento cancelado no Asaas. Agora ele pode ser removido da lista."
+          : result.status === "EXPIRED"
+            ? "Este pagamento já expirou. Agora ele pode ser removido da lista."
+            : "O estado mudou durante o cancelamento. O painel foi atualizado.",
       );
     } catch (reason) {
-      setError(
-        reason instanceof Error
-          ? reason.message
-          : "Não foi possível cancelar o pagamento.",
-      );
+      const message = reason instanceof Error ? reason.message : "Não foi possível cancelar o pagamento.";
+      setError(message);
+      try {
+        await loadDashboard();
+      } catch {
+        setError(`${message} Não foi possível atualizar os dados. Recarregue o painel.`);
+      }
     } finally {
       setWorkingId(null);
     }
