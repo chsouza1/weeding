@@ -8,7 +8,7 @@
 | Tipos de convite | Implementado | Convite Físico, Convite Virtual e Não definido; criação, edição individual, filtro, exportação e importação CSV. |
 | Papel do envelope | Implementado | Textura adamascada pérola champanhe, imagem local otimizada em WebP. |
 | Interior | Implementado | Texto e hierarquia do arquivo enviado pelo Drive, com quebras responsivas; nomes, data, horário e locais vêm da configuração do evento. |
-| Renda | Implementado | Ornamento vetorial discreto nas laterais da folha. |
+| Renda | Implementado | Contorno vetorial vazado por fora dos quatro lados da folha, com largura responsiva de 12–18 px e 50% de opacidade. |
 | Selo | Implementado | Arte original da Sagrada Família em relevo dourado, apenas no envelope. |
 | Abertura | Implementado | Aba em perspectiva, saída da folha, conteúdo gradual e brilho discreto; suporte a teclado e movimento reduzido. |
 | Modo escuro | Corrigido | Campos de integrantes, selects, autofill, estados, filtros e ações do álbum administrativo e avisos do login. |

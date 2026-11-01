@@ -125,7 +125,7 @@ try {
     assert.match(await page.locator(".invitation-art").innerText(), /Com a benção de Deus e de seus pais/);
     assert.match(await page.locator(".invitation-date").innerText(), /10 de Abril de 2027, às 16:00/);
     assert.match(await page.locator(".invitation-locations").innerText(), /Chácara dos Armin, Mandirituba-PR/);
-    await noOverflow(page, `open ${width}`); await screenshot(page.locator(".invitation-art"), `convite-${width}.png`);
+    await noOverflow(page, `open ${width}`); await screenshot(page.locator(".invitation-paper-wrap"), `convite-${width}.png`);
     await page.locator(".guide-destination").nth(1).click();
     assert.equal(await page.getByRole("link", { name: "Google Maps", exact: true }).getAttribute("href"), map);
     assert.match(await page.locator(".guide-map iframe").getAttribute("src"), /-25.8640003%2C-49.3168478/);

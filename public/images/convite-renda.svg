@@ -1,8 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="48" height="96" viewBox="0 0 48 96">
-<g fill="none" stroke="#bba580" stroke-linecap="round">
-<path d="M3 0V96M7 0V96M11 0C48 8 48 40 11 48C48 56 48 88 11 96" stroke-width=".8"/>
-<path d="M11 0C24 4 27 12 11 24C27 36 24 44 11 48C24 52 27 60 11 72C27 84 24 92 11 96M11 0V96" stroke-width=".5"/>
-<path d="M11 8L35 24L11 40M11 16L25 24L11 32M11 56L35 72L11 88M11 64L25 72L11 80" stroke-width=".6"/>
-<circle cx="36" cy="24" r="2.5"/><circle cx="36" cy="72" r="2.5"/>
-<path d="M14 5L38 17M14 43L38 31M14 53L38 65M14 91L38 79" stroke-dasharray="1 2" stroke-width="1"/>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+  <defs>
+    <g id="edge" fill="none" stroke="#a68d65" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M24 23H216M24 20H216" stroke-width=".65"/>
+      <g id="scallop">
+        <path d="M24 20C25 10 28 3 36 3S47 10 48 20M24 20C28 13 30 8 36 8S44 13 48 20" stroke-width=".8"/>
+        <path d="M26 19L36 8L46 19M29 20L36 12L43 20M32 20L36 16L40 20" stroke-width=".45"/>
+        <path d="M32 5C31 2 34 1 36 3C38 1 41 2 40 5M27 10C23 8 24 5 28 6M45 10C49 8 48 5 44 6" stroke="#f8f3e6" stroke-width="1.8"/>
+        <circle cx="36" cy="5" r="1.15" fill="#fbf7ed" stroke-width=".45"/>
+        <circle cx="25" cy="17" r=".8" fill="#fbf7ed" stroke-width=".4"/>
+        <circle cx="47" cy="17" r=".8" fill="#fbf7ed" stroke-width=".4"/>
+      </g>
+      <use href="#scallop" x="24"/><use href="#scallop" x="48"/>
+      <use href="#scallop" x="72"/><use href="#scallop" x="96"/>
+      <use href="#scallop" x="120"/><use href="#scallop" x="144"/>
+      <use href="#scallop" x="168"/>
+    </g>
+    <g id="corner" fill="none" stroke="#a68d65" stroke-linecap="round">
+      <path d="M23 24C23 14 20 8 13 8C5 8 4 14 8 18C12 22 18 22 24 23M20 24C19 17 17 12 13 12C9 12 9 16 12 17C15 18 18 20 20 24" stroke-width=".75"/>
+      <path d="M8 18C4 20 2 17 5 14M13 8C11 4 14 2 17 5M8 8L6 6" stroke="#f8f3e6" stroke-width="1.8"/>
+      <circle cx="8" cy="8" r="1.2" fill="#fbf7ed" stroke-width=".45"/>
+    </g>
+  </defs>
+  <use href="#edge"/>
+  <use href="#edge" transform="rotate(90 120 120)"/>
+  <use href="#edge" transform="rotate(180 120 120)"/>
+  <use href="#edge" transform="rotate(270 120 120)"/>
+  <use href="#corner"/>
+  <use href="#corner" transform="rotate(90 120 120)"/>
+  <use href="#corner" transform="rotate(180 120 120)"/>
+  <use href="#corner" transform="rotate(270 120 120)"/>
+</svg>
