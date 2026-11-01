@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate } from "node:timers/promises";
+import { guideCopy, guideLink, guideText, invitationGuide } from "../lib/invitation-guide.ts";
 import { confirmedPeople } from "../lib/guest-count.ts";
 import { exportGuestsCsv, importGuestsCsv } from "../lib/guest-csv.ts";
 import { allowedMediaUrl } from "../lib/media-url.ts";
@@ -125,4 +126,33 @@ test("rota da recepção usa o destino exato e não o centro da câmera do Maps"
     assert.equal(allowedReceptionMapUrl(url), false);
     assert.equal(mapUrl("Chácara", url), mapUrl("Chácara"));
   }
+});
+
+
+test("convite antigo mantém as orientações atuais e uma lista apagada não reaparece", () => {
+  assert.equal(invitationGuide({}).attireTitle, "Esporte fino");
+  assert.equal(invitationGuide(null).rules.length, 2);
+  const edited = { attireTitle: "", attireDescription: "", attireNote: "", rulesTitle: "Orientações", rules: [] };
+  const shown = invitationGuide({ invitationGuide: edited });
+  assert.equal(shown.attireTitle, ""); assert.deepEqual(shown.rules, []);
+});
+
+
+test("textos vazios, ordem e visibilidade personalizados não retornam aos padrões", () => {
+  const saved = { ...invitationGuide(null), copy: { title: "Nossa celebração", attireLabel: "", attireMenuLabel: "Roupa" },
+    sections: [...invitationGuide(null).sections].reverse().map((block) => ({ ...block, visible: block.id !== "PHOTO" })), openFirstRule: false, attireFirst: false };
+  const guide = invitationGuide({ invitationGuide: saved });
+  assert.equal(guide.copy.title, "Nossa celebração"); assert.equal(guide.copy.attireLabel, "");
+  assert.deepEqual(guide.sections, saved.sections); assert.equal(guide.openFirstRule, false); assert.equal(guide.attireFirst, false);
+});
+
+test("personalização de textos substitui somente os marcadores conhecidos", () => {
+  const values = { convidado: "Maria", casal: "Annelise e Carlos", horario: "16:00", acompanhantes: " e 1 acompanhante" };
+  assert.equal(guideText("Olá, {convidado}! {casal} espera você às {horario}. {outro}", values), "Olá, Maria! Annelise e Carlos espera você às 16:00. {outro}");
+  assert.equal(guideCopy(invitationGuide(null).copy, values).greeting, "Para Maria, com carinho.");
+});
+
+test("links de regras aceitam HTTPS e rejeitam execução de código e credenciais", () => {
+  assert.equal(guideLink("https://example.com/rota"), "https://example.com/rota");
+  for (const url of [null, "", "javascript:alert(1)", "http://example.com", "https://user:pass@example.com", "https://"]) assert.equal(guideLink(url), null);
 });

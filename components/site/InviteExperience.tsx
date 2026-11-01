@@ -1,6 +1,7 @@
 "use client";
 
 import { useEventSettings } from "./EventProvider";
+import { guideCopy, invitationGuide } from "@/lib/invitation-guide";
 import { apiFetch } from "@/lib/api";
 import type { RsvpGuest } from "@/lib/types";
 import { ArrowLeft, LoaderCircle } from "lucide-react";
@@ -106,18 +107,22 @@ export function InviteExperience() {
     );
   }
 
+  const guide = invitationGuide(settings);
+  const copy = guideCopy(guide.copy, { convidado: guest.name, casal: settings ? `${settings.brideName} e ${settings.groomName}` : "", horario: settings?.eventTime.slice(0, 5) ?? "", acompanhantes: "" });
+  const notesVisible = guide.sections.some((block) => block.id === "NOTES" && block.visible);
+  const directionsVisible = guide.sections.some((block) => block.id === "DIRECTIONS" && block.visible);
   const responded = guest.status !== "PENDENTE";
   const showForm = envelopeOpen && (!responded || editingResponse);
 
   return (
     <main className="invite-page">
       <nav className="invite-nav" aria-label="Seções do convite">
-        <Link href="/">
-          <ArrowLeft /> Site dos noivos
-        </Link>
-        {envelopeOpen && <a href="#traje">Traje</a>}
-        {envelopeOpen && <a href="#manual">Orientações</a>}
-        {envelopeOpen && <a href="#como-chegar">Como chegar</a>}
+        {copy.homeMenuLabel && <Link href="/">
+          <ArrowLeft /> {copy.homeMenuLabel}
+        </Link>}
+        {envelopeOpen && notesVisible && copy.attireMenuLabel && guide.attireTitle.trim() && <a href="#traje">{copy.attireMenuLabel}</a>}
+        {envelopeOpen && notesVisible && copy.rulesMenuLabel && guide.rules.some((rule) => rule.visible !== false) && <a href="#manual">{copy.rulesMenuLabel}</a>}
+        {envelopeOpen && directionsVisible && copy.directionsMenuLabel && <a href="#como-chegar">{copy.directionsMenuLabel}</a>}
       </nav>
 
       <InteractiveEnvelope

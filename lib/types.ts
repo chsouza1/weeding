@@ -1,3 +1,15 @@
+export type InvitationGuide = {
+  attireTitle: string;
+  attireDescription: string;
+  attireNote: string;
+  rulesTitle: string;
+  rules: { title: string; description: string; linkUrl?: string | null; linkLabel?: string | null; visible?: boolean | null }[];
+  copy?: Record<string, string> | null;
+  sections?: { id: "HEADING" | "PHOTO" | "DIRECTIONS" | "NOTES" | "RESPONSE" | "SIGNATURE"; visible: boolean }[] | null;
+  openFirstRule?: boolean | null;
+  attireFirst?: boolean | null;
+};
+
 export type SiteSettings = {
   version: number;
   brideName: string;
@@ -10,6 +22,7 @@ export type SiteSettings = {
   welcomeMessage: string | null;
   coupleStory: string | null;
   notices: string | null;
+  invitationGuide?: InvitationGuide | null;
   heroImageUrl: string | null;
   welcomeImageUrl?: string | null;
   closingImageUrl?: string | null;

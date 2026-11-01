@@ -1,11 +1,12 @@
 "use client";
 
 import { useEventSettings } from "@/components/site/EventProvider";
+import { guideCopyFields, guideLink, guideSections, invitationGuide } from "@/lib/invitation-guide";
 import { allowedReceptionMapUrl } from "@/lib/event-settings";
 import { adminApiFetch } from "@/lib/api";
 import { MAX_PHOTO_BYTES, type PrepareResponse, compressPhoto, declaration, sendToStorage } from "@/lib/direct-upload";
-import type { MediaUpload, SiteSettings } from "@/lib/types";
-import { ImagePlus, LoaderCircle, X } from "lucide-react";
+import type { InvitationGuide, MediaUpload, SiteSettings } from "@/lib/types";
+import { ArrowDown, ArrowUp, ImagePlus, LoaderCircle, Plus, Trash2, X } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 
 type ImageField = "heroImageUrl" | "welcomeImageUrl" | "closingImageUrl";
@@ -98,10 +99,19 @@ export default function AdminSitePage() {
     }
   }
 
+  const guide = invitationGuide(form);
+  function updateGuide(change: Partial<InvitationGuide>) {
+    setForm((current) => ({ ...current, invitationGuide: { ...invitationGuide(current), ...change } }));
+  }
+
   async function save(event: FormEvent) {
     event.preventDefault();
     if (!allowedReceptionMapUrl(form.receptionMapUrl?.trim() ?? "")) {
       setError("Informe um link HTTPS do Google Maps (www.google.com/maps/ ou maps.app.goo.gl/).");
+      return;
+    }
+    if (guide.rules.some((rule) => rule.linkUrl && !guideLink(rule.linkUrl))) {
+      setError("Informe links HTTPS válidos, sem usuário ou senha nas orientações.");
       return;
     }
     setSaving(true);
@@ -122,6 +132,7 @@ export default function AdminSitePage() {
           welcomeMessage: form.welcomeMessage || null,
           coupleStory: form.coupleStory || null,
           notices: form.notices || null,
+          invitationGuide: guide,
           heroImageUrl: form.heroImageUrl || null,
           welcomeImageUrl: form.welcomeImageUrl || null,
           closingImageUrl: form.closingImageUrl || null,
@@ -154,7 +165,7 @@ export default function AdminSitePage() {
           <div>
             <p>Personalização</p>
             <h1>Conteúdo do site</h1>
-            <span>Atualize nomes, data, locais, história e imagem de capa.</span>
+            <span>Atualize os dados do evento, as fotos e as informações e regras do convite.</span>
           </div>
         </div>
         {error && <div className="admin-alert" role="alert">{error}</div>}
@@ -168,7 +179,7 @@ export default function AdminSitePage() {
         <div>
           <p>Personalização</p>
           <h1>Conteúdo do site</h1>
-          <span>Atualize nomes, data, locais, história e imagem de capa.</span>
+          <span>Atualize os dados do evento, as fotos e as informações e regras do convite.</span>
         </div>
       </div>
 
@@ -285,6 +296,70 @@ export default function AdminSitePage() {
               }
             />
           </label>
+          <fieldset className="admin-field--wide invitation-guide-editor">
+            <legend>Informações e regras do casamento</legend>
+            <p>Edite os textos, a ordem e a visibilidade da área de informações do convite virtual. Os avisos da home continuam no campo “Avisos aos convidados”.</p>
+            <fieldset className="guide-layout-editor">
+              <legend>Blocos: mostrar, ocultar e ordenar</legend>
+              {guide.sections.map((block, index) => <div className="guide-layout-row" key={block.id}>
+                <label><input type="checkbox" checked={block.visible} onChange={(event) => updateGuide({ sections: guide.sections.map((item) => item.id === block.id ? { ...item, visible: event.target.checked } : item) })} /> {guideSections.find((item) => item.id === block.id)?.label}</label>
+                <div className="admin-actions">
+                  {[-1, 1].map((step) => <button key={step} className="icon-button" type="button" disabled={index + step < 0 || index + step >= guide.sections.length} aria-label={`${step < 0 ? "Subir" : "Descer"} bloco ${block.id}`} onClick={() => { const next = [...guide.sections]; [next[index], next[index + step]] = [next[index + step], next[index]]; updateGuide({ sections: next }); }}>{step < 0 ? <ArrowUp /> : <ArrowDown />}</button>)}
+                </div>
+              </div>)}
+              <label className="guide-setting"><input type="checkbox" checked={guide.attireFirst} onChange={(event) => updateGuide({ attireFirst: event.target.checked })} /> Mostrar traje antes das orientações</label>
+              <label className="guide-setting"><input type="checkbox" checked={guide.openFirstRule} onChange={(event) => updateGuide({ openFirstRule: event.target.checked })} /> Abrir a primeira orientação automaticamente</label>
+            </fieldset>
+            <details className="guide-copy-editor">
+              <summary>Editar todos os textos, títulos e nomes do menu</summary>
+              <p>Use {'{convidado}'}, {'{casal}'}, {'{horario}'} e {'{acompanhantes}'} para inserir os dados automaticamente. Deixe um texto vazio quando não quiser exibi-lo.</p>
+              <div className="admin-form-grid">{guideCopyFields.map((field) => <label className="admin-field" key={field.key}>
+                {field.label}
+                <textarea maxLength={2000} value={guide.copy[field.key]} onChange={(event) => updateGuide({ copy: { ...guide.copy, [field.key]: event.target.value } })} />
+              </label>)}</div>
+            </details>
+            <div className="admin-form-grid">
+              <label className="admin-field admin-field--wide">
+                Tipo de traje
+                <input maxLength={160} value={guide.attireTitle} onChange={(event) => updateGuide({ attireTitle: event.target.value })} />
+                <small>Deixe o título vazio para ocultar a seção de traje.</small>
+              </label>
+              <label className="admin-field admin-field--wide">
+                Orientações sobre o traje
+                <textarea maxLength={2000} value={guide.attireDescription} onChange={(event) => updateGuide({ attireDescription: event.target.value })} />
+              </label>
+              <label className="admin-field admin-field--wide">
+                Observação sobre o traje
+                <textarea maxLength={2000} value={guide.attireNote} onChange={(event) => updateGuide({ attireNote: event.target.value })} />
+              </label>
+              <label className="admin-field admin-field--wide">
+                Título das orientações
+                <input required maxLength={160} value={guide.rulesTitle} onChange={(event) => updateGuide({ rulesTitle: event.target.value })} />
+              </label>
+              {guide.rules.map((rule, index) => <fieldset className="admin-field--wide invitation-rule-editor" key={index}>
+                <legend>Orientação {index + 1}</legend>
+                <label className="admin-field">
+                  Título da orientação {index + 1}
+                  <input required maxLength={160} value={rule.title} onChange={(event) => updateGuide({ rules: guide.rules.map((item, i) => i === index ? { ...item, title: event.target.value } : item) })} />
+                </label>
+                <label className="admin-field">
+                  Texto da orientação {index + 1}
+                  <textarea required maxLength={2000} value={rule.description} onChange={(event) => updateGuide({ rules: guide.rules.map((item, i) => i === index ? { ...item, description: event.target.value } : item) })} />
+                </label>
+                <label className="admin-field">Link da orientação {index + 1} (opcional)
+                  <input type="url" maxLength={2000} placeholder="https://..." value={rule.linkUrl ?? ""} onChange={(event) => updateGuide({ rules: guide.rules.map((item, i) => i === index ? { ...item, linkUrl: event.target.value } : item) })} />
+                </label>
+                <label className="admin-field">Texto do link da orientação {index + 1}
+                  <input maxLength={160} value={rule.linkLabel ?? ""} onChange={(event) => updateGuide({ rules: guide.rules.map((item, i) => i === index ? { ...item, linkLabel: event.target.value } : item) })} />
+                </label>
+                <label className="guide-setting"><input type="checkbox" checked={rule.visible !== false} onChange={(event) => updateGuide({ rules: guide.rules.map((item, i) => i === index ? { ...item, visible: event.target.checked } : item) })} /> Exibir orientação {index + 1}</label>
+                <div className="admin-actions">{[-1, 1].map((step) => <button className="button button--secondary" key={step} type="button" disabled={index + step < 0 || index + step >= guide.rules.length} aria-label={`${step < 0 ? "Subir" : "Descer"} orientação ${index + 1}`} onClick={() => { const next = [...guide.rules]; [next[index], next[index + step]] = [next[index + step], next[index]]; updateGuide({ rules: next }); }}>{step < 0 ? <ArrowUp size={16} /> : <ArrowDown size={16} />} {step < 0 ? "Subir" : "Descer"}</button>)}</div>
+                <button className="button button--secondary" type="button" onClick={() => updateGuide({ rules: guide.rules.filter((_, i) => i !== index) })} aria-label={`Remover orientação ${index + 1}`}><Trash2 size={16} /> Remover orientação</button>
+              </fieldset>)}
+            </div>
+            <button className="button button--secondary" type="button" disabled={guide.rules.length >= 20} onClick={() => updateGuide({ rules: [...guide.rules, { title: "", description: "" }] })}><Plus size={16} /> Adicionar orientação</button>
+            <p>Até 20 orientações. Remova todas para ocultar essa seção do convite. Clique em “Salvar alterações” para publicar os textos.</p>
+          </fieldset>
           {imageFields.map(({ field, label, choose, hint }) => (
             <label className="admin-field admin-field--wide" key={field}>
               {label}

@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { Check, ChevronDown, MapPin, ExternalLink } from "lucide-react";
 import { mapUrl, coupleNames, receptionMapQuery } from "@/lib/event-settings";
+import { guideCopy, guideLink, invitationGuide } from "@/lib/invitation-guide";
 import { formatDate, normalizeTime } from "@/lib/format";
 import type { SiteSettings } from "@/lib/types";
 
@@ -18,6 +19,12 @@ type InvitationDetailsProps = {
 
 export function InvitationDetails({ settings, guestName, attending, companions, responded, onChangeResponse }: InvitationDetailsProps) {
   const [venue, setVenue] = useState<"ceremony" | "reception">("ceremony");
+  const guide = invitationGuide(settings);
+  const hasAttire = Boolean(guide.attireTitle.trim());
+  const visibleRules = guide.rules.filter((rule) => rule.visible !== false);
+  const hasRules = visibleRules.length > 0;
+  const copy = guideCopy(guide.copy, { convidado: guestName, casal: coupleNames(settings), horario: normalizeTime(settings.eventTime),
+    acompanhantes: companions ? ` e ${companions} ${companions === 1 ? "acompanhante" : "acompanhantes"}` : "" });
   const ceremonyQuery = encodeURIComponent(settings.ceremonyLocation);
   const receptionQuery = encodeURIComponent(receptionMapQuery(settings));
   const isCeremony = venue === "ceremony";
@@ -30,37 +37,36 @@ export function InvitationDetails({ settings, guestName, attending, companions, 
     ? `https://waze.com/ul?q=${ceremonyQuery}&utm_source=anne_carlos`
     : `https://waze.com/ul?q=${receptionQuery}&navigate=yes&utm_source=anne_carlos`;
 
-  return (
-    <section className="invitation-guide" id="detalhes-convite" aria-labelledby="invitation-guide-title">
-      <header className="guide-heading">
+  const blocks: Record<string, ReactNode> = {
+    HEADING: <header className="guide-heading">
         <div>
-          <p>Para {guestName}, com carinho.</p>
-          <h2 id="invitation-guide-title">O nosso dia.</h2>
+          {copy.greeting && <p>{copy.greeting}</p>}
+          {copy.title && <h2 id="invitation-guide-title">{copy.title}</h2>}
         </div>
         <div className="guide-date">
           <time dateTime={settings.eventDate}>{formatDate(settings.eventDate)}</time>
-          <span>Às {normalizeTime(settings.eventTime)} · Após a cerimônia, vamos celebrar!</span>
+          {copy.dateNote && <span>{copy.dateNote}</span>}
         </div>
-      </header>
+      </header>,
 
-      <figure className="guide-photo">
+    PHOTO: <figure className="guide-photo">
         <Image src="/images/paroquia-sao-pedro-umbara-hd.png" alt={settings.ceremonyLocation} width={1400} height={760} sizes="(max-width: 760px) 100vw, 1080px" />
-        <figcaption>É aqui que começa o nosso sim.</figcaption>
-      </figure>
+        {copy.photoCaption && <figcaption>{copy.photoCaption}</figcaption>}
+      </figure>,
 
-      <section className="guide-journey" id="como-chegar" aria-labelledby="guide-journey-title">
+    DIRECTIONS: <section className="guide-journey" id="como-chegar" aria-labelledby="guide-journey-title">
         <div className="guide-places">
-          <h3 id="guide-journey-title">Da cerimônia à festa</h3>
-          <p>Dois lugares, um dia para guardar. Escolha o destino para ver a rota.</p>
+          <h3 id="guide-journey-title">{copy.journeyTitle}</h3>
+          {copy.journeyDescription && <p>{copy.journeyDescription}</p>}
           <div className="guide-destinations" aria-label="Destino do mapa">
             <button type="button" className="guide-destination" aria-pressed={isCeremony} aria-controls="invitation-venue-map" onClick={() => setVenue("ceremony")}>
               <span className="guide-route-dot" aria-hidden="true" />
-              <span><span className="guide-venue-time">{normalizeTime(settings.eventTime)} · Cerimônia</span><strong>{settings.ceremonyLocation}</strong></span>
+              <span><span className="guide-venue-time">{normalizeTime(settings.eventTime)} · {copy.ceremonyLabel}</span><strong>{settings.ceremonyLocation}</strong></span>
               <MapPin aria-hidden="true" />
             </button>
             <button type="button" className="guide-destination" aria-pressed={!isCeremony} aria-controls="invitation-venue-map" onClick={() => setVenue("reception")}>
               <span className="guide-route-dot" aria-hidden="true" />
-              <span><span className="guide-venue-time">Após a cerimônia · Recepção</span><strong>{settings.receptionLocation}</strong></span>
+              <span><span className="guide-venue-time">{copy.receptionTimeLabel} · {copy.receptionLabel}</span><strong>{settings.receptionLocation}</strong></span>
               <MapPin aria-hidden="true" />
             </button>
           </div>
@@ -68,44 +74,45 @@ export function InvitationDetails({ settings, guestName, attending, companions, 
         <div className="guide-map" id="invitation-venue-map">
           <iframe title={`Mapa da ${isCeremony ? "cerimônia" : "recepção"}: ${venueName}`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" src={`https://www.google.com/maps?q=${mapQuery}&z=17&output=embed`} />
           <div className="guide-map-footer">
-            <p aria-live="polite">Como chegar à {isCeremony ? "cerimônia" : "recepção"}</p>
+            <p aria-live="polite">{isCeremony ? copy.mapCeremonyLabel : copy.mapReceptionLabel}</p>
             <div>
-              <a href={mapsUrl} target="_blank" rel="noreferrer">Google Maps <ExternalLink aria-hidden="true" /></a>
-              <a href={wazeUrl} aria-label={`Abrir ${isCeremony ? "cerimônia" : "recepção"} no Waze`}>Waze <ExternalLink aria-hidden="true" /></a>
+              {copy.googleMapsLabel && <a href={mapsUrl} target="_blank" rel="noreferrer">{copy.googleMapsLabel} <ExternalLink aria-hidden="true" /></a>}
+              {copy.wazeLabel && <a href={wazeUrl} aria-label={`${copy.wazeLabel}: ${venueName}`}>{copy.wazeLabel} <ExternalLink aria-hidden="true" /></a>}
             </div>
           </div>
         </div>
-      </section>
+      </section>,
 
-      <div className="guide-notes">
-        <section className="guide-attire" id="traje" aria-labelledby="guide-attire-title">
-          <span className="guide-section-label">O que vestir</span>
-          <h3 id="guide-attire-title">Esporte fino</h3>
-          <p>Elegância com conforto para acompanhar a cerimônia e aproveitar a festa.</p>
-          <p className="guide-attire-note">Prefira tons suaves. Branco e off-white ficam reservados aos noivos.</p>
-        </section>
-        <section className="guide-guest-notes" id="manual" aria-labelledby="guide-notes-title">
-          <h3 id="guide-notes-title">Antes de sair de casa</h3>
-          <details open>
-            <summary>Com quanto tempo de antecedência chegar? <ChevronDown aria-hidden="true" /></summary>
-            <p>Chegue com 30 minutos de antecedência para se acomodar com tranquilidade antes da cerimônia.</p>
-          </details>
-          <details>
-            <summary>E durante a cerimônia? <ChevronDown aria-hidden="true" /></summary>
-            <p>Mantenha o celular no silencioso para aproveitar esse momento com a gente.</p>
-          </details>
-        </section>
-      </div>
+    NOTES: (hasAttire || hasRules) && <div className={`guide-notes${hasAttire && hasRules ? "" : " guide-notes--single"}${guide.attireFirst ? "" : " guide-notes--rules-first"}`}>
+        {hasAttire && <section className="guide-attire" style={{ order: guide.attireFirst ? 0 : 1 }} id="traje" aria-labelledby="guide-attire-title">
+          {copy.attireLabel && <span className="guide-section-label">{copy.attireLabel}</span>}
+          <h3 id="guide-attire-title">{guide.attireTitle}</h3>
+          {guide.attireDescription && <p>{guide.attireDescription}</p>}
+          {guide.attireNote && <p className="guide-attire-note">{guide.attireNote}</p>}
+        </section>}
+        {hasRules && <section className="guide-guest-notes" id="manual" aria-labelledby="guide-notes-title">
+          <h3 id="guide-notes-title">{guide.rulesTitle}</h3>
+          {copy.rulesDescription && <p className="guide-rules-intro">{copy.rulesDescription}</p>}
+          {visibleRules.map((rule, index) => <details key={index} open={guide.openFirstRule && index === 0}>
+            <summary>{rule.title} <ChevronDown aria-hidden="true" /></summary>
+            <p>{rule.description}</p>
+            {guideLink(rule.linkUrl) && <a className="guide-rule-link" href={guideLink(rule.linkUrl)!} target="_blank" rel="noopener noreferrer">{rule.linkLabel || rule.title} <ExternalLink aria-hidden="true" /></a>}
+          </details>)}
+        </section>}
+      </div>,
 
-      {responded && <footer className="guide-response">
+    RESPONSE: responded && <footer className="guide-response">
         <Check aria-hidden="true" />
         <div>
-          <strong>{attending ? "Sua presença está confirmada" : "Sua resposta foi registrada"}</strong>
-          <p>{attending ? `${guestName}${companions ? ` e ${companions} ${companions === 1 ? "acompanhante" : "acompanhantes"}` : ""}. Esperamos por você!` : "Agradecemos por avisar. Sentiremos sua falta."}</p>
+          <strong>{attending ? copy.attendingTitle : copy.declinedTitle}</strong>
+          <p>{attending ? copy.attendingMessage : copy.declinedMessage}</p>
         </div>
-        <button type="button" onClick={onChangeResponse}>Alterar resposta</button>
-      </footer>}
-      <p className="guide-signature signature">Com carinho, {coupleNames(settings)}</p>
-    </section>
-  );
+        {copy.changeResponseLabel && <button type="button" onClick={onChangeResponse}>{copy.changeResponseLabel}</button>}
+      </footer>,
+    SIGNATURE: copy.signature && <p className="guide-signature signature">{copy.signature}</p>,
+  };
+
+  return <section className="invitation-guide" id="detalhes-convite" aria-label={copy.title || "Informações do casamento"}>
+    {guide.sections.filter((block) => block.visible).map((block) => <Fragment key={block.id}>{blocks[block.id]}</Fragment>)}
+  </section>;
 }
