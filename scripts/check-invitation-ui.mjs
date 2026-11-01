@@ -1,0 +1,180 @@
+import { chromium } from "playwright";
+import AxeBuilder from "@axe-core/playwright";
+import { createServer } from "node:http";
+import { spawn } from "node:child_process";
+import { mkdir, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import assert from "node:assert/strict";
+
+// All API requests use local fixtures. This test never authenticates or writes to production.
+const root = fileURLToPath(new URL("../", import.meta.url));
+const output = new URL("../outputs/invitation-ui/", import.meta.url);
+await mkdir(output, { recursive: true });
+const map = "https://www.google.com/maps/place/Ch%C3%A1cara+Armin/@-25.8639955,-49.3194227,17z/data=!3m1!4b1!4m6!3m5!1s0x94dc4d001c1e2bad:0xd9d0744ecddf490c!8m2!3d-25.8640003!4d-49.3168478!16s%2Fg%2F11zd5jjpxn";
+const settings = {
+  version: 1, brideName: "Annelise", groomName: "Carlos", eventDate: "2027-04-10", eventTime: "16:00:00",
+  ceremonyLocation: "Paróquia São Pedro em Rua Nicola Pellanda, nº 5000, Bairro Umbará, Curitiba-PR",
+  receptionLocation: "Chácara dos Armin – Mandirituba/PR", receptionMapUrl: map,
+  welcomeMessage: "Estamos muito felizes em celebrar este momento com você.",
+  coupleStory: null, notices: null, heroImageUrl: null, welcomeImageUrl: null, closingImageUrl: null, contactEmail: null,
+};
+const guests = ["FISICO", "VIRTUAL", "NAO_DEFINIDO"].map((invitationType, i) => ({
+  id: `guest-${i}`, version: 0, name: ["Família Papel", "Família Online", "Sem classificação"][i],
+  inviteCode: `TEST000${i}`, allowedCompanions: 1, confirmedCompanions: 0, rsvpStatus: "PENDENTE",
+  phone: "+5541999999999", email: "teste@example.com", invitationType, whatsappStatus: "PENDENTE",
+  members: [{ name: "Maria", category: "ADULTO" }, { name: "João", category: "CRIANCA" }], createdAt: "2026-11-01T12:00:00Z",
+}));
+const paged = (content) => ({ content, page: 0, size: 20, totalPages: 1, totalElements: content.length });
+const event = { version: 0, slug: "annelise-e-carlos-2027", name: "Annelise e Carlos", eventDate: "2027-04-10", status: "OPEN", uploadsEnabled: true, approvedPhotos: 1, guests: 3 };
+const photos = [{ id: "photo1", version: 0, imageUrl: "/images/paroquia-sao-pedro-umbara-hd.png", width: 1122, height: 1402, images: [], author: { id: "author", displayName: "Maria", avatarUrl: null }, likes: 1, comments: 0, status: "PENDING", createdAt: "2026-11-01T12:00:00Z", displayOrder: 0 }];
+const transaction = { id: "payment", giftName: "Jantar", guestName: "Maria", guestEmail: "maria@example.com", guestMessage: "Felicidades aos noivos!", amount: 100, paymentMethod: "PIX", status: "PAID", createdAt: "2026-11-01T12:00:00Z" };
+const errors = [];
+const contrastIssues = [];
+const passed = [];
+let rsvpSaves = 0;
+let browser;
+let next;
+let serverLog = "";
+const fixture = createServer((req, res) => {
+  res.setHeader("Content-Type", "application/json");
+  if (req.url === "/api/v1/public/site") res.end(JSON.stringify(settings));
+  else { res.statusCode = 404; res.end("{}"); }
+});
+
+async function setup(context, { login = false } = {}) {
+  await context.addInitScript(() => {
+    sessionStorage.setItem("wedding_invite_code", "TEST0000");
+    if (!localStorage.getItem("wedding_theme")) localStorage.setItem("wedding_theme", "dark");
+    window.__violations = [];
+    document.addEventListener("securitypolicyviolation", (e) => window.__violations.push(e.violatedDirective));
+  });
+  await context.route("**/api/backend/**", async (route) => {
+    const url = new URL(route.request().url());
+    const path = url.pathname.replace("/api/backend/", "");
+    const method = route.request().method();
+    let body;
+    if (path === "public/site" || path === "admin/site-settings") body = settings;
+    else if (path === "admin/auth/session") return route.fulfill({ status: login ? 401 : 204, body: "" });
+    else if (path === "rsvp/validar-codigo") body = { name: "Família Oliveira", allowedCompanions: 1, confirmedCompanions: 0, status: "PENDENTE" };
+    else if (path === "rsvp/confirmar") {
+      rsvpSaves++;
+      const p = route.request().postDataJSON();
+      body = { name: "Família Oliveira", allowedCompanions: 1, confirmedCompanions: p.companions, status: p.attending ? "CONFIRMADO" : "RECUSADO" };
+    } else if (path === "admin/convidados") body = guests;
+    else if (path.startsWith("admin/convidados/") && method === "PUT") {
+      const index = guests.findIndex((g) => g.id === path.split("/").at(-1));
+      const input = route.request().postDataJSON();
+      assert.equal(input.version, guests[index].version);
+      body = guests[index] = { ...guests[index], ...input, version: input.version + 1 };
+    } else if (path === "admin/gifts") body = [{ id: "gift1", version: 0, name: "Jantar", price: 100, description: "Celebração", imageUrl: null, active: true, quantity: 5, giftedQuantity: 1, remainingQuantity: 4, category: "TRADICIONAL", receiptType: "PIX", displayOrder: 0 }];
+    else if (path === "admin/dashboard/summary") body = { totalReceived: 100, paidTransactions: 1, pendingTransactions: 0, giftsAvailable: 4 };
+    else if (path.startsWith("admin/dashboard/transactions") || path === "admin/dashboard/messages") body = paged([transaction]);
+    else if (path.endsWith("/summary")) body = { event, pendingPhotos: 1, pendingComments: 0, totalLikes: 1, totalComments: 0 };
+    else if (path.endsWith("/photos")) body = paged(photos);
+    else if (["public/guestbook", "public/gifts"].includes(path) || path.endsWith("/comments/pending")) body = [];
+    else {
+      errors.push(`Unmocked ${method} ${path}`);
+      return route.fulfill({ status: 404, json: { detail: "Not in fixture" } });
+    }
+    return route.fulfill({ status: 200, json: body });
+  });
+  await context.route("https://www.google.com/**", (r) => r.fulfill({ status: 200, body: "<html>Mapa em teste local</html>", contentType: "text/html" }));
+  await context.route("https://challenges.cloudflare.com/**", (r) => r.abort());
+}
+async function noOverflow(page, label) {
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `overflow ${label}`);
+}
+async function textContrast(page, label) {
+  const result = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+  for (const violation of result.violations) for (const node of violation.nodes) contrastIssues.push({ label, target: node.target, summary: node.failureSummary });
+}
+async function controlContrast(page, label) {
+  const bad = await page.locator('input:not([type=hidden]):not([type=file]):not([type=checkbox]):not([type=radio]),textarea,select').evaluateAll((elements) => {
+    const channels = (s) => (s.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+    const luminance = (a) => a.map((v) => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((v, x, i) => v + x * [.2126, .7152, .0722][i], 0);
+    return elements.filter((e) => e.getBoundingClientRect().width && e.getBoundingClientRect().height).flatMap((e) => {
+      const c = getComputedStyle(e), f = luminance(channels(c.color)), b = luminance(channels(c.backgroundColor));
+      const ratio = (Math.max(f, b) + .05) / (Math.min(f, b) + .05);
+      return ratio < 4.5 ? [{ label: e.getAttribute("aria-label") || e.placeholder, color: c.color, bg: c.backgroundColor, ratio }] : [];
+    });
+  });
+  assert.deepEqual(bad, [], `control contrast ${label}`);
+}
+async function screenshot(locator, name) { await locator.screenshot({ path: fileURLToPath(new URL(name, output)) }); }
+
+try {
+  await new Promise((resolve, reject) => { fixture.once("error", reject); fixture.listen(18182, "127.0.0.1", resolve); });
+  next = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", "3018"], { cwd: root, env: { ...process.env, BACKEND_API_URL: "http://127.0.0.1:18182" }, stdio: ["ignore", "pipe", "pipe"] });
+  next.stdout.on("data", (b) => serverLog += b); next.stderr.on("data", (b) => serverLog += b);
+  for (let i = 0; i < 100; i++) {
+    if (next.exitCode !== null) throw new Error(serverLog);
+    try { if ((await fetch("http://127.0.0.1:3018/", { signal: AbortSignal.timeout(1000) })).ok) break; } catch { /* Wait for the local server. */ }
+    if (i === 99) throw new Error(serverLog);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  browser = await chromium.launch({ headless: true });
+  for (const width of [1440, 390, 320]) {
+    const context = await browser.newContext({ viewport: { width, height: 1000 }, colorScheme: "dark" }); await setup(context);
+    const page = await context.newPage(); page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto("http://127.0.0.1:3018/convite"); await page.getByRole("button", { name: "Abrir o convite", exact: true }).waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    await page.locator(".envelope-seal img").evaluate(async (img) => { await img.decode(); if (!img.naturalWidth) throw new Error("Selo não carregou"); });
+    await noOverflow(page, `envelope ${width}`);
+    if (width !== 320) await screenshot(page, `envelope-${width}.png`);
+    await page.getByRole("button", { name: "Abrir o convite", exact: true }).click(); await page.waitForTimeout(2400);
+    assert.match(await page.locator(".invitation-art").innerText(), /Com a benção de Deus e de seus pais/);
+    assert.match(await page.locator(".invitation-date").innerText(), /10 de Abril de 2027, às 16:00/);
+    assert.match(await page.locator(".invitation-locations").innerText(), /Chácara dos Armin, Mandirituba-PR/);
+    await noOverflow(page, `open ${width}`); await screenshot(page.locator(".invitation-art"), `convite-${width}.png`);
+    await page.locator(".guide-destination").nth(1).click();
+    assert.equal(await page.getByRole("link", { name: "Google Maps", exact: true }).getAttribute("href"), map);
+    assert.match(await page.locator(".guide-map iframe").getAttribute("src"), /-25.8640003%2C-49.3168478/);
+    await page.getByRole("button", { name: "Confirmar presença", exact: true }).click();
+    await page.getByText("Sua presença está confirmada", { exact: true }).waitFor(); assert.equal(await page.locator(".rsvp-module").count(), 0);
+    assert.deepEqual(await page.evaluate(() => window.__violations), []);
+    passed.push(`convite, mapa, abertura e RSVP ${width}px`); await context.close();
+  }
+  const reduced = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" }); await setup(reduced);
+  const rp = await reduced.newPage(); await rp.goto("http://127.0.0.1:3018/convite");
+  await rp.getByRole("button", { name: "Abrir o convite", exact: true }).focus(); await rp.keyboard.press("Enter"); await rp.locator(".invitation-guide").waitFor();
+  assert.equal(await rp.locator(".invitation-names").evaluate((e) => getComputedStyle(e).animationName), "none");
+  await reduced.close(); passed.push("teclado e movimento reduzido");
+  for (const width of [1440, 390]) {
+    const context = await browser.newContext({ viewport: { width, height: 1000 }, colorScheme: "dark" }); await setup(context);
+    const page = await context.newPage(); page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto("http://127.0.0.1:3018/admin/convidados"); await page.getByRole("button", { name: "Novo convite", exact: true }).waitFor();
+    await page.getByLabel("Filtrar por tipo de convite").selectOption("FISICO"); assert.equal(await page.locator(".admin-table tbody tr").count(), 1);
+    await page.getByRole("button", { name: "Editar Família Papel", exact: true }).click(); await controlContrast(page, "guest dialog");
+    if (width === 1440) await textContrast(page, "guest dialog");
+    await page.getByRole("combobox", { name: /^Tipo de convite/ }).selectOption("VIRTUAL");
+    await screenshot(page, `admin-convite-${width}.png`);
+    await page.getByRole("button", { name: "Salvar alterações", exact: true }).click(); await page.getByText("Nenhum convite corresponde a esta busca.").waitFor();
+    assert.equal(guests[0].invitationType, "VIRTUAL"); await page.getByLabel("Filtrar por tipo de convite").selectOption("VIRTUAL");
+    assert.equal(await page.locator(".admin-table tbody tr").count(), 2); await noOverflow(page, `guests ${width}`);
+    guests[0].invitationType = "FISICO";
+    for (const path of ["/admin", "/admin/site", "/admin/presentes", "/admin/mensagens", "/admin/album"]) {
+      await page.goto("http://127.0.0.1:3018" + path); await page.locator(".admin-page-heading").waitFor(); await page.waitForTimeout(350);
+      await noOverflow(page, path + width); await controlContrast(page, path + width);
+      if (width === 1440) await textContrast(page, path);
+      if (path === "/admin/presentes") { await page.getByRole("button", { name: /Adicionar presente/ }).click(); await controlContrast(page, "gift form"); if (width === 1440) await textContrast(page, "gift form"); }
+      if (path === "/admin/site") await screenshot(page, `admin-site-${width}.png`);
+    }
+    passed.push(`admin escuro, filtro e edição ${width}px`);
+    await page.getByRole("button", { name: "Ativar tema claro" }).click();
+    await page.goto("http://127.0.0.1:3018/admin/convidados"); await page.getByRole("button", { name: "Novo convite", exact: true }).click();
+    await controlContrast(page, "guest light"); await noOverflow(page, "guest light");
+    assert.equal(await page.getByRole("combobox", { name: /^Tipo de convite/ }).inputValue(), "NAO_DEFINIDO");
+    passed.push(`admin claro ${width}px`); await context.close();
+  }
+  const login = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: "dark" }); await setup(login, { login: true });
+  const lp = await login.newPage(); await lp.goto("http://127.0.0.1:3018/admin/login"); await lp.getByLabel("E-mail", { exact: true }).waitFor();
+  await controlContrast(lp, "login"); await noOverflow(lp, "login"); await textContrast(lp, "login"); passed.push("login escuro"); await login.close();
+  const home = await browser.newContext({ viewport: { width: 1440, height: 1000 } }); await setup(home);
+  const hp = await home.newPage(); await hp.goto("http://127.0.0.1:3018/"); assert.ok(await hp.locator(`a[href="${map}"]`).count()); await noOverflow(hp, "home"); await home.close();
+  const result = { passed, errors, contrastIssues, liveWrites: false, screenshots: fileURLToPath(output) };
+  await writeFile(new URL("result.json", output), JSON.stringify(result, null, 2)); console.log(JSON.stringify(result, null, 2));
+  assert.deepEqual(errors, []); assert.deepEqual(contrastIssues, []); assert.equal(rsvpSaves, 3);
+} finally {
+  await browser?.close(); next?.kill("SIGTERM"); fixture.close();
+  await writeFile(new URL("server.log", output), serverLog);
+}

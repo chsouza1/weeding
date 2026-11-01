@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { InvitationCard } from "./InvitationCard";
 import { useId, useState } from "react";
 
@@ -55,7 +56,7 @@ export function InteractiveEnvelope({
         >
           <span className="envelope-front" />
           <span className="envelope-seal" aria-hidden="true">
-            <img src="/images/casorio-monogram.png" alt="" />
+            <Image src="/images/selo-sagrada-familia.webp" alt="" width={120} height={120} priority />
           </span>
         </button>
       </div>

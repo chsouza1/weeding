@@ -8,6 +8,7 @@ export function exportGuestsCsv(guests: Guest[]): string {
     "E-mail": guest.email ?? "",
     "Integrantes JSON": JSON.stringify(guest.members?.length ? guest.members : [{ name: guest.name, category: "ADULTO" }]),
     "Mesa": guest.tableNumber ?? "",
+    "Tipo de convite": guest.invitationType ?? "NAO_DEFINIDO",
     "RSVP": guest.rsvpStatus,
     "Acompanhantes confirmados": guest.confirmedCompanions,
   })), { quotes: true, newline: "\r\n" });
@@ -40,7 +41,12 @@ export function importGuestsCsv(text: string) {
       !member || typeof member.name !== "string" || !member.name.trim() || !["ADULTO", "CRIANCA"].includes(member.category))) {
       throw new Error(`Integrantes inválidos na linha ${index + 2}.`);
     }
+    const invitationType = row["Tipo de convite"]?.trim() || "NAO_DEFINIDO";
+    if (!["NAO_DEFINIDO", "FISICO", "VIRTUAL"].includes(invitationType)) {
+      throw new Error(`Tipo de convite inválido na linha ${index + 2}. Use FISICO, VIRTUAL ou NAO_DEFINIDO.`);
+    }
     return {
+      invitationType,
       name,
       phone: row.Telefone?.trim() || null,
       email: row["E-mail"]?.trim() || null,

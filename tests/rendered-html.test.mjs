@@ -141,3 +141,12 @@ test("backend indisponível não faz o HTML anunciar uma data de outro evento", 
   assert.match(html, /<title>Nosso casamento<\/title>/);
   assert.doesNotMatch(html, /10 de abril de 2027|10 · 04 · 2027/);
 });
+
+
+test("home mostra a recepção e mantém o link exato definido no painel", async (t) => {
+  const receptionMapUrl = "https://www.google.com/maps/place/Ch%C3%A1cara+Armin/";
+  const response = await render(t, "/", { ...event, receptionLocation: "Chácara dos Armin – Mandirituba/PR", receptionMapUrl });
+  const html = await response.text();
+  assert.match(html, /Chácara dos Armin – Mandirituba\/PR/);
+  assert.ok(html.includes(`href="${receptionMapUrl}"`));
+});

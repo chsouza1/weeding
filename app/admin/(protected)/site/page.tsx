@@ -1,6 +1,7 @@
 "use client";
 
 import { useEventSettings } from "@/components/site/EventProvider";
+import { allowedReceptionMapUrl } from "@/lib/event-settings";
 import { adminApiFetch } from "@/lib/api";
 import { MAX_PHOTO_BYTES, type PrepareResponse, compressPhoto, declaration, sendToStorage } from "@/lib/direct-upload";
 import type { MediaUpload, SiteSettings } from "@/lib/types";
@@ -99,6 +100,10 @@ export default function AdminSitePage() {
 
   async function save(event: FormEvent) {
     event.preventDefault();
+    if (!allowedReceptionMapUrl(form.receptionMapUrl?.trim() ?? "")) {
+      setError("Informe um link HTTPS do Google Maps (www.google.com/maps/ ou maps.app.goo.gl/).");
+      return;
+    }
     setSaving(true);
     setError("");
     setSuccess("");
@@ -113,6 +118,7 @@ export default function AdminSitePage() {
           eventTime: form.eventTime.slice(0, 5),
           ceremonyLocation: form.ceremonyLocation,
           receptionLocation: form.receptionLocation,
+          receptionMapUrl: form.receptionMapUrl?.trim() ?? "",
           welcomeMessage: form.welcomeMessage || null,
           coupleStory: form.coupleStory || null,
           notices: form.notices || null,
@@ -241,6 +247,13 @@ export default function AdminSitePage() {
             E-mail público de contato
             <input type="email" maxLength={254} value={form.contactEmail ?? ""} onChange={(event) => setForm({ ...form, contactEmail: event.target.value })} />
             <small>Exibido aos convidados na consulta do pagamento.</small>
+          </label>
+          <label className="admin-field admin-field--wide">
+            Link da recepção no Google Maps
+            <input type="url" maxLength={2000} value={form.receptionMapUrl ?? ""}
+              onChange={(event) => setForm({ ...form, receptionMapUrl: event.target.value })}
+              placeholder="https://www.google.com/maps/place/..." />
+            <small>Usado na home e no convite. Sem link, buscamos o nome do local.</small>
           </label>
           <label className="admin-field admin-field--wide">
             Mensagem de boas-vindas

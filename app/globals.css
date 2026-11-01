@@ -6989,6 +6989,43 @@ img {
   color: #f0b4a0;
 }
 
+/* Admin controls share the same palette, including dialogs and native select menus. */
+[data-theme="dark"] :is(.admin-app, .admin-login-page) {
+  color-scheme: dark;
+  --danger: #f0b4a0;
+  --success: #a8cbb7;
+  --sage: #a6b49d;
+}
+[data-theme="dark"] :is(.admin-app, .admin-login-page) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select, option) {
+  background-color: #111914;
+  color: #edf2e9;
+  border-color: #657b6a;
+  caret-color: #edf2e9;
+}
+[data-theme="dark"] :is(.admin-app, .admin-login-page) :is(input, textarea)::placeholder { color: #a6b5aa; opacity: 1; }
+[data-theme="dark"] :is(.admin-app, .admin-login-page) :is(input, textarea, select):focus-visible { outline: 2px solid #d2ad74; outline-offset: 2px; }
+[data-theme="dark"] :is(.admin-app, .admin-login-page) :is(input, textarea):autofill {
+  box-shadow: inset 0 0 0 1000px #111914;
+  -webkit-text-fill-color: #edf2e9;
+}
+[data-theme="dark"] :is(.admin-app, .admin-login-page) :is(input[type="checkbox"], input[type="radio"]) { accent-color: #87ad98; }
+[data-theme="dark"] .admin-app :is(.guest-tools, .admin-rsvp-progress, .admin-note) { border-color: var(--line); }
+[data-theme="dark"] .admin-app .album-control-status { background: var(--sage-light); }
+[data-theme="dark"] .admin-app .album-control-status > span.is-open { background: #244535; }
+[data-theme="dark"] .admin-app .album-control-status > span.is-closed { background: #4b302a; }
+[data-theme="dark"] .admin-app .album-review-filters button.is-active { color: #101712; }
+[data-theme="dark"] .admin-app :is(.album-admin-photo-actions button, .album-comment-review article button) { background: var(--paper); }
+[data-theme="dark"] :is(.admin-app, .admin-login-page) :is(.form-error, .turnstile-config-error) { background: #3c2520; color: #f0b4a0; }
+/* QR print previews keep ink on light paper in both themes. */
+[data-theme="dark"] .admin-app .album-qr-paper {
+  --forest: #1f4437;
+  --ink: #243c30;
+  --ink-soft: #52614f;
+  --gold: #806137;
+  color: var(--ink);
+  color-scheme: light;
+}
+
 .header-actions {
   display: flex;
   align-items: center;
@@ -7087,9 +7124,12 @@ img {
 .rsvp-guest-name strong { color: var(--ink); font-family: var(--font-display), serif; font-size: 20px; font-weight: 500; }
 
 .envelope-stage {
-  --envelope-height: clamp(220px, 42vw, 360px);
-  --envelope-paper: #f7f1e6;
-  --envelope-shadow: #cbbfa8;
+  --envelope-height: clamp(210px, 39vw, 330px);
+  --envelope-paper: #eee3cf;
+  --ink: #302b24;
+  --ink-soft: #665d4f;
+  --gold: #8b6d3f;
+  --forest: #1f4437;
   display: flex;
   min-height: calc(100svh - 68px);
   flex-direction: column;
@@ -7097,41 +7137,66 @@ img {
   justify-content: center;
   overflow: hidden;
   padding: 48px 20px 36px;
-  background:
-    radial-gradient(ellipse at 50% 18%, rgba(212, 196, 160, 0.28), transparent 42%),
-    linear-gradient(180deg, #f6f3ec 0%, #efe8dc 100%);
+  background: radial-gradient(ellipse at 50% 18%, #fffdf6, transparent 65%), #eee6d8;
   text-align: center;
 }
 .envelope-heading { position: relative; z-index: 5; margin-bottom: 36px; color: var(--ink); }
-.envelope-heading p { max-width: 16ch; margin: 0 auto 6px; color: var(--gold); font-family: var(--font-script), cursive; font-size: clamp(32px, 4vw, 42px); font-style: normal; line-height: 1; overflow-wrap: anywhere; }
-.envelope-heading h2 { max-width: 16ch; margin: 0 auto; font: 500 clamp(40px, 6vw, 64px)/0.98 var(--font-display), serif; }
-.envelope-shell { position: relative; isolation: isolate; width: min(640px, 100%); padding-bottom: var(--envelope-height); perspective: 1600px; }
-.envelope-back { position: absolute; z-index: 0; right: 0; bottom: 0; left: 0; height: var(--envelope-height); border-radius: 2px; background: linear-gradient(180deg, #e7f0ea, #d5e3da 42%, #efe6d6); box-shadow: 0 22px 40px rgba(48, 42, 32, 0.16); }
+.envelope-heading p { max-width: 24ch; margin: 0 auto 10px; color: var(--gold); font-family: var(--font-script), cursive; font-size: clamp(32px, 4vw, 42px); font-style: normal; line-height: 1.25; overflow-wrap: anywhere; }
+.envelope-heading h2 { max-width: 16ch; margin: 0 auto; font: 500 clamp(36px, 5vw, 54px)/1.1 var(--font-display), serif; }
+.envelope-shell { position: relative; isolation: isolate; width: min(860px, 100%); padding-bottom: var(--envelope-height); perspective: 1600px; }
+.envelope-back { position: absolute; z-index: 0; right: 0; bottom: 0; left: 0; height: var(--envelope-height); border: 1px solid #d6c7ae; border-radius: 2px; background: linear-gradient(180deg, rgba(181, 155, 109, .24), rgba(255, 250, 237, .15)), url("/images/convite-damasco.webp") center / 400px 400px, #eee3cf; box-shadow: 0 22px 40px rgba(48, 42, 32, .16); }
 .envelope { position: absolute; z-index: 5; right: 0; bottom: 0; left: 0; display: block; width: 100%; height: var(--envelope-height); border: 0; border-radius: 2px; padding: 0; background: transparent; cursor: pointer; }
 .envelope-front { position: absolute; inset: 0; border-radius: 2px; background:
-  linear-gradient(32deg, var(--envelope-paper) 49.6%, var(--envelope-shadow) 50%, transparent 50.4%),
-  linear-gradient(-32deg, #fbf7f0 49.6%, #e4d8c4 50%, transparent 50.4%);
+  linear-gradient(32deg, rgba(170, 145, 100, .12) 49.6%, rgba(129, 105, 64, .25) 50%, transparent 50.4%),
+  linear-gradient(-32deg, rgba(255, 252, 240, .25) 49.6%, rgba(129, 105, 64, .18) 50%, transparent 50.4%),
+  url("/images/convite-damasco.webp") center / 400px 400px, #eee3cf;
   clip-path: polygon(0 0, 50% 58%, 100% 0, 100% 100%, 0 100%);
-  box-shadow: inset 0 -18px 24px rgba(90, 72, 46, 0.05);
+  box-shadow: inset 0 -18px 24px rgba(90, 72, 46, .05);
 }
-.envelope-front::after { position: absolute; inset: 0; background: linear-gradient(180deg, #fbf7f0, #f3eadc); clip-path: polygon(0 100%, 47% 42%, 50% 39%, 53% 42%, 100% 100%); content: ""; }
-.envelope-flap { position: absolute; z-index: 4; right: 0; bottom: calc(var(--envelope-height) * .42); left: 0; height: calc(var(--envelope-height) * .62); background: linear-gradient(180deg, #fffaf3, #f0e6d4); clip-path: polygon(0 0, 100% 0, 50% 100%); box-shadow: 0 10px 18px rgba(70, 56, 36, 0.08); transform-origin: center top; transform-style: preserve-3d; transition: transform 900ms cubic-bezier(.22, 1, .36, 1); pointer-events: none; }
-.envelope-flap::after { position: absolute; inset: 0; background: linear-gradient(180deg, #d7e6df, #c5d5cc); clip-path: inherit; content: ""; transform: rotateX(180deg); backface-visibility: hidden; }
-.envelope-seal { position: absolute; z-index: 6; top: 46%; left: 50%; display: grid; width: clamp(72px, 12vw, 92px); aspect-ratio: 1; place-items: center; border: 1px solid #c6a56a; border-radius: 50%; background: #fbf7f0; box-shadow: 0 8px 16px rgba(62, 48, 28, 0.16); transform: translate(-50%, -50%); transition: opacity 240ms ease, transform 320ms ease; }
-.envelope-seal img { width: 78%; height: auto; }
-.envelope:hover .envelope-seal { transform: translate(-50%, -50%) scale(1.04); }
+.envelope-front::after { position: absolute; inset: 0; background: linear-gradient(125deg, rgba(255, 252, 242, .45), rgba(172, 143, 91, .08) 70%, rgba(255, 252, 242, .25)), url("/images/convite-damasco.webp") center / 400px 400px, #eee3cf; clip-path: polygon(0 100%, 47% 42%, 50% 39%, 53% 42%, 100% 100%); content: ""; }
+.envelope-flap { position: absolute; z-index: 4; right: 0; bottom: calc(var(--envelope-height) * .42); left: 0; height: calc(var(--envelope-height) * .62); background: linear-gradient(160deg, rgba(255, 251, 239, .55), rgba(172, 143, 91, .08)), url("/images/convite-damasco.webp") center / 400px 400px, #eee3cf; clip-path: polygon(0 0, 100% 0, 50% 100%); transform-origin: center top; transform-style: preserve-3d; transition: transform 1000ms cubic-bezier(.22, 1, .36, 1); pointer-events: none; }
+.envelope-flap::after { position: absolute; inset: 0; background: linear-gradient(180deg, #e4d6ba, #f3e9d5); clip-path: inherit; content: ""; transform: rotateX(180deg); backface-visibility: hidden; }
+.envelope-seal { position: absolute; z-index: 6; top: 46%; left: 50%; display: grid; width: clamp(96px, 14vw, 126px); aspect-ratio: 1; place-items: center; border-radius: 50%; filter: drop-shadow(0 6px 6px rgba(62, 48, 28, .28)); transform: translate(-50%, -50%); transition: opacity 320ms ease, transform 400ms ease; }
+.envelope-seal img { display: block; width: 100%; height: auto; }
+.envelope:hover .envelope-seal { transform: translate(-50%, -50%) scale(1.025); }
 .envelope:focus-visible { outline: 2px solid var(--forest); outline-offset: 8px; }
 .envelope-hint { position: relative; z-index: 5; max-width: 36ch; margin: 28px 0 0; color: var(--ink-soft); font-family: var(--font-display), serif; font-size: 18px; font-style: italic; }
 .envelope-hint a { color: var(--forest); text-underline-offset: 4px; }
-.invitation-reveal { position: relative; z-index: 2; display: grid; grid-template-rows: 0fr; width: min(430px, 78%); margin: 0 auto; opacity: 0; transform: translateY(70px); transition: grid-template-rows 1000ms cubic-bezier(.22, 1, .36, 1) 280ms, opacity 500ms ease 280ms, transform 1000ms cubic-bezier(.22, 1, .36, 1) 280ms; }
+.invitation-reveal { position: relative; z-index: 2; display: grid; grid-template-rows: 0fr; width: 92%; margin: 0 auto; opacity: 0; transform: translateY(100px); transition: grid-template-rows 1200ms cubic-bezier(.22, 1, .36, 1) 350ms, opacity 600ms ease 400ms, transform 1200ms cubic-bezier(.22, 1, .36, 1) 350ms; }
 .invitation-paper-wrap { min-height: 0; overflow: hidden; }
-.invitation-paper { margin: 0 auto; background: #fff; box-shadow: 0 18px 36px rgba(42, 48, 40, 0.14); }
-.invitation-art { display: block; width: 100%; height: auto; }
-.envelope-stage.is-open { min-height: 0; justify-content: flex-start; overflow: visible; padding-top: 28px; }
-.envelope-stage.is-open .envelope-flap { transform: rotateX(-188deg); animation: envelope-flap-behind 1ms linear 520ms forwards; }
-.envelope-stage.is-open .envelope-seal { opacity: 0; transform: translate(-50%, -62%) scale(.92); }
+.invitation-paper { position: relative; margin: 0 auto; background: #fbf8ef; box-shadow: 0 18px 36px rgba(66, 52, 30, .16); }
+.invitation-paper::after { position: absolute; inset: 0; background: linear-gradient(115deg, transparent 25%, rgba(255, 255, 255, .4) 45%, transparent 65%); background-size: 300% 100%; pointer-events: none; content: ""; }
+.invitation-art { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; padding: 36px clamp(32px, 5vw, 62px) 48px; color: #302b24; font-family: var(--font-display), serif; font-size: clamp(18px, 2.1vw, 24px); line-height: 1.4; }
+.invitation-art::before, .invitation-art::after { position: absolute; top: 14px; bottom: 14px; width: clamp(20px, 3vw, 36px); background: url("/images/convite-renda.svg") top left / 100% auto repeat-y; opacity: .55; pointer-events: none; content: ""; }
+.invitation-art::before { left: 6px; }
+.invitation-art::after { right: 6px; transform: scaleX(-1); }
+.invitation-crest { display: block; width: clamp(100px, 11vw, 132px); height: auto; mix-blend-mode: multiply; }
+.invitation-verse { margin: 10px 0 16px; font-size: clamp(16px, 1.65vw, 20px); font-weight: 600; }
+.invitation-verse p { margin: 0; }
+.invitation-verse cite { display: block; margin-top: 5px; font-style: normal; }
+.invitation-names { margin: 16px 0 28px; font: 400 clamp(44px, 6.7vw, 76px)/1.2 var(--font-script), cursive; overflow-wrap: anywhere; }
+.invitation-blessing { max-width: 42ch; margin: 0; }
+.invitation-date { margin: 30px 0; font: 400 clamp(29px, 3.8vw, 42px)/1.35 var(--font-script), cursive; }
+.invitation-locations p { margin: 8px 0 0; }
+.invitation-card-loading { padding: 40px 24px; color: #302b24; }
+.envelope-stage.is-open { min-height: 0; justify-content: flex-start; overflow: hidden; padding-top: 28px; }
+.envelope-stage.is-open .envelope-flap { transform: rotateX(-180deg); animation: envelope-flap-behind 1ms linear 520ms forwards; }
+.envelope-stage.is-open .envelope-seal { opacity: 0; transform: translate(-50%, -62%) scale(.94); }
 .envelope-stage.is-open .envelope { cursor: default; pointer-events: none; }
-.envelope-stage.is-open .invitation-reveal { grid-template-rows: 1fr; opacity: 1; transform: translateY(calc(var(--envelope-height) * .22)); }
+.envelope-stage.is-open .invitation-reveal { grid-template-rows: 1fr; opacity: 1; transform: translateY(-24px); }
+.envelope-stage.is-open .invitation-art > * { animation: invitation-ink-appear 900ms ease both; }
+.envelope-stage.is-open .invitation-art > :nth-child(-n+2) { animation-delay: 550ms; }
+.envelope-stage.is-open .invitation-names { animation-delay: 750ms; }
+.envelope-stage.is-open .invitation-blessing { animation-delay: 900ms; }
+.envelope-stage.is-open .invitation-date { animation-delay: 1050ms; }
+.envelope-stage.is-open .invitation-locations { animation-delay: 1200ms; }
+.envelope-stage.is-open .invitation-paper::after { animation: invitation-pearl-light 1800ms ease 500ms both; }
+.invite-page > :is(.invitation-guide, .rsvp-module) { animation: invitation-ink-appear 900ms ease 1s both; }
+@keyframes invitation-ink-appear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes invitation-pearl-light { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .invite-page > :is(.invitation-guide, .rsvp-module) { animation: none; }
+}
 
 .album-page { padding-bottom: 108px; }
 .album-dock {

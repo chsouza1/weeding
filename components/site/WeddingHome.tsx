@@ -172,7 +172,7 @@ export function WeddingHome() {
                   <p className="eyebrow">Recepção</p>
                   <h3>Após a cerimônia</h3>
                   <p>{settings.receptionLocation}</p>
-                  <a href={mapUrl(settings.receptionLocation)} target="_blank" rel="noreferrer">
+                  <a href={mapUrl(settings.receptionLocation, settings.receptionMapUrl)} target="_blank" rel="noreferrer">
                     Ver no mapa
                   </a>
                 </article>

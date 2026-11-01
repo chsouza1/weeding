@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { Check, ChevronDown, MapPin, ExternalLink } from "lucide-react";
-import { mapUrl, coupleNames } from "@/lib/event-settings";
+import { mapUrl, coupleNames, receptionMapQuery } from "@/lib/event-settings";
 import { formatDate, normalizeTime } from "@/lib/format";
 import type { SiteSettings } from "@/lib/types";
 
@@ -19,13 +19,13 @@ type InvitationDetailsProps = {
 export function InvitationDetails({ settings, guestName, attending, companions, responded, onChangeResponse }: InvitationDetailsProps) {
   const [venue, setVenue] = useState<"ceremony" | "reception">("ceremony");
   const ceremonyQuery = encodeURIComponent(settings.ceremonyLocation);
-  const receptionQuery = encodeURIComponent(settings.receptionLocation);
+  const receptionQuery = encodeURIComponent(receptionMapQuery(settings));
   const isCeremony = venue === "ceremony";
   const venueName = isCeremony ? settings.ceremonyLocation : settings.receptionLocation;
   const mapQuery = isCeremony ? ceremonyQuery : receptionQuery;
   const mapsUrl = isCeremony
     ? `https://www.google.com/maps/search/?api=1&query=${ceremonyQuery}`
-    : mapUrl(settings.receptionLocation);
+    : mapUrl(settings.receptionLocation, settings.receptionMapUrl);
   const wazeUrl = isCeremony
     ? `https://waze.com/ul?q=${ceremonyQuery}&utm_source=anne_carlos`
     : `https://waze.com/ul?q=${receptionQuery}&navigate=yes&utm_source=anne_carlos`;

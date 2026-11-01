@@ -6,6 +6,7 @@ export type SiteSettings = {
   eventTime: string;
   ceremonyLocation: string;
   receptionLocation: string;
+  receptionMapUrl?: string | null;
   welcomeMessage: string | null;
   coupleStory: string | null;
   notices: string | null;
@@ -39,7 +40,10 @@ export type Gift = {
   updatedAt?: string;
 };
 
+export type InvitationType = "NAO_DEFINIDO" | "FISICO" | "VIRTUAL";
+
 export type Guest = {
+  invitationType?: InvitationType;
   version: number;
   id: string;
   name: string;

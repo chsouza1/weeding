@@ -4,7 +4,7 @@ import { setImmediate } from "node:timers/promises";
 import { confirmedPeople } from "../lib/guest-count.ts";
 import { exportGuestsCsv, importGuestsCsv } from "../lib/guest-csv.ts";
 import { allowedMediaUrl } from "../lib/media-url.ts";
-import { coupleNames, eventTitle, mapUrl } from "../lib/event-settings.ts";
+import { coupleNames, eventTitle, mapUrl, allowedReceptionMapUrl, receptionMapQuery } from "../lib/event-settings.ts";
 import { restoreAlbumSession } from "../lib/album-session.ts";
 import { watchPayment } from "../lib/payment-polling.ts";
 
@@ -102,4 +102,27 @@ test("sessão local malformada é descartada sem consulta ao servidor", async ()
     assert.equal(result.session, null);
   }
   assert.equal(calls, 0);
+});
+
+
+test("tipos de convite sobrevivem ao CSV e arquivos antigos continuam compatíveis", () => {
+  for (const invitationType of ["FISICO", "VIRTUAL", "NAO_DEFINIDO"]) {
+    const [guest] = importGuestsCsv(exportGuestsCsv([{ name: "Família Teste", invitationType, rsvpStatus: "PENDENTE", confirmedCompanions: 0 }]));
+    assert.equal(guest.invitationType, invitationType);
+  }
+  assert.equal(importGuestsCsv("Nome,Telefone\nMaria,+5541999999999")[0].invitationType, "NAO_DEFINIDO");
+  assert.throws(() => importGuestsCsv("Nome,Tipo de convite\nMaria,OUTRO"), /Tipo de convite inválido/);
+});
+
+test("rota da recepção usa o destino exato e não o centro da câmera do Maps", () => {
+  const receptionMapUrl = "https://www.google.com/maps/place/Ch%C3%A1cara+Armin/@-25.8639955,-49.3194227,17z/data=!3d-25.8640003!4d-49.3168478";
+  const settings = { receptionLocation: "Chácara dos Armin – Mandirituba/PR", receptionMapUrl };
+  assert.equal(mapUrl(settings.receptionLocation, receptionMapUrl), receptionMapUrl);
+  assert.equal(receptionMapQuery(settings), "-25.8640003,-49.3168478");
+  assert.equal(receptionMapQuery({ receptionLocation: "Outro local" }), "Outro local");
+  assert.equal(allowedReceptionMapUrl("https://maps.app.goo.gl/ojvBHMAqh6a7vxW47"), true);
+  for (const url of ["javascript:alert(1)", "https://www.google.com.evil.test/maps/", "https://user:pass@www.google.com/maps/", "http://www.google.com/maps/", "https://www.google.com:444/maps/"]) {
+    assert.equal(allowedReceptionMapUrl(url), false);
+    assert.equal(mapUrl("Chácara", url), mapUrl("Chácara"));
+  }
 });
