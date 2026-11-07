@@ -150,3 +150,39 @@ test("home mostra a recepção e mantém o link exato definido no painel", async
   assert.match(html, /Chácara dos Armin – Mandirituba\/PR/);
   assert.ok(html.includes(`href="${receptionMapUrl}"`));
 });
+
+
+const delivery = {
+  enabled: true,
+  title: "Prefere escolher um presente por conta própria?",
+  message: "Receberemos com carinho! Envie para nossa casa.",
+  recipient: "Annelise Hoffmann Goslar",
+  address: "Rua Treze de Maio, 629\nLapa – PR",
+};
+
+test("lista exibe entrega externa com os dados configurados e preserva as quebras de linha", async (t) => {
+  const response = await render(t, "/presentes", { ...event, giftDelivery: delivery });
+  const html = await response.text();
+  assert.match(html, /class="gift-delivery" aria-labelledby="gift-delivery-title"/);
+  assert.match(html, /<h2 id="gift-delivery-title">Prefere escolher um presente por conta própria\?<\/h2>/);
+  assert.match(html, /<address><strong>Annelise Hoffmann Goslar<\/strong><span>Rua Treze de Maio, 629\nLapa – PR<\/span><\/address>/);
+  assert.ok(html.indexOf('class="gift-delivery"') < html.indexOf('class="site-footer"'));
+});
+
+test("lista oculta bloco desativado ou ausente sem endereço padrão no frontend", async (t) => {
+  for (const giftDelivery of [undefined, null, { ...delivery, enabled: false }]) {
+    const html = await (await render(t, "/presentes", { ...event, giftDelivery })).text();
+    assert.doesNotMatch(html, /class="gift-delivery"/);
+    assert.match(html, /class="site-footer"/);
+  }
+});
+
+test("lista usa textos atualizados e escapa conteúdo do endereço", async (t) => {
+  const html = await (await render(t, "/presentes", { ...event, giftDelivery: {
+    ...delivery, title: "Envio de presentes", recipient: "Outra pessoa", address: "Rua nova, 12 <img src=x onerror=alert(1)>",
+  } })).text();
+  assert.match(html, /<h2 id="gift-delivery-title">Envio de presentes<\/h2>/);
+  assert.match(html, /<strong>Outra pessoa<\/strong>/);
+  assert.match(html, /Rua nova, 12 &lt;img/);
+  assert.doesNotMatch(html, /<img src=x onerror=alert\(1\)>/);
+});

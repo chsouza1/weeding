@@ -2,6 +2,7 @@
 
 import { TurnstileWidget } from "@/components/security/TurnstileWidget";
 import { ApiError, apiFetch } from "@/lib/api";
+import { partnerStoreDetails } from "@/lib/partner-stores";
 import { formatCurrency } from "@/lib/format";
 import type {
   CardCheckout,
@@ -310,6 +311,20 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
         </div>
       </main>
     );
+  }
+
+  if (gift.receiptType === "LOJA_EXTERNA") {
+    const store = partnerStoreDetails(gift.partnerStore);
+    return <main className="checkout-page checkout-success">
+      <div className="success-card">
+        <p className="eyebrow">{store.label}</p>
+        <h1>{gift.name}</h1>
+        <GiftDescription description={gift.description} />
+        <p>Consultar preço na loja</p>
+        {gift.externalUrl && <a className="button" href={gift.externalUrl} target="_blank" rel="noopener noreferrer">{store.action} <ArrowRight size={16} /></a>}
+        <Link href="/presentes" className="back-link">Voltar para a lista</Link>
+      </div>
+    </main>;
   }
 
   if (!showPayment) {

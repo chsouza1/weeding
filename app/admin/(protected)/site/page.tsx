@@ -5,7 +5,7 @@ import { guideCopyFields, guideLink, guideSections, invitationGuide } from "@/li
 import { allowedReceptionMapUrl } from "@/lib/event-settings";
 import { adminApiFetch } from "@/lib/api";
 import { MAX_PHOTO_BYTES, type PrepareResponse, compressPhoto, declaration, sendToStorage } from "@/lib/direct-upload";
-import type { InvitationGuide, MediaUpload, SiteSettings } from "@/lib/types";
+import type { GiftDelivery, InvitationGuide, MediaUpload, SiteSettings } from "@/lib/types";
 import { ArrowDown, ArrowUp, ImagePlus, LoaderCircle, Plus, Trash2, X } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 
@@ -99,6 +99,17 @@ export default function AdminSitePage() {
     }
   }
 
+  const delivery: GiftDelivery = form.giftDelivery ?? {
+    enabled: false,
+    title: "Prefere escolher um presente por conta própria?",
+    message: "Receberemos com carinho! Se desejar comprar em outra loja e enviar diretamente para nossa casa, utilize o endereço abaixo:",
+    recipient: "",
+    address: "",
+  };
+  function updateDelivery(change: Partial<GiftDelivery>) {
+    setForm((current) => ({ ...current, giftDelivery: { ...delivery, ...change } }));
+  }
+
   const guide = invitationGuide(form);
   function updateGuide(change: Partial<InvitationGuide>) {
     setForm((current) => ({ ...current, invitationGuide: { ...invitationGuide(current), ...change } }));
@@ -133,6 +144,7 @@ export default function AdminSitePage() {
           coupleStory: form.coupleStory || null,
           notices: form.notices || null,
           invitationGuide: guide,
+          giftDelivery: form.giftDelivery ?? undefined,
           heroImageUrl: form.heroImageUrl || null,
           welcomeImageUrl: form.welcomeImageUrl || null,
           closingImageUrl: form.closingImageUrl || null,
@@ -296,6 +308,33 @@ export default function AdminSitePage() {
               }
             />
           </label>
+          <fieldset className="admin-field--wide gift-delivery-editor">
+            <legend>Entrega de presentes comprados por fora</legend>
+            <p>Bloco opcional abaixo da lista de presentes. O nome e o endereço ficam visíveis aos visitantes quando esta opção está ativa.</p>
+            <label className="guide-setting">
+              <input type="checkbox" checked={delivery.enabled} onChange={(event) => updateDelivery({ enabled: event.target.checked })} />
+              Mostrar endereço para entrega de presentes
+            </label>
+            <div className="admin-form-grid">
+              <label className="admin-field admin-field--wide">
+                Título da entrega de presentes
+                <input required={!!form.giftDelivery} maxLength={160} value={delivery.title} onChange={(event) => updateDelivery({ title: event.target.value })} />
+              </label>
+              <label className="admin-field admin-field--wide">
+                Mensagem da entrega de presentes
+                <textarea required={!!form.giftDelivery} maxLength={2000} value={delivery.message} onChange={(event) => updateDelivery({ message: event.target.value })} />
+              </label>
+              <label className="admin-field">
+                Destinatário dos presentes
+                <input required={!!form.giftDelivery} maxLength={160} value={delivery.recipient} onChange={(event) => updateDelivery({ recipient: event.target.value })} autoComplete="off" />
+              </label>
+              <label className="admin-field admin-field--wide">
+                Endereço para entrega dos presentes
+                <textarea required={!!form.giftDelivery} maxLength={1000} value={delivery.address} onChange={(event) => updateDelivery({ address: event.target.value })} autoComplete="off" />
+                <small>Inclua complemento e CEP quando necessário. Compras em outras lojas não são confirmadas automaticamente no painel.</small>
+              </label>
+            </div>
+          </fieldset>
           <fieldset className="admin-field--wide invitation-guide-editor">
             <legend>Informações e regras do casamento</legend>
             <p>Edite os textos, a ordem e a visibilidade da área de informações do convite virtual. Os avisos da home continuam no campo “Avisos aos convidados”.</p>

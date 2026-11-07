@@ -9,9 +9,12 @@ import { BackendWait } from "./BackendWait";
 import { GiftCard } from "./GiftCard";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
+import { useEventSettings } from "./EventProvider";
 import { Reveal } from "@/components/motion/Reveal";
 
 export function GiftCatalog() {
+  const { settings } = useEventSettings();
+  const delivery = settings?.giftDelivery;
   const { data, waiting } = useBackendQuery<Gift[]>("public/gifts");
   const gifts = data ?? [];
   const [activeCategory, setActiveCategory] = useState<Gift["category"]>(
@@ -95,6 +98,16 @@ export function GiftCatalog() {
         </>
         )}
       </section>
+      {delivery?.enabled && (
+        <section className="gift-delivery" aria-labelledby="gift-delivery-title">
+          <h2 id="gift-delivery-title">{delivery.title}</h2>
+          <p>{delivery.message}</p>
+          <address>
+            <strong>{delivery.recipient}</strong>
+            <span>{delivery.address}</span>
+          </address>
+        </section>
+      )}
       <SiteFooter />
     </main>
   );

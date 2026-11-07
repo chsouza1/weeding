@@ -18,6 +18,13 @@ const settings = {
   welcomeMessage: "Estamos muito felizes em celebrar este momento com você.",
   coupleStory: null, notices: null, heroImageUrl: null, welcomeImageUrl: null, closingImageUrl: null, contactEmail: null,
 };
+settings.giftDelivery = {
+  enabled: true,
+  title: "Prefere escolher um presente por conta própria?",
+  message: "Receberemos com carinho! Se desejar comprar em outra loja e enviar diretamente para nossa casa, utilize o endereço abaixo:",
+  recipient: "Annelise Hoffmann Goslar",
+  address: "Rua Treze de Maio, 629\nLapa – PR",
+};
 const guests = ["FISICO", "VIRTUAL", "NAO_DEFINIDO"].map((invitationType, i) => ({
   id: `guest-${i}`, version: 0, name: ["Família Papel", "Família Online", "Sem classificação"][i],
   inviteCode: `TEST000${i}`, allowedCompanions: 1, confirmedCompanions: 0, rsvpStatus: "PENDENTE",
@@ -28,6 +35,8 @@ const paged = (content) => ({ content, page: 0, size: 20, totalPages: 1, totalEl
 const event = { version: 0, slug: "annelise-e-carlos-2027", name: "Annelise e Carlos", eventDate: "2027-04-10", status: "OPEN", uploadsEnabled: true, approvedPhotos: 1, guests: 3 };
 const photos = [{ id: "photo1", version: 0, imageUrl: "/images/paroquia-sao-pedro-umbara-hd.png", width: 1122, height: 1402, images: [], author: { id: "author", displayName: "Maria", avatarUrl: null }, likes: 1, comments: 0, status: "PENDING", createdAt: "2026-11-01T12:00:00Z", displayOrder: 0 }];
 const transaction = { id: "payment", giftName: "Jantar", guestName: "Maria", guestEmail: "maria@example.com", guestMessage: "Felicidades aos noivos!", amount: 100, paymentMethod: "PIX", status: "PAID", createdAt: "2026-11-01T12:00:00Z" };
+const uiGifts = [{ id: "gift1", version: 0, name: "Jantar", price: 100, description: "Celebração", imageUrl: null, active: true, quantity: 5, giftedQuantity: 1, remainingQuantity: 4, category: "TRADICIONAL", receiptType: "PIX", displayOrder: 0 }];
+let giftSaves = 0;
 const errors = [];
 const contrastIssues = [];
 const passed = [];
@@ -71,12 +80,18 @@ async function setup(context, { login = false } = {}) {
       const input = route.request().postDataJSON();
       assert.equal(input.version, guests[index].version);
       body = guests[index] = { ...guests[index], ...input, version: input.version + 1 };
-    } else if (path === "admin/gifts") body = [{ id: "gift1", version: 0, name: "Jantar", price: 100, description: "Celebração", imageUrl: null, active: true, quantity: 5, giftedQuantity: 1, remainingQuantity: 4, category: "TRADICIONAL", receiptType: "PIX", displayOrder: 0 }];
+    } else if (path === "admin/gifts" && method === "POST") {
+      giftSaves++;
+      const input = route.request().postDataJSON();
+      body = { ...input, id: `new-gift-${giftSaves}`, version: 0, giftedQuantity: 0, remainingQuantity: input.quantity, soldOut: false };
+      uiGifts.push(body);
+    } else if (path === "admin/gifts" || path === "public/gifts") body = uiGifts;
+    else if (path.startsWith("public/gifts/")) body = uiGifts.find((gift) => gift.id === path.split("/").at(-1));
     else if (path === "admin/dashboard/summary") body = { totalReceived: 100, paidTransactions: 1, pendingTransactions: 0, giftsAvailable: 4 };
     else if (path.startsWith("admin/dashboard/transactions") || path === "admin/dashboard/messages") body = paged([transaction]);
     else if (path.endsWith("/summary")) body = { event, pendingPhotos: 1, pendingComments: 0, totalLikes: 1, totalComments: 0 };
     else if (path.endsWith("/photos")) body = paged(photos);
-    else if (["public/guestbook", "public/gifts"].includes(path) || path.endsWith("/comments/pending")) body = [];
+    else if (["public/guestbook"].includes(path) || path.endsWith("/comments/pending")) body = [];
     else {
       errors.push(`Unmocked ${method} ${path}`);
       return route.fulfill({ status: 404, json: { detail: "Not in fixture" } });
@@ -89,8 +104,10 @@ async function setup(context, { login = false } = {}) {
 async function noOverflow(page, label) {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `overflow ${label}`);
 }
-async function textContrast(page, label) {
-  const result = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+async function textContrast(page, label, selector) {
+  const builder = new AxeBuilder({ page }).withRules(["color-contrast"]);
+  if (selector) builder.include(selector);
+  const result = await builder.analyze();
   for (const violation of result.violations) for (const node of violation.nodes) contrastIssues.push({ label, target: node.target, summary: node.failureSummary });
 }
 async function controlContrast(page, label) {
@@ -242,6 +259,86 @@ try {
   const login = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: "dark" }); await setup(login, { login: true });
   const lp = await login.newPage(); await lp.goto("http://127.0.0.1:3018/admin/login"); await lp.getByLabel("E-mail", { exact: true }).waitFor();
   await controlContrast(lp, "login"); await noOverflow(lp, "login"); await textContrast(lp, "login"); passed.push("login escuro"); await login.close();
+  const shops = await browser.newContext({ viewport: { width: 390, height: 1000 } }); await setup(shops);
+  const sp = await shops.newPage(); sp.on("pageerror", (e) => errors.push(e.message));
+  const storeCases = [
+    { value: "MERCADO_LIVRE", label: "Mercado Livre", action: "Ver no Mercado Livre", url: "https://www.mercadolivre.com.br/produto" },
+    { value: "SHOPEE", label: "Shopee", action: "Ver na Shopee", url: "https://shopee.com.br/produto" },
+    { value: "AMAZON", label: "Amazon", action: "Ver na Amazon", url: "https://www.amazon.com.br/dp/PRODUTO" },
+  ];
+  await sp.goto("http://127.0.0.1:3018/admin/presentes");
+  for (const store of storeCases) {
+    await sp.getByRole("button", { name: "Adicionar presente", exact: true }).click();
+    await sp.getByRole("textbox", { name: "Nome do presente", exact: true }).fill(`Presente ${store.label}`);
+    assert.equal(await sp.getByRole("spinbutton", { name: "Valor", exact: true }).getAttribute("required"), "");
+    await sp.getByRole("combobox", { name: "Forma de recebimento", exact: true }).selectOption("LOJA_EXTERNA");
+    assert.equal(await sp.getByRole("spinbutton", { name: /^Valor de referência/ }).getAttribute("required"), null);
+    await sp.getByRole("combobox", { name: "Loja parceira", exact: true }).selectOption(store.value);
+    await sp.getByRole("textbox", { name: "URL do produto ou da lista externa", exact: true }).fill(store.url);
+    await sp.getByRole("button", { name: "Salvar presente", exact: true }).click();
+    await sp.getByText("Presente adicionado.", { exact: true }).waitFor();
+    assert.equal(uiGifts.at(-1).price, null); assert.equal(uiGifts.at(-1).partnerStore, store.value); assert.equal(uiGifts.at(-1).externalUrl, store.url);
+  }
+  await sp.goto("http://127.0.0.1:3018/presentes");
+  for (const store of storeCases) {
+    const link = sp.getByRole("link", { name: `${store.action}: Presente ${store.label}`, exact: true });
+    await link.waitFor(); assert.equal(await link.getAttribute("href"), store.url); assert.equal(await link.getAttribute("target"), "_blank");
+  }
+  const externalCards = sp.locator(".gift-card").filter({ hasText: "Consultar preço na loja" });
+  assert.equal(await externalCards.count(), 3);
+  await noOverflow(sp, "external store catalog");
+  await externalCards.first().evaluate((element) => window.scrollTo({ top: window.scrollY + element.getBoundingClientRect().top - 110, behavior: "instant" }));
+  await sp.waitForTimeout(500); await screenshot(sp, "presentes-lojas-390.png");
+  for (const card of await externalCards.all()) assert.doesNotMatch(await card.innerText(), /R\$/);
+  const pixCard = sp.locator(".gift-card").filter({ has: sp.getByRole("heading", { name: "Jantar", exact: true }) });
+  assert.match(await pixCard.innerText(), /R\$\s*100,00/);
+  // Legacy external products may still have a saved price; it must stay hidden too.
+  uiGifts.at(-1).price = 9999;
+  await sp.reload();
+  const legacy = sp.locator(".gift-card").filter({ has: sp.getByRole("heading", { name: "Presente Amazon", exact: true }) });
+  await legacy.waitFor(); assert.match(await legacy.innerText(), /Consultar preço na loja/); assert.doesNotMatch(await legacy.innerText(), /R\$|9\.999/);
+  await sp.goto(`http://127.0.0.1:3018/checkout/${uiGifts[1].id}`);
+  await sp.getByText("Consultar preço na loja", { exact: true }).waitFor();
+  assert.equal(await sp.getByRole("button", { name: /Presentear este item/ }).count(), 0);
+  assert.equal(await sp.getByRole("link", { name: "Ver no Mercado Livre", exact: true }).getAttribute("href"), storeCases[0].url);
+  assert.equal(giftSaves, 3); await noOverflow(sp, "external store detail");
+  passed.push("cadastro e links públicos de Mercado Livre, Shopee e Amazon"); await shops.close();
+  const originalDelivery = { ...settings.giftDelivery };
+  for (const width of [1440, 390, 320]) {
+    const context = await browser.newContext({ viewport: { width, height: 1000 }, colorScheme: "dark" }); await setup(context);
+    const page = await context.newPage(); page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto("http://127.0.0.1:3018/presentes");
+    const block = page.getByRole("region", { name: originalDelivery.title, exact: true });
+    await block.waitFor();
+    assert.match(await block.innerText(), /Annelise Hoffmann Goslar/);
+    assert.equal(await block.locator("address span").innerText(), "Rua Treze de Maio, 629\nLapa – PR");
+    assert.equal(await block.locator("address").evaluate((el) => getComputedStyle(el).fontStyle), "normal");
+    await block.scrollIntoViewIfNeeded(); await noOverflow(page, `gift delivery ${width}`); await textContrast(page, `gift delivery ${width}`, ".gift-delivery");
+    await screenshot(block, `entrega-presentes-${width}.png`);
+    if (width === 320) {
+      passed.push("endereço externo público 320px"); await context.close(); continue;
+    }
+    await page.goto("http://127.0.0.1:3018/admin/site");
+    await page.getByRole("textbox", { name: "Título da entrega de presentes", exact: true }).fill("Endereço para os presentes");
+    await page.getByRole("textbox", { name: "Mensagem da entrega de presentes", exact: true }).fill("Comprou em outra loja? Envie para nós.");
+    await page.getByRole("textbox", { name: "Destinatário dos presentes", exact: true }).fill("Destinatária de teste");
+    await page.getByRole("textbox", { name: /^Endereço para entrega dos presentes/ }).fill("Rua de teste, 10\nCidade – PR");
+    await controlContrast(page, `gift delivery editor ${width}`); await noOverflow(page, `gift delivery editor ${width}`);
+    await page.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+    await page.getByText("Conteúdo atualizado. As mudanças já estão no site.", { exact: true }).waitFor();
+    await page.goto("http://127.0.0.1:3018/presentes");
+    await page.getByRole("heading", { name: "Endereço para os presentes", exact: true }).waitFor();
+    assert.equal(await page.locator(".gift-delivery address strong").innerText(), "Destinatária de teste");
+    assert.equal(await page.locator(".gift-delivery address span").innerText(), "Rua de teste, 10\nCidade – PR");
+    await page.goto("http://127.0.0.1:3018/admin/site");
+    await page.getByRole("checkbox", { name: "Mostrar endereço para entrega de presentes", exact: true }).uncheck();
+    await page.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+    await page.getByText("Conteúdo atualizado. As mudanças já estão no site.", { exact: true }).waitFor();
+    await page.goto("http://127.0.0.1:3018/presentes"); await page.locator(".gift-card").first().waitFor();
+    assert.equal(await page.locator(".gift-delivery").count(), 0);
+    settings.giftDelivery = { ...originalDelivery };
+    passed.push(`endereço externo editável e ocultável ${width}px`); await context.close();
+  }
   const home = await browser.newContext({ viewport: { width: 1440, height: 1000 } }); await setup(home);
   const hp = await home.newPage(); await hp.goto("http://127.0.0.1:3018/"); assert.ok(await hp.locator(`a[href="${map}"]`).count()); await noOverflow(hp, "home"); await home.close();
   const result = { passed, errors, contrastIssues, liveWrites: false, screenshots: fileURLToPath(output) };

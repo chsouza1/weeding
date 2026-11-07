@@ -1,3 +1,4 @@
+import { partnerStoreDetails } from "@/lib/partner-stores";
 import type { Gift } from "@/lib/types";
 import { formatCurrency } from "@/lib/format";
 import Link from "next/link";
@@ -14,14 +15,7 @@ export function GiftCard({ gift }: { gift: Gift }) {
   const isExternalGift =
     gift.receiptType === "LOJA_EXTERNA" && Boolean(gift.externalUrl);
   const href = isExternalGift ? gift.externalUrl! : `/checkout/${gift.id}`;
-  const storeName =
-    gift.partnerStore === "MAGAZINE_LUIZA"
-      ? "Magalu"
-      : gift.partnerStore === "CAMICADO"
-        ? "Camicado"
-        : gift.partnerStore === "HAVAN"
-          ? "Havan"
-          : "a loja";
+  const store = partnerStoreDetails(gift.partnerStore);
 
   const content = (
     <>
@@ -41,12 +35,12 @@ export function GiftCard({ gift }: { gift: Gift }) {
         <h3>{gift.name}</h3>
         <GiftDescription description={gift.description} />
         <div className="gift-card-footer">
-          <strong>{formatCurrency(Number(gift.price))}</strong>
+          <strong>{gift.receiptType === "LOJA_EXTERNA" ? "Consultar preço na loja" : formatCurrency(Number(gift.price))}</strong>
           <span className={`gift-card-action ${isSoldOut ? "is-sold-out" : ""}`}>
             {isSoldOut
               ? "Já presenteado"
               : isExternalGift
-                ? `Ver na ${storeName}`
+                ? store.action
                 : "Presentear"}
           </span>
         </div>
@@ -67,7 +61,7 @@ export function GiftCard({ gift }: { gift: Gift }) {
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`Ver ${gift.name} em ${storeName}`}
+          aria-label={`${store.action}: ${gift.name}`}
         >
           {content}
         </a>

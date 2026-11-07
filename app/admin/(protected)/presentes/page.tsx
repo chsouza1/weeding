@@ -1,10 +1,11 @@
 "use client";
 
+import { partnerStoreDetails, partnerStores } from "@/lib/partner-stores";
 import { allowedMediaUrl } from "@/lib/media-url";
 import { adminApiFetch } from "@/lib/api";
 import { type PrepareResponse, compressPhoto, declaration, sendToStorage } from "@/lib/direct-upload";
 import { formatCurrency } from "@/lib/format";
-import type { Gift, MediaUpload } from "@/lib/types";
+import type { Gift, MediaUpload, PartnerStore } from "@/lib/types";
 import {
   Gift as GiftIcon,
   ImagePlus,
@@ -31,7 +32,7 @@ type GiftForm = {
   quantity: string;
   receiptType: "PIX" | "LOJA_EXTERNA";
   externalUrl: string;
-  partnerStore: "MAGAZINE_LUIZA" | "HAVAN" | "CAMICADO" | "OUTRA";
+  partnerStore: PartnerStore;
 };
 
 type ImageInputMode = "upload" | "url";
@@ -56,7 +57,7 @@ const toForm = (gift: Gift): GiftForm => ({
   version: gift.version,
   name: gift.name,
   description: gift.description ?? "",
-  price: String(gift.price),
+  price: gift.price == null ? "" : String(gift.price),
   imageUrl: gift.imageUrl ?? "",
   imagePublicId: gift.imagePublicId ?? "",
   active: gift.active,
@@ -193,7 +194,7 @@ export default function AdminGiftsPage() {
         version: form.version,
         name: form.name,
         description: form.description || null,
-        price: Number(form.price.replace(",", ".")),
+        price: form.price.trim() ? Number(form.price.replace(",", ".")) : null,
         imageUrl: form.imageUrl || null,
         imagePublicId: form.imagePublicId || null,
         active: form.active,
@@ -307,9 +308,9 @@ export default function AdminGiftsPage() {
               </small>
             </label>
             <label className="admin-field">
-              Valor
+              {form.receiptType === "LOJA_EXTERNA" ? "Valor de referência (opcional)" : "Valor"}
               <input
-                required
+                required={form.receiptType === "PIX"}
                 type="number"
                 min="0.01"
                 max="9999999999.99"
@@ -320,6 +321,7 @@ export default function AdminGiftsPage() {
                 }
                 placeholder="0,00"
               />
+              {form.receiptType === "LOJA_EXTERNA" && <small>O site mostra “Consultar preço na loja”. Não é necessário cadastrar um valor.</small>}
             </label>
             <label className="admin-field">
               Ordem de exibição
@@ -379,14 +381,11 @@ export default function AdminGiftsPage() {
               <label className="admin-field">
                 Loja parceira
                 <select value={form.partnerStore} onChange={(event) => setForm({ ...form, partnerStore: event.target.value as GiftForm["partnerStore"] })}>
-                  <option value="MAGAZINE_LUIZA">Magazine Luiza</option>
-                  <option value="HAVAN">Havan</option>
-                  <option value="CAMICADO">Camicado</option>
-                  <option value="OUTRA">Outra</option>
+                  {partnerStores.map((store) => <option key={store.value} value={store.value}>{store.label}</option>)}
                 </select>
               </label>
               <label className="admin-field admin-field--wide">
-                URL da lista externa
+                URL do produto ou da lista externa
                 <input required type="url" pattern="https://.*" maxLength={1000} value={form.externalUrl} onChange={(event) => setForm({ ...form, externalUrl: event.target.value })} placeholder="https://..." />
               </label>
             </>}
@@ -543,7 +542,7 @@ export default function AdminGiftsPage() {
                           </span>
                         </div>
                       </td>
-                      <td>{formatCurrency(Number(gift.price))}</td>
+                      <td>{gift.receiptType === "LOJA_EXTERNA" ? "Consultar preço na loja" : formatCurrency(Number(gift.price))}</td>
                       <td>{gift.displayOrder}</td>
                       <td>
                         {gift.category === "DIVERTIDO"
@@ -554,7 +553,7 @@ export default function AdminGiftsPage() {
                         {gift.remainingQuantity ?? gift.quantity ?? 1} de{" "}
                         {gift.quantity ?? 1}
                       </td>
-                      <td>{gift.receiptType === "LOJA_EXTERNA" ? (gift.partnerStore ?? "Loja externa").replaceAll("_", " ") : "PIX"}</td>
+                      <td>{gift.receiptType === "LOJA_EXTERNA" ? partnerStoreDetails(gift.partnerStore).label : "PIX"}</td>
                       <td>
                         <span
                           className={`status-pill status-pill--${gift.active ? "paid" : "pending"}`}

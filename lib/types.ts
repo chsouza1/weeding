@@ -10,6 +10,14 @@ export type InvitationGuide = {
   attireFirst?: boolean | null;
 };
 
+export type GiftDelivery = {
+  enabled: boolean;
+  title: string;
+  message: string;
+  recipient: string;
+  address: string;
+};
+
 export type SiteSettings = {
   version: number;
   brideName: string;
@@ -23,6 +31,7 @@ export type SiteSettings = {
   coupleStory: string | null;
   notices: string | null;
   invitationGuide?: InvitationGuide | null;
+  giftDelivery?: GiftDelivery | null;
   heroImageUrl: string | null;
   welcomeImageUrl?: string | null;
   closingImageUrl?: string | null;
@@ -30,12 +39,14 @@ export type SiteSettings = {
   updatedAt?: string;
 };
 
+export type PartnerStore = "MAGAZINE_LUIZA" | "HAVAN" | "CAMICADO" | "MERCADO_LIVRE" | "SHOPEE" | "AMAZON" | "OUTRA";
+
 export type Gift = {
   version: number;
   id: string;
   name: string;
   description: string | null;
-  price: number;
+  price: number | null;
   imageUrl: string | null;
   imagePublicId?: string | null;
   active: boolean;
@@ -48,7 +59,7 @@ export type Gift = {
   gifted?: boolean;
   receiptType: "PIX" | "LOJA_EXTERNA";
   externalUrl: string | null;
-  partnerStore: "MAGAZINE_LUIZA" | "HAVAN" | "CAMICADO" | "OUTRA" | null;
+  partnerStore: PartnerStore | null;
   createdAt?: string;
   updatedAt?: string;
 };
