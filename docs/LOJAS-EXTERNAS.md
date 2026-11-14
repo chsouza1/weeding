@@ -1,23 +1,23 @@
-# Presentes por Pix e listas externas
+# Presentes por Pix ou cartão e listas externas
 
-O site oferece **presentes simbólicos com contribuição por Pix** e, como alternativa, **listas de casamento em lojas**, incluindo Havan e Magazine Luiza (Magalu). O endereço de entrega para compras por conta própria continua editável e disponível abaixo das listas.
+O site oferece **presentes simbólicos com contribuição por Pix ou cartão** e, como alternativa, **listas de casamento em lojas**, incluindo Havan e Magazine Luiza (Magalu). O endereço de entrega para compras por conta própria continua editável e disponível abaixo das listas.
 
 ## Cadastro no painel
 
 Em **Presentes → Adicionar presente**, escolha a forma de recebimento:
 
-- **PIX pelo site**: nome, descrição, fotografia, valor positivo e quantidade de contribuições. O checkout mantém o fluxo Pix, anti-robô, idempotência e confirmação automática.
+- **Pagamento pelo site (Pix ou cartão)**: nome, descrição, fotografia, valor positivo e quantidade de contribuições. O checkout oferece Pix e cartão de crédito, mantendo anti-robô, idempotência e confirmação automática. Os dados do cartão são preenchidos no ambiente seguro do Asaas.
 - **Lista em loja externa**: escolha Havan ou Magazine Luiza e cole o link de compartilhamento da lista de casamento de vocês em **Link da lista externa**. O valor de referência é opcional. As demais lojas previamente suportadas continuam compatíveis.
 
-A página `/presentes` apresenta primeiro as contribuições por Pix, organizadas nas categorias existentes, e depois a seção **Nossas listas em lojas**. Os links externos abrem em outra aba com `noopener noreferrer`, sem exibir um preço numérico ou uma indicação de estoque local. O acesso direto ao detalhe de uma lista também oferece o link externo, sem formulário de pagamento do site. A home destaca os presentes por Pix e informa que existem alternativas em lojas na página de presentes.
+A página `/presentes` apresenta primeiro as contribuições pelo site, organizadas nas categorias existentes, e depois a seção **Nossas listas em lojas**. Os links externos abrem em outra aba com `noopener noreferrer`, sem exibir um preço numérico ou uma indicação de estoque local. O acesso direto ao detalhe de uma lista também oferece o link externo, sem formulário de pagamento do site. A home destaca os presentes pagos pelo site e informa que existem alternativas em lojas na página de presentes.
 
 As compras externas não são confirmadas nem baixadas automaticamente neste site; o acompanhamento fica na própria loja. Não se presume que a modalidade escolhida na loja resulte em entrega do produto físico: as regras são as da lista contratada com a loja.
 
 ## API e histórico
 
-`GET /api/v1/public/gifts` retorna itens ativos por Pix e listas externas. O detalhe público retorna listas externas ativas e 404 para itens inativos. O resumo do painel conta somente unidades disponíveis de contribuições por Pix, porque listas externas não têm estoque controlado aqui.
+`GET /api/v1/public/gifts` retorna presentes ativos pagos pelo site e listas externas. Por compatibilidade, o tipo interno `PIX` continua representando os presentes pagos pelo site, tanto com Pix quanto com cartão de crédito. O detalhe público retorna listas externas ativas e 404 para itens inativos. O resumo do painel conta somente unidades disponíveis de contribuições por Pix, porque listas externas não têm estoque controlado aqui.
 
-A API mantém compatibilidade com os tipos de lojas já cadastrados e com os pagamentos anteriores. Nenhum cadastro ou valor de cobrança foi convertido automaticamente ou removido. A opção de cartão continua fora da interface do checkout; as APIs e a consulta de pagamentos anteriores permanecem disponíveis.
+A API mantém compatibilidade com os tipos de lojas já cadastrados e com os pagamentos anteriores. Nenhum cadastro ou valor de cobrança foi convertido automaticamente ou removido. Pix e cartão estão disponíveis no checkout. A consulta e o histórico de pagamentos permanecem preservados.
 
 ## Publicação
 
@@ -108,3 +108,15 @@ Imagens próprias do R2 são colocadas na fila de limpeza na mesma transação d
 Esta correção não cria migration adicional; publique backend e frontend atualizados. A V32 da opção manual de “Já presenteado” continua necessária se ainda não tiver sido aplicada.
 
 Validação da exclusão: 94 testes Java, 33 testes frontend, builds e 18 cenários no navegador aprovados. Os quatro testes novos do backend cobrem exclusão real de itens ativos/ocultos, autorização, histórico pendente/pago/estornado/arquivado, fila de limpeza e imagem compartilhada, além da concorrência com checkout. O navegador verifica cancelar, excluir e bloquear a exclusão sem ocultar o item vinculado a pagamento.
+
+## Cartão de crédito e títulos dos presentes
+
+O cartão de crédito foi restaurado ao lado do Pix. Ao trocar a forma de pagamento, o checkout renova a verificação anti-robô e a chave da operação. Repetir uma tentativa do mesmo pagamento mantém a chave. A seleção fica bloqueada durante o envio. O pagamento por cartão usa o endpoint existente e redireciona ao checkout Asaas; o site não coleta número do cartão ou código de segurança.
+
+Os títulos dos cartões foram reduzidos de 31 px para 21–25 px, com maior espaçamento entre linhas. Também foram reduzidos o texto de capa dos itens sem foto e os nomes no detalhe e no resumo do checkout. A fonte original e os títulos gerais das páginas foram preservados.
+
+`npm run test:ui` usa uma chave pública local simulada somente no build de teste e intercepta o anti-robô e os pagamentos. Não cria cobranças reais. O build normal `npm run build:vercel` continua usando a configuração de ambiente de produção.
+
+Esta restauração exige publicar somente o frontend, sem migration nova ou mudança no backend.
+
+Validação da restauração e tipografia: 33 testes frontend, build e 22 cenários no navegador aprovados. Os testes simulam Pix com confirmação, cartão com redirecionamento e repetição após falha preservando a chave de idempotência, nas larguras de 390 e 1440 px. Também verificam a tipografia menor sem ultrapassar a largura da tela.

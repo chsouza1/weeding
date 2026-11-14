@@ -274,7 +274,7 @@ export default function AdminGiftsPage() {
         <div>
           <p>Catálogo</p>
           <h1>Lista de presentes</h1>
-          <span>Cadastre presentes simbólicos por Pix ou compartilhe suas listas da Havan e do Magalu.</span>
+          <span>Cadastre presentes simbólicos por Pix ou cartão, ou compartilhe suas listas da Havan e do Magalu.</span>
         </div>
         {!form && (
           <button type="button" className="button" onClick={openCreate}>
@@ -390,7 +390,7 @@ export default function AdminGiftsPage() {
             <label className="admin-field">
               Forma de recebimento
               <select value={form.receiptType} onChange={(event) => setForm({ ...form, receiptType: event.target.value as GiftForm["receiptType"] })}>
-                <option value="PIX">PIX pelo site</option>
+                <option value="PIX">Pagamento pelo site (Pix ou cartão)</option>
                 <option value="LOJA_EXTERNA">Lista em loja externa</option>
               </select>
             </label>

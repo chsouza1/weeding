@@ -42,7 +42,7 @@ export function GiftCatalog() {
           <p>
             A presença de vocês já é o nosso maior presente. Se quiserem
             contribuir com a nossa casa, escolham um presente simbólico abaixo.
-            Receberemos sua contribuição por Pix para montar nosso lar com carinho.
+            Receberemos sua contribuição por Pix ou cartão para montar nosso lar com carinho.
             Você também pode escolher uma das nossas listas em lojas, mais abaixo.
           </p>
         </div>

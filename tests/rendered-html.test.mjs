@@ -188,11 +188,11 @@ test("lista usa textos atualizados e escapa conteúdo do endereço", async (t) =
 });
 
 
-test("home e lista explicam os presentes simbólicos por Pix e mantêm as listas externas como alternativa", async (t) => {
+test("home e lista explicam os presentes simbólicos por Pix ou cartão e mantêm as listas externas como alternativa", async (t) => {
   for (const path of ["/", "/presentes"]) {
     const html = await (await render(t, path)).text();
     assert.match(html, /simbólico/);
-    assert.match(html, /contribuição por Pix|contribuições são recebidas por Pix/);
+    assert.match(html, /contribuição por Pix ou cartão|contribuições são recebidas por Pix ou cartão/);
     assert.doesNotMatch(html, /algum dos sites disponíveis aqui/);
   }
 });

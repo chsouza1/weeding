@@ -41,7 +41,7 @@ export function GiftCard({ gift }: { gift: Gift }) {
               ? "Já presenteado"
               : isExternalGift
                 ? store.action
-                : "Presentear por Pix"}
+                : "Presentear"}
           </span>
         </div>
       </div>

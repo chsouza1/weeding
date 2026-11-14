@@ -38,6 +38,8 @@ const transaction = { id: "payment", giftName: "Jantar", guestName: "Maria", gue
 const uiGifts = [{ id: "gift1", version: 0, name: "Jantar", price: 100, description: "Celebração", imageUrl: null, active: true, quantity: 5, giftedQuantity: 1, remainingQuantity: 4, category: "TRADICIONAL", receiptType: "PIX", displayOrder: 0 }];
 let giftSaves = 0;
 let giftDeletes = 0;
+const paymentRequests = [];
+const failedCardKeys = new Set();
 const errors = [];
 const contrastIssues = [];
 const passed = [];
@@ -51,7 +53,7 @@ const fixture = createServer((req, res) => {
   else { res.statusCode = 404; res.end("{}"); }
 });
 
-async function setup(context, { login = false } = {}) {
+async function setup(context, { login = false, mockPayments = false } = {}) {
   await context.addInitScript(() => {
     sessionStorage.setItem("wedding_invite_code", "TEST0000");
     if (!localStorage.getItem("wedding_theme")) localStorage.setItem("wedding_theme", "dark");
@@ -63,6 +65,27 @@ async function setup(context, { login = false } = {}) {
     const path = url.pathname.replace("/api/backend/", "");
     const method = route.request().method();
     let body;
+    if (mockPayments && (path === "checkout/pix" || path === "checkout/card")) {
+      assert.equal(method, "POST");
+      const input = route.request().postDataJSON();
+      const key = route.request().headers()["idempotency-key"];
+      assert.match(key, /^[0-9a-f-]{36}$/i);
+      assert.equal(input.giftId, "gift1"); assert.equal(input.guestCpfCnpj, "52998224725");
+      assert.equal(input.turnstileToken, "local-captcha-token");
+      assert.equal("amount" in input, false); assert.equal("cardNumber" in input, false);
+      paymentRequests.push({ path, key, input });
+      if (path === "checkout/card") {
+        if (!failedCardKeys.has(key)) {
+          failedCardKeys.add(key);
+          return route.fulfill({ status: 503, json: { detail: "Falha temporária simulada no pagamento" } });
+        }
+        return route.fulfill({ status: 200, json: { transactionId: "local-card", status: "PENDING", amount: 100, checkoutUrl: "https://payment.test/checkout-card" } });
+      }
+      return route.fulfill({ status: 200, json: { transactionId: `local-pix-${paymentRequests.length}`, status: "PENDING", amount: 100, pixCopyPaste: "PIX-LOCAL-TEST", qrCodeBase64: null, expiresAt: new Date(Date.now() + 900000).toISOString() } });
+    }
+    if (mockPayments && /^checkout\/local-pix-.*\/status$/.test(path)) {
+      return route.fulfill({ status: 200, json: { transactionId: path.split("/")[1], status: "PAID", paymentMethod: "PIX", amount: 100, giftName: "Jantar", paidAt: new Date().toISOString() } });
+    }
     if (path === "admin/site-settings" && method === "PUT") {
       const input = route.request().postDataJSON();
       assert.equal(input.version, settings.version);
@@ -121,7 +144,10 @@ async function setup(context, { login = false } = {}) {
     return route.fulfill({ status: 200, json: body });
   });
   await context.route("https://www.google.com/**", (r) => r.fulfill({ status: 200, body: "<html>Mapa em teste local</html>", contentType: "text/html" }));
-  await context.route("https://challenges.cloudflare.com/**", (r) => r.abort());
+  await context.route("https://challenges.cloudflare.com/**", (r) => mockPayments
+    ? r.fulfill({ status: 200, contentType: "application/javascript", body: 'window.turnstile = { render(container, options) { window.__checkoutTurnstile = options; container.textContent = "Verificação local simulada"; return "local-widget"; }, remove() {}, reset() { window.__checkoutResetCount = (window.__checkoutResetCount || 0) + 1; } };' })
+    : r.abort());
+  if (mockPayments) await context.route("https://payment.test/**", (r) => r.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: "<h1>Checkout de cartão simulado</h1>" }));
 }
 async function noOverflow(page, label) {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `overflow ${label}`);
@@ -325,7 +351,11 @@ try {
   await sp.goto("http://127.0.0.1:3018/checkout/gift1");
   await sp.getByRole("button", { name: "Presentear este item", exact: false }).click();
   await sp.getByRole("button", { name: "Gerar QR Code Pix", exact: true }).waitFor();
-  assert.equal(await sp.getByRole("button", { name: /Cartão de crédito/ }).count(), 0);
+  const cardMethod = sp.getByRole("button", { name: /Cartão de crédito/ });
+  await cardMethod.click();
+  assert.equal(await cardMethod.getAttribute("aria-pressed"), "true");
+  assert.equal(await sp.getByRole("button", { name: "Ir para o pagamento seguro", exact: true }).isDisabled(), true);
+  await sp.getByRole("button", { name: /^Pix/ }).click();
   assert.equal(await sp.getByRole("button", { name: "Gerar QR Code Pix", exact: true }).isDisabled(), true);
   assert.equal(giftSaves, 2);
   passed.push("Pix preservado e listas da Havan e do Magalu cadastradas sem preço, com links públicos em desktop e celular");
@@ -472,6 +502,71 @@ try {
     settings.giftDelivery = { ...originalDelivery };
     passed.push(`endereço externo editável e ocultável ${width}px`); await context.close();
   }
+  for (const width of [390, 1440]) {
+    const context = await browser.newContext({ viewport: { width, height: 1000 } }); await setup(context, { mockPayments: true });
+    const page = await context.newPage(); page.on("pageerror", (e) => errors.push(e.message));
+    const openForm = async () => {
+      await page.goto("http://127.0.0.1:3018/checkout/gift1");
+      await page.getByRole("button", { name: "Presentear este item", exact: false }).click();
+      await page.waitForFunction(() => !!window.__checkoutTurnstile);
+      await page.getByRole("textbox", { name: "Seu nome", exact: true }).fill("Convidado de teste");
+      await page.getByRole("textbox", { name: "Seu e-mail", exact: true }).fill("convidado@example.com");
+      await page.getByRole("textbox", { name: /^CPF ou CNPJ/ }).fill("52998224725");
+    };
+    await openForm();
+    assert.equal(await page.getByRole("button", { name: /^Pix/ }).getAttribute("aria-pressed"), "true");
+    assert.equal(await page.getByRole("button", { name: "Gerar QR Code Pix", exact: true }).isDisabled(), true);
+    const methods = page.locator(".payment-methods");
+    await methods.scrollIntoViewIfNeeded(); await screenshot(methods, `pix-cartao-${width}.png`);
+    await textContrast(page, `payment ${width}`, ".checkout-form input, .checkout-form textarea, .payment-methods"); await noOverflow(page, `payment ${width}`);
+    assert.ok(await page.locator(".checkout-gift h1").evaluate((el) => parseFloat(getComputedStyle(el).fontSize) <= 44));
+    await page.evaluate(() => window.__checkoutTurnstile.callback("local-captcha-token"));
+    await page.getByRole("button", { name: "Gerar QR Code Pix", exact: true }).click();
+    await page.getByRole("heading", { name: "Agora é só abrir o seu banco.", exact: true }).waitFor();
+    assert.equal(await page.getByRole("textbox", { name: "Código Pix Copia e Cola", exact: true }).inputValue(), "PIX-LOCAL-TEST");
+    await page.getByRole("heading", { name: "Recebemos seu presente.", exact: true }).waitFor();
+    const pixKey = paymentRequests.at(-1).key;
+    await openForm();
+    await page.evaluate(() => window.__checkoutTurnstile.callback("local-captcha-token"));
+    const resetBefore = await page.evaluate(() => window.__checkoutResetCount || 0);
+    await page.getByRole("button", { name: /Cartão de crédito/ }).click();
+    await page.waitForFunction((before) => (window.__checkoutResetCount || 0) > before, resetBefore);
+    assert.equal(await page.getByRole("button", { name: "Ir para o pagamento seguro", exact: true }).isDisabled(), true);
+    await page.evaluate(() => window.__checkoutTurnstile.callback("local-captcha-token"));
+    const failedResetBefore = await page.evaluate(() => window.__checkoutResetCount || 0);
+    await page.getByRole("button", { name: "Ir para o pagamento seguro", exact: true }).click();
+    await page.locator(".form-error").filter({ hasText: "Falha temporária simulada" }).waitFor();
+    await page.waitForFunction((before) => (window.__checkoutResetCount || 0) > before, failedResetBefore);
+    const firstAttempt = paymentRequests.at(-1);
+    assert.equal(firstAttempt.path, "checkout/card"); assert.notEqual(firstAttempt.key, pixKey);
+    assert.equal(await page.getByRole("button", { name: "Ir para o pagamento seguro", exact: true }).isDisabled(), true);
+    await page.evaluate(() => window.__checkoutTurnstile.callback("local-captcha-token"));
+    await page.getByRole("button", { name: "Ir para o pagamento seguro", exact: true }).click();
+    await page.getByRole("heading", { name: "Checkout de cartão simulado", exact: true }).waitFor();
+    assert.equal(page.url(), "https://payment.test/checkout-card");
+    assert.equal(paymentRequests.at(-1).key, firstAttempt.key);
+    assert.equal(paymentRequests.at(-1).path, "checkout/card");
+    passed.push(`Pix confirmado, cartão com redirecionamento, anti-robô e chave preservada na nova tentativa ${width}px`);
+    await context.close();
+  }
+  const titleGift = { ...uiGifts[0], id: "long-title", name: "Jogo de panelas para a nossa casa", manuallyGifted: false, soldOut: false };
+  uiGifts.push(titleGift);
+  for (const width of [390, 1440]) {
+    const context = await browser.newContext({ viewport: { width, height: 1000 } }); await setup(context);
+    const page = await context.newPage(); await page.goto("http://127.0.0.1:3018/presentes");
+    const card = page.locator(".gift-card").filter({ has: page.getByRole("heading", { name: titleGift.name, exact: true }) });
+    await card.waitFor(); await card.scrollIntoViewIfNeeded(); await page.waitForTimeout(800);
+    assert.ok(await card.locator("h3").evaluate((el) => parseFloat(getComputedStyle(el).fontSize) <= 25));
+    assert.ok(await card.locator(".gift-visual-title").evaluate((el) => parseFloat(getComputedStyle(el).fontSize) <= 30));
+    await noOverflow(page, `gift title ${width}`); await screenshot(card, `titulo-presente-${width}.png`);
+    await page.goto("http://127.0.0.1:3018/checkout/long-title");
+    await page.locator(".gift-detail-content h1").waitFor();
+    assert.ok(await page.locator(".gift-detail-content h1").evaluate((el) => parseFloat(getComputedStyle(el).fontSize) <= 48));
+    await noOverflow(page, `gift detail title ${width}`);
+    passed.push(`títulos menores dos presentes e detalhe ${width}px`); await context.close();
+  }
+  assert.equal(paymentRequests.filter((item) => item.path === "checkout/pix").length, 2);
+  assert.equal(paymentRequests.filter((item) => item.path === "checkout/card").length, 4);
   const home = await browser.newContext({ viewport: { width: 1440, height: 1000 } }); await setup(home);
   const hp = await home.newPage(); await hp.goto("http://127.0.0.1:3018/"); assert.ok(await hp.locator(`a[href="${map}"]`).count()); await noOverflow(hp, "home"); await home.close();
   const result = { passed, errors, contrastIssues, liveWrites: false, screenshots: fileURLToPath(output) };

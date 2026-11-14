@@ -13,7 +13,7 @@
     "test": "npm run build && node --test --experimental-strip-types --experimental-test-isolation=none tests/*.test.mjs",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "audit:css": "node scripts/audit-css.mjs",
-    "test:ui": "npm run build:vercel && node scripts/check-invitation-ui.mjs"
+    "test:ui": "NEXT_PUBLIC_TURNSTILE_SITE_KEY=local-ui-test-key npm run build:vercel && node scripts/check-invitation-ui.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.27.0",

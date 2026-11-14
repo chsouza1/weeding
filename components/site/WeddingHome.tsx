@@ -102,7 +102,7 @@ export function WeddingHome() {
           </p>
           <p>
             Para nos presentear, escolha um presente simbólico da{" "}
-            <Link href="/presentes">Lista de Casamento</Link>. Receberemos sua contribuição por Pix
+            <Link href="/presentes">Lista de Casamento</Link>. Receberemos sua contribuição por Pix ou cartão
             para montar nosso lar com carinho. Se preferirem, nossas listas em lojas
             também estão disponíveis na página de presentes. Fiquem à vontade!
           </p>
@@ -198,7 +198,7 @@ export function WeddingHome() {
             <h2>Um presente para a nossa casa.</h2>
           </div>
           <p>
-            Os presentes são simbólicos e as contribuições são recebidas por Pix.
+            Os presentes são simbólicos e as contribuições são recebidas por Pix ou cartão.
             O que mais importa é ter você lá.
           </p>
         </div>
