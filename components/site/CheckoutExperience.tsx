@@ -243,10 +243,10 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
   }
 
   if (
-    gift?.receiptType !== "LOJA_EXTERNA" && (
+    gift?.manuallyGifted || (gift?.receiptType !== "LOJA_EXTERNA" && (
       (gift?.soldOut ?? gift?.gifted) ||
       (gift?.remainingQuantity ?? 1) <= 0
-    )
+    ))
   ) {
     return (
       <main className="checkout-page checkout-success">

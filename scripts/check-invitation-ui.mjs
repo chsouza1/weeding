@@ -37,6 +37,7 @@ const photos = [{ id: "photo1", version: 0, imageUrl: "/images/paroquia-sao-pedr
 const transaction = { id: "payment", giftName: "Jantar", guestName: "Maria", guestEmail: "maria@example.com", guestMessage: "Felicidades aos noivos!", amount: 100, paymentMethod: "PIX", status: "PAID", createdAt: "2026-11-01T12:00:00Z" };
 const uiGifts = [{ id: "gift1", version: 0, name: "Jantar", price: 100, description: "Celebração", imageUrl: null, active: true, quantity: 5, giftedQuantity: 1, remainingQuantity: 4, category: "TRADICIONAL", receiptType: "PIX", displayOrder: 0 }];
 let giftSaves = 0;
+let giftDeletes = 0;
 const errors = [];
 const contrastIssues = [];
 const passed = [];
@@ -83,16 +84,31 @@ async function setup(context, { login = false } = {}) {
     } else if (path === "admin/gifts" && method === "POST") {
       giftSaves++;
       const input = route.request().postDataJSON();
-      body = { ...input, id: `new-gift-${giftSaves}`, version: 0, giftedQuantity: 0, remainingQuantity: input.quantity, soldOut: false };
+      body = { ...input, id: `new-gift-${giftSaves}`, version: 0, giftedQuantity: 0,
+        manuallyGifted: input.manuallyGifted ?? false,
+        remainingQuantity: input.manuallyGifted ? 0 : input.quantity, soldOut: !!input.manuallyGifted };
       uiGifts.push(body);
+    } else if (path.startsWith("admin/gifts/") && method === "DELETE") {
+      giftDeletes++;
+      const id = path.split("/").at(-1);
+      if (id === "gift1") return route.fulfill({ status: 409, json: { detail: "Este presente possui cobranças vinculadas e não pode ser excluído para preservar o histórico. Para ocultá-lo, edite o presente." } });
+      const index = uiGifts.findIndex((gift) => gift.id === id);
+      if (index < 0) return route.fulfill({ status: 404, json: { detail: "Presente não encontrado" } });
+      uiGifts.splice(index, 1);
+      return route.fulfill({ status: 204, body: "" });
     } else if (path.startsWith("admin/gifts/") && method === "PUT") {
       giftSaves++;
       const index = uiGifts.findIndex((gift) => gift.id === path.split("/").at(-1));
       const input = route.request().postDataJSON();
       assert.equal(input.version, uiGifts[index].version);
       body = uiGifts[index] = { ...uiGifts[index], ...input, version: input.version + 1 };
+      body.remainingQuantity = body.manuallyGifted ? 0 : Math.max(0, body.quantity - body.giftedQuantity);
+      body.soldOut = body.remainingQuantity === 0;
     } else if (path === "admin/gifts" || path === "public/gifts") body = uiGifts;
-    else if (path.startsWith("public/gifts/")) body = uiGifts.find((gift) => gift.id === path.split("/").at(-1));
+    else if (path.startsWith("public/gifts/")) {
+      body = uiGifts.find((gift) => gift.id === path.split("/").at(-1));
+      if (!body) return route.fulfill({ status: 404, json: { detail: "Presente não encontrado" } });
+    }
     else if (path === "admin/dashboard/summary") body = { totalReceived: 100, paidTransactions: 1, pendingTransactions: 0, giftsAvailable: 4 };
     else if (path.startsWith("admin/dashboard/transactions") || path === "admin/dashboard/messages") body = paged([transaction]);
     else if (path.endsWith("/summary")) body = { event, pendingPhotos: 1, pendingComments: 0, totalLikes: 1, totalComments: 0 };
@@ -275,9 +291,9 @@ try {
   for (const store of stores) {
     await sp.getByRole("button", { name: "Adicionar presente", exact: true }).click();
     await sp.getByRole("textbox", { name: "Nome do presente", exact: true }).fill(`Nossa lista ${store.label}`);
-    assert.equal(await sp.getByRole("spinbutton", { name: "Valor", exact: true }).getAttribute("required"), "");
+    assert.equal(await sp.getByRole("textbox", { name: "Valor", exact: true }).getAttribute("required"), "");
     await sp.getByRole("combobox", { name: "Forma de recebimento", exact: true }).selectOption("LOJA_EXTERNA");
-    assert.equal(await sp.getByRole("spinbutton", { name: /^Valor de referência/ }).getAttribute("required"), null);
+    assert.equal(await sp.getByRole("textbox", { name: /^Valor de referência/ }).getAttribute("required"), null);
     await sp.getByRole("combobox", { name: "Loja parceira", exact: true }).selectOption(store.value);
     await sp.getByRole("textbox", { name: /^Link da lista externa/ }).fill(store.url);
     await sp.getByRole("button", { name: "Salvar presente", exact: true }).click();
@@ -312,7 +328,114 @@ try {
   assert.equal(await sp.getByRole("button", { name: /Cartão de crédito/ }).count(), 0);
   assert.equal(await sp.getByRole("button", { name: "Gerar QR Code Pix", exact: true }).isDisabled(), true);
   assert.equal(giftSaves, 2);
-  passed.push("Pix preservado e listas da Havan e do Magalu cadastradas sem preço, com links públicos em desktop e celular"); await shops.close();
+  passed.push("Pix preservado e listas da Havan e do Magalu cadastradas sem preço, com links públicos em desktop e celular");
+  for (const width of [390, 1440]) {
+    await sp.setViewportSize({ width, height: 1000 });
+    await sp.goto("http://127.0.0.1:3018/admin/presentes");
+    for (const [suffix, input, expected] of [["milhares", "5.000", 5000], ["centavos", "5.000,90", 5000.9]]) {
+      await sp.getByRole("button", { name: "Adicionar presente", exact: true }).click();
+      await sp.getByRole("textbox", { name: "Nome do presente", exact: true }).fill(`Valor ${suffix} ${width}`);
+      const price = sp.getByRole("textbox", { name: "Valor", exact: true });
+      assert.equal(await price.getAttribute("inputmode"), "decimal");
+      await price.fill(input);
+      await sp.getByRole("button", { name: "Salvar presente", exact: true }).click();
+      await sp.getByText("Presente adicionado.", { exact: true }).waitFor();
+      assert.equal(uiGifts.at(-1).price, expected);
+    }
+    const gift = uiGifts.at(-1);
+    await sp.getByRole("button", { name: `Editar ${gift.name}`, exact: true }).click();
+    const price = sp.getByRole("textbox", { name: "Valor", exact: true });
+    assert.equal(await price.inputValue(), "5.000,90");
+    const savedBefore = giftSaves;
+    await price.fill("5.00,90");
+    await sp.getByRole("button", { name: "Salvar presente", exact: true }).click();
+    await sp.getByRole("alert").filter({ hasText: "Informe um valor válido" }).waitFor();
+    assert.equal(giftSaves, savedBefore);
+    await price.fill("5.000,90");
+    await controlContrast(sp, `price ${width}`); await noOverflow(sp, `price ${width}`);
+    await price.scrollIntoViewIfNeeded(); await screenshot(sp, `preco-brasileiro-${width}.png`);
+    await sp.getByRole("button", { name: "Salvar presente", exact: true }).click();
+    await sp.getByText("Presente atualizado.", { exact: true }).waitFor();
+    assert.equal(uiGifts.find((item) => item.id === gift.id).price, 5000.9);
+    await sp.goto("http://127.0.0.1:3018/presentes");
+    const card = sp.locator(".gift-card").filter({ has: sp.getByRole("heading", { name: gift.name, exact: true }) });
+    await card.waitFor(); assert.match(await card.innerText(), /R\$\s*5\.000,90/);
+    await sp.goto(`http://127.0.0.1:3018/checkout/${gift.id}`);
+    await sp.locator(".gift-detail-purchase strong").waitFor();
+    assert.match(await sp.locator(".gift-detail-purchase strong").innerText(), /R\$\s*5\.000,90/);
+    await noOverflow(sp, `price checkout ${width}`);
+  }
+  assert.equal(giftSaves, 8);
+  passed.push("preço brasileiro: 5.000 e 5.000,90, edição sem perda de centavos e rejeição de formato inválido em desktop e celular");
+  await sp.setViewportSize({ width: 390, height: 1000 });
+  await sp.goto("http://127.0.0.1:3018/admin/presentes");
+  await sp.getByRole("button", { name: "Adicionar presente", exact: true }).click();
+  await sp.getByRole("textbox", { name: "Nome do presente", exact: true }).fill("Presente recebido por fora");
+  await sp.getByRole("textbox", { name: "Valor", exact: true }).fill("50,00");
+  await sp.getByRole("spinbutton", { name: /^Quantidade de contribuições/ }).fill("3");
+  await sp.getByRole("checkbox", { name: "Já presenteado", exact: true }).check();
+  await sp.getByRole("button", { name: "Salvar presente", exact: true }).click();
+  await sp.getByText("Presente adicionado.", { exact: true }).waitFor();
+  const marked = uiGifts.at(-1);
+  assert.equal(marked.manuallyGifted, true); assert.equal(marked.giftedQuantity, 0); assert.equal(marked.remainingQuantity, 0);
+  await sp.goto("http://127.0.0.1:3018/presentes");
+  const markedCard = sp.locator(".gift-card").filter({ has: sp.getByRole("heading", { name: marked.name, exact: true }) });
+  await markedCard.waitFor(); assert.equal(await markedCard.locator("a").count(), 0);
+  assert.match(await markedCard.innerText(), /Já presenteado/i);
+  await markedCard.scrollIntoViewIfNeeded(); await sp.waitForTimeout(800); await screenshot(markedCard, "presente-marcado-390.png");
+  await sp.goto(`http://127.0.0.1:3018/checkout/${marked.id}`);
+  await sp.getByRole("heading", { name: "Este presente já foi presenteado.", exact: true }).waitFor();
+  await sp.goto("http://127.0.0.1:3018/admin/presentes");
+  await sp.getByRole("button", { name: `Editar ${marked.name}`, exact: true }).click();
+  assert.equal(await sp.getByRole("checkbox", { name: "Já presenteado", exact: true }).isChecked(), true);
+  await sp.getByRole("checkbox", { name: "Já presenteado", exact: true }).uncheck();
+  await sp.getByRole("button", { name: "Salvar presente", exact: true }).click();
+  await sp.getByText("Presente atualizado.", { exact: true }).waitFor();
+  assert.equal(uiGifts.find((gift) => gift.id === marked.id).remainingQuantity, 3);
+  await sp.goto("http://127.0.0.1:3018/presentes");
+  await sp.getByRole("link", { name: `Ver ${marked.name}`, exact: true }).waitFor();
+  for (const isMarked of [true, false]) {
+    await sp.goto("http://127.0.0.1:3018/admin/presentes");
+    await sp.getByRole("button", { name: "Editar Nossa lista Havan", exact: true }).click();
+    await sp.getByRole("checkbox", { name: "Já presenteado", exact: true }).setChecked(isMarked);
+    await sp.getByRole("button", { name: "Salvar presente", exact: true }).click();
+    await sp.getByText("Presente atualizado.", { exact: true }).waitFor();
+    await sp.goto("http://127.0.0.1:3018/presentes");
+    const card = sp.locator(".gift-card").filter({ has: sp.getByRole("heading", { name: "Nossa lista Havan", exact: true }) });
+    await card.waitFor(); assert.equal(await card.locator("a").count(), isMarked ? 0 : 1);
+    if (isMarked) {
+      await sp.goto(`http://127.0.0.1:3018/checkout/${uiGifts[1].id}`);
+      await sp.getByRole("heading", { name: "Este presente já foi presenteado.", exact: true }).waitFor();
+    }
+  }
+  assert.equal(giftSaves, 12);
+  passed.push("já presenteado manual: criar, bloquear Pix e lista externa, preservar quantidade paga e desmarcar");
+  await shops.close();
+  const removal = await browser.newContext({ viewport: { width: 390, height: 1000 } }); await setup(removal);
+  const dp = await removal.newPage(); dp.on("pageerror", (e) => errors.push(e.message));
+  const disposable = uiGifts.find((gift) => gift.id !== "gift1" && gift.receiptType === "PIX");
+  await dp.goto("http://127.0.0.1:3018/admin/presentes");
+  dp.once("dialog", (dialog) => dialog.dismiss());
+  await dp.getByRole("button", { name: `Excluir ${disposable.name}`, exact: true }).click();
+  assert.equal(giftDeletes, 0); assert.ok(uiGifts.some((gift) => gift.id === disposable.id));
+  dp.once("dialog", async (dialog) => { assert.match(dialog.message(), /definitivamente/); await dialog.accept(); });
+  await dp.getByRole("button", { name: `Excluir ${disposable.name}`, exact: true }).click();
+  await dp.getByText("Presente excluído definitivamente. A limpeza de imagens armazenadas será processada em segundo plano.", { exact: true }).waitFor();
+  assert.equal(await dp.getByRole("button", { name: `Excluir ${disposable.name}`, exact: true }).count(), 0);
+  assert.equal(uiGifts.some((gift) => gift.id === disposable.id), false);
+  await dp.goto(`http://127.0.0.1:3018/checkout/${disposable.id}`);
+  await dp.getByRole("heading", { name: "Não encontramos este presente.", exact: true }).waitFor();
+  await dp.goto("http://127.0.0.1:3018/admin/presentes");
+  dp.once("dialog", (dialog) => dialog.accept());
+  await dp.getByRole("button", { name: "Excluir Jantar", exact: true }).click();
+  await dp.getByRole("alert").filter({ hasText: "cobranças vinculadas" }).waitFor();
+  assert.equal(await dp.getByRole("button", { name: "Excluir Jantar", exact: true }).count(), 1);
+  assert.equal(uiGifts.find((gift) => gift.id === "gift1").active, true);
+  assert.equal(giftDeletes, 2); await noOverflow(dp, "gift deletion");
+  await dp.goto("http://127.0.0.1:3018/presentes");
+  await dp.getByRole("link", { name: "Ver Jantar", exact: true }).waitFor();
+  passed.push("exclusão definitiva remove a linha; cancelar preserva o item e cobranças vinculadas bloqueiam sem ocultar");
+  await removal.close();
   const originalDelivery = { ...settings.giftDelivery };
   for (const width of [1440, 390, 320]) {
     const context = await browser.newContext({ viewport: { width, height: 1000 }, colorScheme: "dark" }); await setup(context);

@@ -80,3 +80,31 @@ Arquivos desta alteração:
 Validação do endereço: dois testes de integração novos cobrem o cadastro inicial, a edição autenticada, a publicação, a desativação, a preservação para clientes antigos, o conflito de versão e a rejeição de conteúdo inválido. Três testes novos de HTML verificam os dados e as quebras de linha, a ocultação e o escape de conteúdo. O navegador verifica o bloco público em 1440, 390 e 320 px e a edição/ocultação em 1440 e 390 px, incluindo contraste no tema escuro.
 
 Limite observado na revisão: o editor de regras do convite já existente ultrapassa a largura em 320 px; ele não foi alterado neste ajuste de endereço. O novo bloco público não apresenta esse problema.
+
+## Digitação do valor dos presentes
+
+O campo de valor aceita o padrão brasileiro: `5.000` significa R$ 5.000,00 e `5.000,90` significa R$ 5.000,90. Também aceita `5000`, `5000,90` e o formato decimal anterior `5000.90`. Ao editar, o valor aparece com separador de milhares e duas casas decimais, como `5.000,90`.
+
+O envio para a API permanece numérico (`5000` ou `5000.9`), sem mudar o contrato ou o backend. Formatos incorretos, mais de duas casas decimais, zero, valores negativos e valores acima de R$ 9.999.999.999,99 são rejeitados antes do envio. O valor em branco continua permitido apenas para listas externas.
+
+## Marcação manual de “Já presenteado”
+
+No cadastro ou edição do presente, marque **Já presenteado** e salve. O item inteiro continua visível no site com esse aviso, sem permitir novas escolhas, independentemente da quantidade de contribuições cadastrada. Também vale para listas externas: a marcação manual desabilita o link daquele item. A marcação não registra recebimento de dinheiro, não incrementa a quantidade paga e não confirma, cancela ou estorna cobranças existentes.
+
+Ao desmarcar, a disponibilidade volta a considerar apenas as unidades realmente pagas e reservadas. Pagamentos pendentes podem concluir normalmente; estornos repetidos continuam idempotentes e não removem a marcação manual.
+
+Publicar o backend com a nova migration **V32__manual_gifted_status.sql** e depois o frontend. O campo adicional `manuallyGifted` é opcional nos pedidos: clientes anteriores que o omitem preservam a marcação existente. A edição segue autenticada e protegida por `version`, com 409 para conflito. Nenhuma migration existente foi modificada.
+
+Validação desta opção: 90 testes Java (incluindo cinco novos testes de marcação, reservas, pagamentos, estorno e compatibilidade), 33 testes frontend, builds e 17 cenários no navegador aprovados.
+
+## Excluir ou ocultar um presente
+
+O botão **Excluir** remove definitivamente o cadastro, inclusive do painel, quando não há nenhuma cobrança vinculada. Cancelar a confirmação mantém o item. A opção **Exibir este presente no site**, no formulário de edição, continua servindo apenas para mostrar ou ocultar.
+
+Se houver cobrança vinculada — mesmo estornada ou arquivada — a API retorna 409 com uma explicação e o item permanece intacto. A exclusão não cancela cobranças e não remove pagamentos ou histórico financeiro. O banco mantém a chave estrangeira e a exclusão usa o mesmo bloqueio de registro usado na criação do checkout, impedindo uma corrida entre comprar e excluir.
+
+Imagens próprias do R2 são colocadas na fila de limpeza na mesma transação da exclusão. A rotina preserva arquivos ainda utilizados por outro cadastro e repete tentativas quando o armazenamento falha. Imagens externas não são excluídas pelo site.
+
+Esta correção não cria migration adicional; publique backend e frontend atualizados. A V32 da opção manual de “Já presenteado” continua necessária se ainda não tiver sido aplicada.
+
+Validação da exclusão: 94 testes Java, 33 testes frontend, builds e 18 cenários no navegador aprovados. Os quatro testes novos do backend cobrem exclusão real de itens ativos/ocultos, autorização, histórico pendente/pago/estornado/arquivado, fila de limpeza e imagem compartilhada, além da concorrência com checkout. O navegador verifica cancelar, excluir e bloquear a exclusão sem ocultar o item vinculado a pagamento.

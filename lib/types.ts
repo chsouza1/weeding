@@ -56,6 +56,7 @@ export type Gift = {
   giftedQuantity: number;
   remainingQuantity: number;
   soldOut: boolean;
+  manuallyGifted?: boolean;
   gifted?: boolean;
   receiptType: "PIX" | "LOJA_EXTERNA";
   externalUrl: string | null;

@@ -8,9 +8,9 @@ export function GiftCard({ gift }: { gift: Gift }) {
   const isExternalGift = gift.receiptType === "LOJA_EXTERNA";
   const quantity = gift.quantity ?? 1;
   const remainingQuantity = gift.remainingQuantity ?? quantity;
-  const isSoldOut = !isExternalGift && (
+  const isSoldOut = Boolean(gift.manuallyGifted) || (!isExternalGift && (
     Boolean(gift.soldOut ?? gift.gifted) || remainingQuantity <= 0
-  );
+  ));
   const remainingLabel = `${remainingQuantity} ${
     remainingQuantity === 1 ? "restante" : "restantes"
   }`;

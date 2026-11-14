@@ -4,7 +4,7 @@ import { partnerStoreDetails, partnerStores } from "@/lib/partner-stores";
 import { allowedMediaUrl } from "@/lib/media-url";
 import { adminApiFetch } from "@/lib/api";
 import { type PrepareResponse, compressPhoto, declaration, sendToStorage } from "@/lib/direct-upload";
-import { formatCurrency } from "@/lib/format";
+import { formatCurrency, formatPriceInput, parsePriceInput } from "@/lib/format";
 import type { Gift, MediaUpload, PartnerStore } from "@/lib/types";
 import {
   Gift as GiftIcon,
@@ -27,6 +27,7 @@ type GiftForm = {
   imageUrl: string;
   imagePublicId: string;
   active: boolean;
+  manuallyGifted: boolean;
   displayOrder: string;
   category: "TRADICIONAL" | "DIVERTIDO";
   quantity: string;
@@ -44,6 +45,7 @@ const emptyForm: GiftForm = {
   imageUrl: "",
   imagePublicId: "",
   active: true,
+  manuallyGifted: false,
   displayOrder: "0",
   category: "TRADICIONAL",
   quantity: "1",
@@ -57,10 +59,11 @@ const toForm = (gift: Gift): GiftForm => ({
   version: gift.version,
   name: gift.name,
   description: gift.description ?? "",
-  price: gift.price == null ? "" : String(gift.price),
+  price: gift.price == null ? "" : formatPriceInput(gift.price),
   imageUrl: gift.imageUrl ?? "",
   imagePublicId: gift.imagePublicId ?? "",
   active: gift.active,
+  manuallyGifted: gift.manuallyGifted ?? false,
   displayOrder: String(gift.displayOrder),
   category: gift.category ?? "TRADICIONAL",
   quantity: String(gift.quantity ?? 1),
@@ -78,6 +81,7 @@ export default function AdminGiftsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -189,15 +193,18 @@ export default function AdminGiftsPage() {
     setError("");
     setSuccess("");
     try {
+      const price = parsePriceInput(form.price);
+      if (form.receiptType === "PIX" && price === null) throw new Error("Informe o valor do presente.");
       if (!allowedMediaUrl(form.imageUrl.trim(), window.location.origin)) throw new Error("Use uma imagem deste site ou do Cloudflare R2, ou envie o arquivo.");
       const body = {
         version: form.version,
         name: form.name,
         description: form.description || null,
-        price: form.price.trim() ? Number(form.price.replace(",", ".")) : null,
+        price,
         imageUrl: form.imageUrl || null,
         imagePublicId: form.imagePublicId || null,
         active: form.active,
+        manuallyGifted: form.manuallyGifted,
         displayOrder: Number(form.displayOrder),
         category: form.category,
         quantity: Number(form.quantity),
@@ -228,26 +235,32 @@ export default function AdminGiftsPage() {
   }
 
   async function removeGift(gift: Gift) {
+    if (deletingId) return;
     if (
       !window.confirm(
-        `Remover “${gift.name}” da lista? O histórico de pagamentos será preservado.`,
+        `Excluir “${gift.name}” definitivamente? Esta ação não pode ser desfeita. Se houver cobranças vinculadas, a exclusão será bloqueada para preservar o histórico.`,
       )
     ) {
       return;
     }
     setError("");
+    setSuccess("");
+    setDeletingId(gift.id);
     try {
       await adminApiFetch<void>(`admin/gifts/${gift.id}`, {
         method: "DELETE",
       });
-      setSuccess("Presente removido da lista.");
+      setGifts((current) => current.filter((item) => item.id !== gift.id));
+      setSuccess("Presente excluído definitivamente. A limpeza de imagens armazenadas será processada em segundo plano.");
       await loadGifts();
     } catch (reason) {
       setError(
         reason instanceof Error
           ? reason.message
-          : "Não foi possível remover o presente.",
+          : "Não foi possível excluir o presente.",
       );
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -307,22 +320,25 @@ export default function AdminGiftsPage() {
                 listas com - item e quebras de linha.
               </small>
             </label>
-            <label className="admin-field">
-              {form.receiptType === "LOJA_EXTERNA" ? "Valor de referência (opcional)" : "Valor"}
+            <div className="admin-field">
+              <label htmlFor="gift-price">{form.receiptType === "LOJA_EXTERNA" ? "Valor de referência (opcional)" : "Valor"}</label>
               <input
+                id="gift-price"
+                aria-describedby="gift-price-hint"
                 required={form.receiptType === "PIX"}
-                type="number"
-                min="0.01"
-                max="9999999999.99"
-                step="0.01"
+                type="text"
+                inputMode="decimal"
+                maxLength={32}
                 value={form.price}
                 onChange={(event) =>
                   setForm({ ...form, price: event.target.value })
                 }
-                placeholder="0,00"
+                placeholder="Ex.: 5.000,90"
               />
-              {form.receiptType === "LOJA_EXTERNA" && <small>O valor é opcional: o convidado consulta a lista e finaliza a compra diretamente na loja.</small>}
-            </label>
+              <small id="gift-price-hint">Aceita 5.000 ou 5.000,90.
+                {form.receiptType === "LOJA_EXTERNA" && " O valor é opcional: o convidado consulta a lista e finaliza a compra diretamente na loja."}
+              </small>
+            </div>
             <label className="admin-field">
               Ordem de exibição
               <input
@@ -477,6 +493,15 @@ export default function AdminGiftsPage() {
                 </label>
               ) : null}
             </div>
+            <div className="admin-field admin-field--wide">
+              <label>
+                <input type="checkbox" className="admin-checkbox" checked={form.manuallyGifted}
+                  aria-describedby="manual-gifted-help"
+                  onChange={(event) => setForm({ ...form, manuallyGifted: event.target.checked })} />
+                Já presenteado
+              </label>
+              <small id="manual-gifted-help">Marca o item inteiro, mesmo que ainda haja contribuições disponíveis. Continua visível no site, mas sem permitir novas escolhas. Não registra nem cancela pagamentos. Desmarque para disponibilizar novamente, se houver saldo de unidades.</small>
+            </div>
             <label className="admin-field admin-field--wide">
               <span>
                 <input
@@ -560,7 +585,9 @@ export default function AdminGiftsPage() {
                         <span
                           className={`status-pill status-pill--${gift.active ? "paid" : "pending"}`}
                         >
-                          {gift.soldOut ?? gift.gifted
+                          {gift.manuallyGifted
+                            ? "Já presenteado"
+                            : gift.soldOut ?? gift.gifted
                             ? "Esgotado"
                             : gift.active
                               ? "Ativo"
@@ -580,10 +607,11 @@ export default function AdminGiftsPage() {
                           <button
                             type="button"
                             className="icon-button"
-                            aria-label={`Remover ${gift.name}`}
+                            aria-label={`Excluir ${gift.name}`}
+                            disabled={deletingId !== null}
                             onClick={() => void removeGift(gift)}
                           >
-                            <Trash2 />
+                            {deletingId === gift.id ? <LoaderCircle className="spin" /> : <Trash2 />}
                           </button>
                         </div>
                       </td>
