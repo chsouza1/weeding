@@ -1,25 +1,33 @@
-# Lojas externas de presentes
+# Presentes por Pix e listas externas
 
-No painel, abra **Presentes → Adicionar presente → Forma de recebimento: Lista em loja externa**.
+O site oferece **presentes simbólicos com contribuição por Pix** e, como alternativa, **listas de casamento em lojas**, incluindo Havan e Magazine Luiza (Magalu). O endereço de entrega para compras por conta própria continua editável e disponível abaixo das listas.
 
-As lojas disponíveis são Magazine Luiza, Havan, Camicado, Mercado Livre, Shopee, Amazon e Outra. O campo **URL do produto ou da lista externa** aceita o endereço HTTPS de um produto individual ou da lista na loja. O botão do catálogo abre esse endereço em outra aba.
+## Cadastro no painel
 
-**Modo escolhido:** todos os presentes de loja externa exibem **Consultar preço na loja**, inclusive os que já tinham um valor cadastrado. O preço efetivo é o mostrado pela loja no momento da compra. No painel, o valor é uma referência opcional e não aparece no catálogo. Presentes pagos pelo site continuam exibindo seu valor e exigindo preço positivo.
+Em **Presentes → Adicionar presente**, escolha a forma de recebimento:
+
+- **PIX pelo site**: nome, descrição, fotografia, valor positivo e quantidade de contribuições. O checkout mantém o fluxo Pix, anti-robô, idempotência e confirmação automática.
+- **Lista em loja externa**: escolha Havan ou Magazine Luiza e cole o link de compartilhamento da lista de casamento de vocês em **Link da lista externa**. O valor de referência é opcional. As demais lojas previamente suportadas continuam compatíveis.
+
+A página `/presentes` apresenta primeiro as contribuições por Pix, organizadas nas categorias existentes, e depois a seção **Nossas listas em lojas**. Os links externos abrem em outra aba com `noopener noreferrer`, sem exibir um preço numérico ou uma indicação de estoque local. O acesso direto ao detalhe de uma lista também oferece o link externo, sem formulário de pagamento do site. A home destaca os presentes por Pix e informa que existem alternativas em lojas na página de presentes.
+
+As compras externas não são confirmadas nem baixadas automaticamente neste site; o acompanhamento fica na própria loja. Não se presume que a modalidade escolhida na loja resulte em entrega do produto físico: as regras são as da lista contratada com a loja.
+
+## API e histórico
+
+`GET /api/v1/public/gifts` retorna itens ativos por Pix e listas externas. O detalhe público retorna listas externas ativas e 404 para itens inativos. O resumo do painel conta somente unidades disponíveis de contribuições por Pix, porque listas externas não têm estoque controlado aqui.
+
+A API mantém compatibilidade com os tipos de lojas já cadastrados e com os pagamentos anteriores. Nenhum cadastro ou valor de cobrança foi convertido automaticamente ou removido. A opção de cartão continua fora da interface do checkout; as APIs e a consulta de pagamentos anteriores permanecem disponíveis.
 
 ## Publicação
 
-Publicar primeiro o backend com **V29__additional_partner_stores.sql**, **V30__optional_external_gift_price.sql** e **PartnerStore.java**, depois o frontend. A V29 amplia as lojas aceitas. A V30 permite preço nulo apenas para loja externa, mantendo valor obrigatório e positivo para PIX. Os registros anteriores são preservados.
+Publicar backend e frontend. **Não há nova migration neste ajuste**; as migrations anteriores V29, V30 e V31 não foram alteradas.
 
-Contrato de API: `GiftRequest.price` e `GiftResponse.price` podem ser `null` para `LOJA_EXTERNA`. Para `PIX`, o valor continua obrigatório. Valores de cobranças já criadas permanecem nos registros financeiros originais.
-
-## Arquivos
-
-- Backend: `domain/PartnerStore.java`, `domain/Gift.java`, `api/dto/ApiDtos.java`, `service/GiftService.java`, migrations V29 e V30 e `SecurityIntegrityIntegrationTest.java`.
-- Frontend: `lib/types.ts`, `lib/partner-stores.ts`, `app/admin/(protected)/presentes/page.tsx`, `components/site/GiftCard.tsx`, `components/site/CheckoutExperience.tsx` e `scripts/check-invitation-ui.mjs`.
+Arquivos principais: `GiftRepository.java`, `SecurityIntegrityIntegrationTest.java`, `app/admin/(protected)/presentes/page.tsx`, `components/site/WeddingHome.tsx`, `components/site/GiftCatalog.tsx`, `components/site/GiftCard.tsx`, `components/site/CheckoutExperience.tsx`, `tests/rendered-html.test.mjs` e `scripts/check-invitation-ui.mjs`.
 
 ## Consulta e atualização de preço: avaliação
 
-O cadastro das três lojas está implementado. **Importação de dados pelo link e sincronização de preços ainda não estão implementadas.** Após o teste do link, foi escolhida a consulta do preço diretamente na loja. Não há sincronização nem leitura automática das páginas de produto neste modo.
+Avaliação histórica sobre importação e sincronização de preços; o formato atual usa os links de compartilhamento das listas. Os tipos de loja continuam disponíveis para os registros antigos na API. **Importação de dados pelo link e sincronização de preços ainda não estão implementadas.** Após o teste do link, foi escolhida a consulta do preço diretamente na loja. Não há sincronização nem leitura automática das páginas de produto neste modo.
 
 Há dois caminhos:
 
@@ -37,10 +45,10 @@ Nenhuma API de loja foi conectada e nenhum dado foi gravado em produção durant
 
 ## Validação
 
-- 84 testes Java, sem falhas nem testes ignorados, com PostgreSQL descartável e build Maven.
-- 28 testes frontend e build Vinext; build Next/Vercel e TypeScript aprovados.
-- 15 cenários no navegador, incluindo cadastro sem preço, conferência dos links públicos, preço antigo oculto, preço PIX preservado e acesso direto a um item externo sem formulário de pagamento.
-- Lint direcionado sem erros e verificação de espaços do Git aprovada.
+- Suíte Java com PostgreSQL descartável: cadastro, leitura pública e edição de listas da Havan e do Magalu, preço opcional, proteção contra checkout Pix de item externo e contagem separada de contribuições.
+- Testes frontend e builds Vinext e Next/Vercel.
+- Navegador: cadastro das duas listas sem preço, links públicos em desktop e celular, ausência de preço e estoque local, acesso direto a uma lista e preservação do checkout Pix com anti-robô.
+- Endereço de entrega: edição, persistência, visibilidade e contraste no painel.
 
 ## Teste do link enviado — 06/11/2026
 

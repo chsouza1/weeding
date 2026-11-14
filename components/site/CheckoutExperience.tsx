@@ -5,7 +5,6 @@ import { ApiError, apiFetch } from "@/lib/api";
 import { partnerStoreDetails } from "@/lib/partner-stores";
 import { formatCurrency } from "@/lib/format";
 import type {
-  CardCheckout,
   CheckoutStatus,
   Gift,
   PixCheckout,
@@ -18,7 +17,6 @@ import {
   CircleX,
   Clipboard,
   Clock3,
-  CreditCard,
   Gift as GiftIcon,
   LoaderCircle,
   LockKeyhole,
@@ -34,8 +32,6 @@ type FormData = {
   guestCpfCnpj: string;
   guestMessage: string;
 };
-
-type PaymentMethod = "pix" | "card";
 
 const emptyForm: FormData = {
   guestName: "",
@@ -73,7 +69,6 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
   const [giftLoading, setGiftLoading] = useState(true);
   const [showPayment, setShowPayment] = useState(false);
   const [form, setForm] = useState<FormData>(emptyForm);
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("pix");
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [checkout, setCheckout] = useState<PixCheckout | null>(null);
@@ -157,15 +152,6 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
     return () => window.clearInterval(interval);
   }, [checkout?.expiresAt]);
 
-  function choosePaymentMethod(method: PaymentMethod) {
-    if (method === paymentMethod) return;
-    setPaymentMethod(method);
-    setError("");
-    setTurnstileToken(null);
-    setTurnstileResetKey((current) => current + 1);
-    idempotencyKey.current = window.crypto.randomUUID();
-  }
-
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!gift) return;
@@ -184,34 +170,18 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
         guestMessage: form.guestMessage || null,
         turnstileToken,
       };
-      const path = paymentMethod === "pix" ? "checkout/pix" : "checkout/card";
-
-      if (paymentMethod === "pix") {
-        const result = await apiFetch<PixCheckout>(path, {
-          method: "POST",
-          headers: { "Idempotency-Key": idempotencyKey.current },
-          body: JSON.stringify(payload),
-        });
-        setCheckout(result);
-        setRemainingSeconds(
-          result.expiresAt
-            ? Math.max(
-                0,
-                Math.ceil(
-                  (new Date(result.expiresAt).getTime() - Date.now()) / 1_000,
-                ),
-              )
-            : null,
-        );
-        if (result.status === "PAID") setPaid(true);
-      } else {
-        const result = await apiFetch<CardCheckout>(path, {
-          method: "POST",
-          headers: { "Idempotency-Key": idempotencyKey.current },
-          body: JSON.stringify(payload),
-        });
-        window.location.assign(result.checkoutUrl);
-      }
+      const result = await apiFetch<PixCheckout>("checkout/pix", {
+        method: "POST",
+        headers: { "Idempotency-Key": idempotencyKey.current },
+        body: JSON.stringify(payload),
+      });
+      setCheckout(result);
+      setRemainingSeconds(
+        result.expiresAt
+          ? Math.max(0, Math.ceil((new Date(result.expiresAt).getTime() - Date.now()) / 1_000))
+          : null,
+      );
+      if (result.status === "PAID") setPaid(true);
     } catch (reason) {
       setError(
         reason instanceof Error
@@ -273,8 +243,10 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
   }
 
   if (
-    (gift?.soldOut ?? gift?.gifted) ||
-    (gift?.remainingQuantity ?? 1) <= 0
+    gift?.receiptType !== "LOJA_EXTERNA" && (
+      (gift?.soldOut ?? gift?.gifted) ||
+      (gift?.remainingQuantity ?? 1) <= 0
+    )
   ) {
     return (
       <main className="checkout-page checkout-success">
@@ -353,13 +325,14 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
               </p>
               <h1>{gift.name}</h1>
               <GiftDescription description={gift.description} />
+              <p>Este presente é simbólico. Sua contribuição por Pix nos ajudará a montar nosso lar.</p>
               <div className="gift-detail-purchase">
                 <div>
-                  <span>Valor do presente</span>
+                  <span>Valor da contribuição</span>
                   <strong>{formatCurrency(Number(gift.price))}</strong>
                   {(gift.quantity ?? 1) > 1 && (
                     <small>
-                      {remainingQuantity} {remainingQuantity === 1 ? "unidade restante" : "unidades restantes"}
+                      {remainingQuantity} {remainingQuantity === 1 ? "contribuição disponível" : "contribuições disponíveis"}
                     </small>
                   )}
                 </div>
@@ -375,7 +348,7 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
                 </button>
               </div>
               <p className="gift-detail-security">
-                <LockKeyhole size={15} /> Pagamento seguro por Pix ou cartão,
+                <LockKeyhole size={15} /> Pagamento seguro por Pix,
                 processado pelo Asaas.
               </p>
             </div>
@@ -513,10 +486,11 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
             <p className="eyebrow">você escolheu</p>
             <h1>{gift?.name ?? "Presente"}</h1>
             <GiftDescription description={gift?.description ?? null} />
+            <p>Presente simbólico: receberemos o valor da sua contribuição por Pix.</p>
             <strong>{gift ? formatCurrency(Number(gift.price)) : "—"}</strong>
             <div>
               <LockKeyhole size={15} />
-              Pagamento seguro por Pix ou cartão, processado pelo Asaas.
+              Pagamento seguro por Pix, processado pelo Asaas.
             </div>
           </aside>
 
@@ -525,29 +499,7 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
               <p className="eyebrow">seu presente</p>
               <h2>Conte para nós quem está presenteando.</h2>
             </div>
-            <fieldset className="payment-methods">
-              <legend>Forma de pagamento</legend>
-              <button
-                type="button"
-                className={paymentMethod === "pix" ? "is-selected" : ""}
-                aria-pressed={paymentMethod === "pix"}
-                onClick={() => choosePaymentMethod("pix")}
-              >
-                <QrCode />
-                <span><strong>Pix</strong><small>Confirmação automática</small></span>
-                <i>{paymentMethod === "pix" && <Check />}</i>
-              </button>
-              <button
-                type="button"
-                className={paymentMethod === "card" ? "is-selected" : ""}
-                aria-pressed={paymentMethod === "card"}
-                onClick={() => choosePaymentMethod("card")}
-              >
-                <CreditCard />
-                <span><strong>Cartão de crédito</strong><small>Cartão e endereço no ambiente seguro Asaas</small></span>
-                <i>{paymentMethod === "card" && <Check />}</i>
-              </button>
-            </fieldset>
+            <p className="form-security"><QrCode size={18} /> Pagamento por Pix com confirmação automática</p>
             <label>
               Seu nome
               <input
@@ -615,9 +567,7 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
               {loading ? <LoaderCircle className="spin" /> : null}
               {loading
                 ? "Preparando pagamento..."
-                : paymentMethod === "pix"
-                  ? "Gerar QR Code Pix"
-                  : "Ir para o pagamento seguro"}
+                : "Gerar QR Code Pix"}
             </button>
             <p className="form-security">
               <LockKeyhole size={14} /> Valor e confirmação conferidos pelo

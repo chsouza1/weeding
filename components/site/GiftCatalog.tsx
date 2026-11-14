@@ -16,7 +16,8 @@ export function GiftCatalog() {
   const { settings } = useEventSettings();
   const delivery = settings?.giftDelivery;
   const { data, waiting } = useBackendQuery<Gift[]>("public/gifts");
-  const gifts = data ?? [];
+  const gifts = (data ?? []).filter((gift) => gift.receiptType !== "LOJA_EXTERNA");
+  const externalLists = (data ?? []).filter((gift) => gift.receiptType === "LOJA_EXTERNA");
   const [activeCategory, setActiveCategory] = useState<Gift["category"]>(
     "TRADICIONAL",
   );
@@ -40,7 +41,9 @@ export function GiftCatalog() {
           <h1>Presentes</h1>
           <p>
             A presença de vocês já é o nosso maior presente. Se quiserem
-            contribuir com a nossa casa, escolham uma lembrança abaixo.
+            contribuir com a nossa casa, escolham um presente simbólico abaixo.
+            Receberemos sua contribuição por Pix para montar nosso lar com carinho.
+            Você também pode escolher uma das nossas listas em lojas, mais abaixo.
           </p>
         </div>
       </section>
@@ -59,7 +62,7 @@ export function GiftCatalog() {
           >
             <span>
               <strong>Lista de presentes</strong>
-              <small>Opções clássicas para o nosso lar</small>
+              <small>Contribuições para o nosso lar</small>
             </span>
             <b>{traditionalGifts.length}</b>
           </button>
@@ -98,6 +101,20 @@ export function GiftCatalog() {
         </>
         )}
       </section>
+      {externalLists.length > 0 && (
+        <section id="listas-externas" className="catalog-section" aria-labelledby="external-lists-title">
+          <div className="section-heading-row">
+            <div>
+              <p className="eyebrow">outras formas de presentear</p>
+              <h2 id="external-lists-title">Nossas listas em lojas.</h2>
+            </div>
+            <p>Se preferir, escolha um presente nas nossas listas externas. A compra e o acompanhamento ficam na própria loja e não são atualizados automaticamente neste site.</p>
+          </div>
+          <div className="gifts-grid gifts-grid--catalog">
+            {externalLists.map((gift) => <GiftCard gift={gift} key={gift.id} />)}
+          </div>
+        </section>
+      )}
       {delivery?.enabled && (
         <section className="gift-delivery" aria-labelledby="gift-delivery-title">
           <h2 id="gift-delivery-title">{delivery.title}</h2>

@@ -31,7 +31,7 @@ export function WeddingHome() {
       ? current : { src: heroImage, portrait });
   }, [heroImage]);
   const traditionalGifts = (gifts ?? []).filter(
-    (gift) => (gift.category ?? "TRADICIONAL") === "TRADICIONAL",
+    (gift) => gift.receiptType !== "LOJA_EXTERNA" && (gift.category ?? "TRADICIONAL") === "TRADICIONAL",
   );
   const initials = settings
     ? `${settings.brideName.charAt(0)} e ${settings.groomName.charAt(0)}`
@@ -101,9 +101,10 @@ export function WeddingHome() {
             <Link href="/rsvp">“Confirme sua Presença”</Link>.
           </p>
           <p>
-            Para nos presentear, escolha qualquer item da{" "}
-            <Link href="/presentes">Lista de Casamento</Link>, seja um item de
-            algum dos sites disponíveis aqui. Fiquem à vontade!
+            Para nos presentear, escolha um presente simbólico da{" "}
+            <Link href="/presentes">Lista de Casamento</Link>. Receberemos sua contribuição por Pix
+            para montar nosso lar com carinho. Se preferirem, nossas listas em lojas
+            também estão disponíveis na página de presentes. Fiquem à vontade!
           </p>
           <p>Aguardamos vocês no nosso grande dia!</p>
           <p className="signature">{coupleNames(settings)}</p>
@@ -197,7 +198,8 @@ export function WeddingHome() {
             <h2>Um presente para a nossa casa.</h2>
           </div>
           <p>
-            A lista é simbólica. O que mais importa é ter você lá.
+            Os presentes são simbólicos e as contribuições são recebidas por Pix.
+            O que mais importa é ter você lá.
           </p>
         </div>
 

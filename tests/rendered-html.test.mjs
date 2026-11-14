@@ -186,3 +186,13 @@ test("lista usa textos atualizados e escapa conteúdo do endereço", async (t) =
   assert.match(html, /Rua nova, 12 &lt;img/);
   assert.doesNotMatch(html, /<img src=x onerror=alert\(1\)>/);
 });
+
+
+test("home e lista explicam os presentes simbólicos por Pix e mantêm as listas externas como alternativa", async (t) => {
+  for (const path of ["/", "/presentes"]) {
+    const html = await (await render(t, path)).text();
+    assert.match(html, /simbólico/);
+    assert.match(html, /contribuição por Pix|contribuições são recebidas por Pix/);
+    assert.doesNotMatch(html, /algum dos sites disponíveis aqui/);
+  }
+});

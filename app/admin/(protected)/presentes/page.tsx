@@ -261,7 +261,7 @@ export default function AdminGiftsPage() {
         <div>
           <p>Catálogo</p>
           <h1>Lista de presentes</h1>
-          <span>Adicione itens simbólicos, valores e fotografias.</span>
+          <span>Cadastre presentes simbólicos por Pix ou compartilhe suas listas da Havan e do Magalu.</span>
         </div>
         {!form && (
           <button type="button" className="button" onClick={openCreate}>
@@ -321,7 +321,7 @@ export default function AdminGiftsPage() {
                 }
                 placeholder="0,00"
               />
-              {form.receiptType === "LOJA_EXTERNA" && <small>O site mostra “Consultar preço na loja”. Não é necessário cadastrar um valor.</small>}
+              {form.receiptType === "LOJA_EXTERNA" && <small>O valor é opcional: o convidado consulta a lista e finaliza a compra diretamente na loja.</small>}
             </label>
             <label className="admin-field">
               Ordem de exibição
@@ -352,7 +352,7 @@ export default function AdminGiftsPage() {
               </select>
             </label>
             <label className="admin-field">
-              Quantidade total
+              {form.receiptType === "LOJA_EXTERNA" ? "Quantidade cadastrada" : "Quantidade de contribuições"}
               <input
                 required
                 type="number"
@@ -363,6 +363,7 @@ export default function AdminGiftsPage() {
                   setForm({ ...form, quantity: event.target.value })
                 }
               />
+              {form.receiptType === "PIX" && <small>Cada quantidade permite uma contribuição neste valor. Não representa entrega de um produto físico.</small>}
               {form.id && (
                 <small>
                   {gifts.find((gift) => gift.id === form.id)?.giftedQuantity ?? 0}
@@ -385,8 +386,9 @@ export default function AdminGiftsPage() {
                 </select>
               </label>
               <label className="admin-field admin-field--wide">
-                URL do produto ou da lista externa
+                Link da lista externa
                 <input required type="url" pattern="https://.*" maxLength={1000} value={form.externalUrl} onChange={(event) => setForm({ ...form, externalUrl: event.target.value })} placeholder="https://..." />
+                <small>Cole o link de compartilhamento da lista de casamento de vocês na Havan ou no Magalu. As compras são acompanhadas na própria loja.</small>
               </label>
             </>}
             <div className="admin-field admin-field--wide">

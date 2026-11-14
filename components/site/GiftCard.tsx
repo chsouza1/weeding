@@ -5,15 +5,15 @@ import Link from "next/link";
 import { GiftDescription } from "./GiftDescription";
 
 export function GiftCard({ gift }: { gift: Gift }) {
+  const isExternalGift = gift.receiptType === "LOJA_EXTERNA";
   const quantity = gift.quantity ?? 1;
   const remainingQuantity = gift.remainingQuantity ?? quantity;
-  const isSoldOut =
-    Boolean(gift.soldOut ?? gift.gifted) || remainingQuantity <= 0;
+  const isSoldOut = !isExternalGift && (
+    Boolean(gift.soldOut ?? gift.gifted) || remainingQuantity <= 0
+  );
   const remainingLabel = `${remainingQuantity} ${
     remainingQuantity === 1 ? "restante" : "restantes"
   }`;
-  const isExternalGift =
-    gift.receiptType === "LOJA_EXTERNA" && Boolean(gift.externalUrl);
   const href = isExternalGift ? gift.externalUrl! : `/checkout/${gift.id}`;
   const store = partnerStoreDetails(gift.partnerStore);
 
@@ -27,7 +27,7 @@ export function GiftCard({ gift }: { gift: Gift }) {
         )}
         {isSoldOut ? (
           <div className="gift-stock-badge is-sold-out">Já presenteado</div>
-        ) : quantity > 1 ? (
+        ) : !isExternalGift && quantity > 1 ? (
           <div className="gift-stock-badge">{remainingLabel}</div>
         ) : null}
       </div>
@@ -41,7 +41,7 @@ export function GiftCard({ gift }: { gift: Gift }) {
               ? "Já presenteado"
               : isExternalGift
                 ? store.action
-                : "Presentear"}
+                : "Presentear por Pix"}
           </span>
         </div>
       </div>

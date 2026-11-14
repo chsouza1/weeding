@@ -85,6 +85,12 @@ async function setup(context, { login = false } = {}) {
       const input = route.request().postDataJSON();
       body = { ...input, id: `new-gift-${giftSaves}`, version: 0, giftedQuantity: 0, remainingQuantity: input.quantity, soldOut: false };
       uiGifts.push(body);
+    } else if (path.startsWith("admin/gifts/") && method === "PUT") {
+      giftSaves++;
+      const index = uiGifts.findIndex((gift) => gift.id === path.split("/").at(-1));
+      const input = route.request().postDataJSON();
+      assert.equal(input.version, uiGifts[index].version);
+      body = uiGifts[index] = { ...uiGifts[index], ...input, version: input.version + 1 };
     } else if (path === "admin/gifts" || path === "public/gifts") body = uiGifts;
     else if (path.startsWith("public/gifts/")) body = uiGifts.find((gift) => gift.id === path.split("/").at(-1));
     else if (path === "admin/dashboard/summary") body = { totalReceived: 100, paidTransactions: 1, pendingTransactions: 0, giftsAvailable: 4 };
@@ -261,48 +267,52 @@ try {
   await controlContrast(lp, "login"); await noOverflow(lp, "login"); await textContrast(lp, "login"); passed.push("login escuro"); await login.close();
   const shops = await browser.newContext({ viewport: { width: 390, height: 1000 } }); await setup(shops);
   const sp = await shops.newPage(); sp.on("pageerror", (e) => errors.push(e.message));
-  const storeCases = [
-    { value: "MERCADO_LIVRE", label: "Mercado Livre", action: "Ver no Mercado Livre", url: "https://www.mercadolivre.com.br/produto" },
-    { value: "SHOPEE", label: "Shopee", action: "Ver na Shopee", url: "https://shopee.com.br/produto" },
-    { value: "AMAZON", label: "Amazon", action: "Ver na Amazon", url: "https://www.amazon.com.br/dp/PRODUTO" },
+  const stores = [
+    { value: "HAVAN", label: "Havan", action: "Ver na Havan", url: "https://lista.havan.com.br/lista/casal" },
+    { value: "MAGAZINE_LUIZA", label: "Magalu", action: "Ver na Magalu", url: "https://www.querodecasamento.com.br/lista/casal" },
   ];
   await sp.goto("http://127.0.0.1:3018/admin/presentes");
-  for (const store of storeCases) {
+  for (const store of stores) {
     await sp.getByRole("button", { name: "Adicionar presente", exact: true }).click();
-    await sp.getByRole("textbox", { name: "Nome do presente", exact: true }).fill(`Presente ${store.label}`);
+    await sp.getByRole("textbox", { name: "Nome do presente", exact: true }).fill(`Nossa lista ${store.label}`);
     assert.equal(await sp.getByRole("spinbutton", { name: "Valor", exact: true }).getAttribute("required"), "");
     await sp.getByRole("combobox", { name: "Forma de recebimento", exact: true }).selectOption("LOJA_EXTERNA");
     assert.equal(await sp.getByRole("spinbutton", { name: /^Valor de referência/ }).getAttribute("required"), null);
     await sp.getByRole("combobox", { name: "Loja parceira", exact: true }).selectOption(store.value);
-    await sp.getByRole("textbox", { name: "URL do produto ou da lista externa", exact: true }).fill(store.url);
+    await sp.getByRole("textbox", { name: /^Link da lista externa/ }).fill(store.url);
     await sp.getByRole("button", { name: "Salvar presente", exact: true }).click();
     await sp.getByText("Presente adicionado.", { exact: true }).waitFor();
-    assert.equal(uiGifts.at(-1).price, null); assert.equal(uiGifts.at(-1).partnerStore, store.value); assert.equal(uiGifts.at(-1).externalUrl, store.url);
+    assert.equal(uiGifts.at(-1).price, null); assert.equal(uiGifts.at(-1).externalUrl, store.url);
   }
-  await sp.goto("http://127.0.0.1:3018/presentes");
-  for (const store of storeCases) {
-    const link = sp.getByRole("link", { name: `${store.action}: Presente ${store.label}`, exact: true });
-    await link.waitFor(); assert.equal(await link.getAttribute("href"), store.url); assert.equal(await link.getAttribute("target"), "_blank");
+  // External lists are independent of the stock tracked by our Pix checkout.
+  Object.assign(uiGifts[1], { soldOut: true, remainingQuantity: 0 });
+  for (const width of [390, 1440]) {
+    await sp.setViewportSize({ width, height: 1000 });
+    await sp.goto("http://127.0.0.1:3018/presentes");
+    const lists = sp.getByRole("region", { name: "Nossas listas em lojas.", exact: true }); await lists.waitFor();
+    for (const store of stores) {
+      const link = lists.getByRole("link", { name: `${store.action}: Nossa lista ${store.label}`, exact: true });
+      assert.equal(await link.getAttribute("href"), store.url); assert.equal(await link.getAttribute("target"), "_blank");
+      assert.match(await link.getAttribute("rel"), /noopener/);
+    }
+    assert.equal(await lists.locator(".gift-stock-badge").count(), 0);
+    assert.doesNotMatch(await lists.innerText(), /R\$/);
+    assert.match(await sp.locator(".catalog-tabs button").first().innerText(), /1/);
+    assert.match(await sp.locator(".gift-card").filter({ has: sp.getByRole("heading", { name: "Jantar", exact: true }) }).innerText(), /R\$\s*100,00/);
+    await lists.scrollIntoViewIfNeeded(); await noOverflow(sp, `external wedding lists ${width}`);
+    await screenshot(lists, `listas-havan-magalu-${width}.png`);
   }
-  const externalCards = sp.locator(".gift-card").filter({ hasText: "Consultar preço na loja" });
-  assert.equal(await externalCards.count(), 3);
-  await noOverflow(sp, "external store catalog");
-  await externalCards.first().evaluate((element) => window.scrollTo({ top: window.scrollY + element.getBoundingClientRect().top - 110, behavior: "instant" }));
-  await sp.waitForTimeout(500); await screenshot(sp, "presentes-lojas-390.png");
-  for (const card of await externalCards.all()) assert.doesNotMatch(await card.innerText(), /R\$/);
-  const pixCard = sp.locator(".gift-card").filter({ has: sp.getByRole("heading", { name: "Jantar", exact: true }) });
-  assert.match(await pixCard.innerText(), /R\$\s*100,00/);
-  // Legacy external products may still have a saved price; it must stay hidden too.
-  uiGifts.at(-1).price = 9999;
-  await sp.reload();
-  const legacy = sp.locator(".gift-card").filter({ has: sp.getByRole("heading", { name: "Presente Amazon", exact: true }) });
-  await legacy.waitFor(); assert.match(await legacy.innerText(), /Consultar preço na loja/); assert.doesNotMatch(await legacy.innerText(), /R\$|9\.999/);
   await sp.goto(`http://127.0.0.1:3018/checkout/${uiGifts[1].id}`);
-  await sp.getByText("Consultar preço na loja", { exact: true }).waitFor();
-  assert.equal(await sp.getByRole("button", { name: /Presentear este item/ }).count(), 0);
-  assert.equal(await sp.getByRole("link", { name: "Ver no Mercado Livre", exact: true }).getAttribute("href"), storeCases[0].url);
-  assert.equal(giftSaves, 3); await noOverflow(sp, "external store detail");
-  passed.push("cadastro e links públicos de Mercado Livre, Shopee e Amazon"); await shops.close();
+  await sp.getByRole("heading", { name: "Nossa lista Havan", exact: true }).waitFor();
+  assert.equal(await sp.getByRole("link", { name: "Ver na Havan", exact: false }).getAttribute("href"), stores[0].url);
+  assert.equal(await sp.getByRole("button", { name: "Presentear este item", exact: false }).count(), 0);
+  await sp.goto("http://127.0.0.1:3018/checkout/gift1");
+  await sp.getByRole("button", { name: "Presentear este item", exact: false }).click();
+  await sp.getByRole("button", { name: "Gerar QR Code Pix", exact: true }).waitFor();
+  assert.equal(await sp.getByRole("button", { name: /Cartão de crédito/ }).count(), 0);
+  assert.equal(await sp.getByRole("button", { name: "Gerar QR Code Pix", exact: true }).isDisabled(), true);
+  assert.equal(giftSaves, 2);
+  passed.push("Pix preservado e listas da Havan e do Magalu cadastradas sem preço, com links públicos em desktop e celular"); await shops.close();
   const originalDelivery = { ...settings.giftDelivery };
   for (const width of [1440, 390, 320]) {
     const context = await browser.newContext({ viewport: { width, height: 1000 }, colorScheme: "dark" }); await setup(context);
