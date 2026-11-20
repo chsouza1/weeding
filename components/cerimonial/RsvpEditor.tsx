@@ -1,0 +1,11 @@
+"use client";
+import { useState, type FormEvent } from "react";
+import { ceremonialApi, dateTime, rsvpLabels, type CeremonyGuest } from "@/lib/ceremonial";
+import { useCeremonial } from "./CeremonialShell";
+import { Dialog, ErrorNotice, Field } from "./Controls";
+export function RsvpEditor({ guest, close }: { guest: CeremonyGuest; close: () => void }) {
+  const { reload } = useCeremonial();
+  const [status, setStatus] = useState(guest.rsvpStatus), [companions, setCompanions] = useState(guest.confirmedCompanions), [name, setName] = useState(guest.respondedBy || guest.name), [error, setError] = useState(""), [busy, setBusy] = useState(false);
+  async function save(e: FormEvent) { e.preventDefault(); setBusy(true); setError(""); try { await ceremonialApi(`guests/${guest.id}/rsvp`, { method: "PUT", body: JSON.stringify({ version: guest.version, status, companions: status === "CONFIRMADO" ? companions : 0, respondedBy: name }) }); await reload(); close(); } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível atualizar."); } finally { setBusy(false); } }
+  return <Dialog title={`Confirmação · ${guest.name}`} close={close}><p>Última resposta: {dateTime(guest.respondedAt)} · {guest.rsvpSource === "MANUAL" ? "registrada pela organização" : "pelo site"}.</p><form className="cer-form" onSubmit={save}><ErrorNotice error={error} /><Field label="Resposta"><select value={status} onChange={e => setStatus(e.target.value as typeof status)}>{Object.entries(rsvpLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field><Field label="Nome de quem confirmou"><input required maxLength={160} value={name} onChange={e => setName(e.target.value)} /></Field>{status === "CONFIRMADO" && <Field label="Acompanhantes confirmados"><input required type="number" min={0} max={guest.allowedCompanions} value={companions} onChange={e => setCompanions(Number(e.target.value))} /></Field>}<div className="cer-field--wide"><p>{status === "CONFIRMADO" ? `${1 + companions} pessoas confirmadas, incluindo o responsável.` : "Nenhuma pessoa contabilizada como confirmada."}</p><button className="button" disabled={busy}>Salvar confirmação</button></div></form></Dialog>;
+}

@@ -107,11 +107,13 @@ export type Guest = {
 };
 
 export type GuestMember = {
+  id?: string;
   name: string;
   category: "ADULTO" | "CRIANCA";
 };
 
 export type RsvpGuest = {
+  version?: number;
   name: string;
   allowedCompanions: number;
   confirmedCompanions: number;

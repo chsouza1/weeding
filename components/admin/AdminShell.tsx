@@ -2,7 +2,7 @@
 
 import { useEventSettings } from "@/components/site/EventProvider";
 import { coupleNames } from "@/lib/event-settings";
-import { apiFetch, clearAdminSession } from "@/lib/api";
+import { apiFetch, clearAdminSession, ApiError } from "@/lib/api";
 import {
   ExternalLink,
   Gift,
@@ -29,6 +29,7 @@ const navigation = [
   { href: "/admin/site", label: "Conteúdo do site", icon: Settings2 },
   { href: "/admin/mensagens", label: "Mensagens", icon: MessageSquareText },
   { href: "/admin/album", label: "Álbum do casamento", icon: Images },
+  { href: "/admin/cerimonial", label: "Acesso da cerimonialista", icon: Users },
 ];
 
 export function AdminShell({ children }: { children: ReactNode }) {
@@ -41,7 +42,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     apiFetch<void>("admin/auth/session")
       .then(() => setReady(true))
-      .catch(() => { void clearAdminSession().finally(() => router.replace("/admin/login")); });
+      .catch((error) => { if (error instanceof ApiError && error.status === 403) router.replace("/cerimonial"); else void clearAdminSession().finally(() => router.replace("/admin/login")); });
   }, [router]);
 
   function logout() {

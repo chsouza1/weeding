@@ -6,11 +6,13 @@ import { useId, useState } from "react";
 
 type InteractiveEnvelopeProps = {
   guestName: string;
+  detailsHref?: string;
   onOpen?: () => void;
 };
 
 export function InteractiveEnvelope({
   guestName,
+  detailsHref = "#detalhes-convite",
   onOpen,
 }: InteractiveEnvelopeProps) {
   const [open, setOpen] = useState(false);
@@ -63,7 +65,7 @@ export function InteractiveEnvelope({
 
       <p className="envelope-hint">
         {open ? (
-          <a href="#detalhes-convite">O dia, o lugar e a sua resposta estão logo abaixo.</a>
+          <a href={detailsHref}>O dia, o lugar e a sua resposta estão logo abaixo.</a>
         ) : (
           "Toque no lacre para abrir o convite"
         )}

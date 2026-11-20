@@ -145,3 +145,34 @@ as flags também existem no Node 22.13 aceito pelo projeto.
 A divisão em módulos foi apenas planejada; nenhuma duplicação foi removida em
 massa. O relatório completo da revisão fica em
 [../Site-Casamento-Beckend/docs/AUDITORIA.md](../Site-Casamento-Beckend/docs/AUDITORIA.md).
+
+## Área da cerimonialista
+
+A área privada está em **/cerimonial** e o login em **/cerimonial/login**.
+O casal cria, desativa ou redefine os acessos em **Admin → Acesso da cerimonialista**.
+Não existe conta ou senha padrão. As permissões também são verificadas pelo backend:
+a cerimonialista administra convidados, mesas, RSVP, check-in, relatórios e organização,
+com acesso negado a pagamentos, álbum administrativo e configurações do site.
+
+Publicar o backend com as migrations novas **V37, V38 e V39**, e então este frontend.
+A lista é a mesma do RSVP atual. Os integrantes possuem IDs estáveis; alterações
+pelo cadastro antigo preservam seus cuidados especiais e os check-ins. O convite
+envia a versão atual ao confirmar e oferece um campo opcional para o nome de quem
+responde, protegendo respostas manuais contra requisições antigas.
+
+No primeiro uso, escolha a regra de lugares e informe a capacidade real das mesas.
+Mesas antigas sem capacidade ficam **a definir**, e entregas de convite sem registro
+ficam **Não informado**. A planta simplificada permite escolher mesas e ajustar
+suas posições e formatos. Check-in pode ser feito por pessoa ou pela família,
+respeitando a quantidade confirmada. Não há envio automático de WhatsApp.
+
+O painel atualiza por revisão a cada **10 segundos** em primeiro plano e após cada
+ação. Formulários mantêm o rascunho se outra pessoa alterar o registro; um conflito
+retorna 409. Relatórios são downloads **PDF e XLSX reais**, gerados pelo backend,
+além da impressão da lista. Arquivos privados não são enviados a geradores externos.
+
+`npm run test:cerimonial:ui` verifica os fluxos no navegador com o backend real e
+PostgreSQL descartável. Requer o harness Java e as variáveis `CEREMONIAL_BROWSER=true`
+e `CEREMONIAL_STOP_FILE`, descritos no README do backend. Os resultados e capturas
+ficam em `outputs/cerimonial-ui`, ignorados pelo Git. O captcha é simulado somente
+nesses testes; credenciais e convidados de teste não são criados em produção.

@@ -1,0 +1,17 @@
+"use client";
+import Link from "next/link";
+import { useCeremonial } from "@/components/cerimonial/CeremonialShell";
+import { dateTime } from "@/lib/ceremonial";
+export default function Dashboard() {
+  const { data } = useCeremonial(); if (!data) return null;
+  const s = data.stats;
+  const metrics = [["Convites cadastrados", "invitations"], ["Pessoas cadastradas por nome", "registeredPeople"], ["Responsáveis confirmados", "confirmedInvitations"], ["Convites pendentes", "pendingInvitations"], ["Convites recusados", "declinedInvitations"], ["Acompanhantes permitidos", "allowedCompanions"], ["Acompanhantes confirmados", "confirmedCompanions"], ["Total de pessoas confirmadas", "confirmedPeople"], ["Mesas cadastradas", "tables"], ["Lugares ocupados / reservados", "occupiedSeats"], ["Lugares disponíveis", "availableSeats"], ["Pessoas que já chegaram", "checkedIn"]];
+  const total = s.invitations || 1, yes = (s.confirmedInvitations || 0) * 100 / total, no = (s.declinedInvitations || 0) * 100 / total;
+  return <><div className="admin-page-heading"><div><p>Organização da celebração</p><h1>Visão geral</h1><span>Confirmações, mesas e chegadas no mesmo lugar.</span></div><Link href="/cerimonial/presenca" className="button">Abrir check-in</Link></div>
+    {(!data.settings.seatPolicy || !!s.unknownCapacity) && <div className="admin-alert">{!data.settings.seatPolicy ? "Escolha a regra de lugares antes de distribuir os convites." : "Existem mesas antigas sem capacidade definida."} <Link href="/cerimonial/mesas">Organizar mesas</Link></div>}
+    <section className="cer-metrics" aria-label="Indicadores do evento">{metrics.map(([label, key]) => <article key={key}><span>{label}</span><strong>{s[key] ?? "A definir"}</strong></article>)}</section>
+    <section className="cer-two"><article className="admin-panel cer-panel"><h2>Confirmações dos convites</h2><div className="cer-chart-wrap"><div className="cer-donut" role="img" aria-label={`${s.confirmedInvitations} confirmados, ${s.pendingInvitations} pendentes e ${s.declinedInvitations} recusados`} style={{ background: `conic-gradient(var(--forest) 0 ${yes}%, var(--gold) ${yes}% ${yes + no}%, var(--line) ${yes + no}% 100%)` }}><span><strong>{s.confirmationPercent}%</strong>confirmados</span></div><ul className="cer-legend"><li>Confirmados: <strong>{s.confirmedInvitations}</strong></li><li>Pendentes: <strong>{s.pendingInvitations}</strong></li><li>Não comparecerão: <strong>{s.declinedInvitations}</strong></li></ul></div></article>
+    <article className="admin-panel cer-panel"><h2>Chegadas no evento</h2><strong className="cer-number">{s.checkedIn} / {s.confirmedPeople}</strong><p>Pessoas presentes entre as efetivamente confirmadas.</p><progress aria-label="Pessoas que chegaram" value={s.checkedIn || 0} max={s.confirmedPeople || 1} /><p>{Math.max(0, (s.confirmedPeople || 0) - (s.checkedIn || 0))} pessoas confirmadas ainda sem check-in.</p><Link href="/cerimonial/presenca">Consultar a lista de presença</Link></article></section>
+    <section className="admin-panel cer-panel"><h2>Últimas alterações</h2>{data.audit.length ? <ul className="cer-history">{data.audit.slice(0, 8).map(a => <li key={a.id}><strong>{a.action}</strong><span>{a.entityLabel} · {a.actor}</span><small>{dateTime(a.createdAt)}</small></li>)}</ul> : <p>Nenhuma alteração registrada ainda.</p>}<Link href="/cerimonial/historico">Ver histórico completo</Link></section>
+  </>;
+}

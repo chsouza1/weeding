@@ -48,6 +48,7 @@ async function proxy(
     if (location) responseHeaders.set("location", location);
     const disposition = response.headers.get("content-disposition");
     if (disposition) responseHeaders.set("content-disposition", disposition);
+    if (path[0] === "cerimonial" || (path[0] === "admin" && path[1] === "cerimonial")) responseHeaders.set("cache-control", "no-store");
     const setCookie = response.headers.get("set-cookie");
     if (setCookie) responseHeaders.set("set-cookie", setCookie);
     return new Response(response.body, {

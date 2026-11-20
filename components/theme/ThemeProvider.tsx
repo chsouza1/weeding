@@ -9,12 +9,12 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "";
-  const allowDark = pathname.startsWith("/admin");
+  const allowDark = pathname.startsWith("/admin") || pathname.startsWith("/cerimonial");
   const [theme, setTheme] = useState<Theme>("light");
 
   useEffect(() => {
     if (!allowDark) {
-      setTheme("light");
+      window.queueMicrotask(() => setTheme("light"));
       document.documentElement.dataset.theme = "light";
       document.documentElement.style.colorScheme = "light";
       return;

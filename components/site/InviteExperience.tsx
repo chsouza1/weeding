@@ -19,6 +19,7 @@ export function InviteExperience() {
   const { settings } = useEventSettings();
   const [attending, setAttending] = useState(true);
   const [companions, setCompanions] = useState(0);
+  const [respondedBy, setRespondedBy] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -71,6 +72,8 @@ export function InviteExperience() {
           code,
           attending,
           companions: attending ? companions : 0,
+          version: guest?.version,
+          respondedBy: respondedBy.trim() || undefined,
         }),
       });
       setGuest(data);
@@ -127,23 +130,9 @@ export function InviteExperience() {
 
       <InteractiveEnvelope
         guestName={guest.name}
+        detailsHref={showForm ? "#rsvp" : "#detalhes-convite"}
         onOpen={() => setEnvelopeOpen(true)}
       />
-
-      {envelopeOpen && (
-        settings ? (
-          <InvitationDetails
-            settings={settings}
-            guestName={guest.name}
-            attending={attending}
-            companions={companions}
-            responded={responded}
-            onChangeResponse={changeResponse}
-          />
-        ) : (
-          <BackendWait compact />
-        )
-      )}
 
       {showForm && (
         <section className="invite-module rsvp-module" id="rsvp">
@@ -196,6 +185,12 @@ export function InviteExperience() {
               </label>
             )}
 
+            <label className="companion-field">
+              Nome de quem está respondendo (opcional)
+              <input type="text" maxLength={160} value={respondedBy} onChange={(event) => setRespondedBy(event.target.value)} autoComplete="name" />
+              <small>Informe o nome se estiver respondendo por outra pessoa ou pela família.</small>
+            </label>
+
             {error && (
               <span className="field-error" role="alert">
                 {error}
@@ -208,6 +203,21 @@ export function InviteExperience() {
             </button>
           </form>
         </section>
+      )}
+
+      {envelopeOpen && (
+        settings ? (
+          <InvitationDetails
+            settings={settings}
+            guestName={guest.name}
+            attending={attending}
+            companions={companions}
+            responded={responded}
+            onChangeResponse={changeResponse}
+          />
+        ) : (
+          <BackendWait compact />
+        )
       )}
     </main>
   );
