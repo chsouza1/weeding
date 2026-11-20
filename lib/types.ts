@@ -19,6 +19,7 @@ export type GiftDelivery = {
 };
 
 export type SiteSettings = {
+  giftPricing?: GiftPricing;
   paymentProvider?: "ASAAS" | "INFINITEPAY";
   version: number;
   brideName: string;
@@ -43,6 +44,7 @@ export type SiteSettings = {
 export type PartnerStore = "MAGAZINE_LUIZA" | "HAVAN" | "CAMICADO" | "MERCADO_LIVRE" | "SHOPEE" | "AMAZON" | "OUTRA";
 
 export type Gift = {
+  pricing?: GiftPricingQuote | null;
   version: number;
   id: string;
   name: string;
@@ -64,6 +66,21 @@ export type Gift = {
   partnerStore: PartnerStore | null;
   createdAt?: string;
   updatedAt?: string;
+};
+
+export type GiftPricing = {
+  pixAtBase?: boolean;
+  cardFeePercent: number;
+  pixDiscountPercent: number;
+  interestFreeInstallments: number;
+  calculation: "MARKUP" | "COVER_FEE";
+};
+
+export type GiftPricingQuote = {
+  cardPrice: number;
+  pixPrice: number;
+  interestFreeInstallments: number;
+  pixDiscountPercent: number;
 };
 
 export type InvitationType = "NAO_DEFINIDO" | "FISICO" | "VIRTUAL";

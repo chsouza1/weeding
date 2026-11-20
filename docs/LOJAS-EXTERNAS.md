@@ -6,7 +6,7 @@ O site oferece **presentes simbólicos com contribuição por Pix ou cartão** e
 
 Em **Presentes → Adicionar presente**, escolha a forma de recebimento:
 
-- **Pagamento pelo site (Pix ou cartão)**: nome, descrição, fotografia, valor positivo e quantidade de contribuições. O checkout oferece Pix e cartão de crédito, mantendo anti-robô, idempotência e confirmação automática. Os dados do cartão são preenchidos no ambiente seguro do Asaas.
+- **Pagamento pelo site (Pix ou cartão)**: nome, descrição, fotografia, valor positivo e quantidade de contribuições. O checkout oferece Pix e cartão de crédito, mantendo anti-robô, idempotência e confirmação automática. Os dados de pagamento são preenchidos no checkout seguro da InfinitePay.
 - **Lista em loja externa**: escolha Havan ou Magazine Luiza e cole o link de compartilhamento da lista de casamento de vocês em **Link da lista externa**. O valor de referência é opcional. As demais lojas previamente suportadas continuam compatíveis.
 
 A página `/presentes` apresenta primeiro as contribuições pelo site, organizadas nas categorias existentes, e depois a seção **Nossas listas em lojas**. Os links externos abrem em outra aba com `noopener noreferrer`, sem exibir um preço numérico ou uma indicação de estoque local. O acesso direto ao detalhe de uma lista também oferece o link externo, sem formulário de pagamento do site. A home destaca os presentes pagos pelo site e informa que existem alternativas em lojas na página de presentes.
@@ -15,7 +15,7 @@ As compras externas não são confirmadas nem baixadas automaticamente neste sit
 
 ## API e histórico
 
-`GET /api/v1/public/gifts` retorna presentes ativos pagos pelo site e listas externas. Por compatibilidade, o tipo interno `PIX` continua representando os presentes pagos pelo site, tanto com Pix quanto com cartão de crédito. O detalhe público retorna listas externas ativas e 404 para itens inativos. O resumo do painel conta somente unidades disponíveis de contribuições por Pix, porque listas externas não têm estoque controlado aqui.
+`GET /api/v1/public/gifts` retorna presentes ativos pagos pelo site e listas externas. Por compatibilidade, o tipo interno `PIX` continua representando os presentes pagos pelo site, tanto com Pix quanto com cartão de crédito. O detalhe público retorna listas externas ativas e 404 para itens inativos. O resumo do painel conta somente unidades disponíveis de contribuições pagas pelo site, porque listas externas não têm estoque controlado aqui.
 
 A API mantém compatibilidade com os tipos de lojas já cadastrados e com os pagamentos anteriores. Nenhum cadastro ou valor de cobrança foi convertido automaticamente ou removido. Pix e cartão estão disponíveis no checkout. A consulta e o histórico de pagamentos permanecem preservados.
 
@@ -111,7 +111,7 @@ Validação da exclusão: 94 testes Java, 33 testes frontend, builds e 18 cenár
 
 ## Cartão de crédito e títulos dos presentes
 
-O cartão de crédito foi restaurado ao lado do Pix. Ao trocar a forma de pagamento, o checkout renova a verificação anti-robô e a chave da operação. Repetir uma tentativa do mesmo pagamento mantém a chave. A seleção fica bloqueada durante o envio. O pagamento por cartão usa o endpoint existente e redireciona ao checkout Asaas; o site não coleta número do cartão ou código de segurança.
+Na etapa anterior à InfinitePay principal, o cartão de crédito foi restaurado ao lado do Pix. Ao trocar a forma de pagamento, o checkout renova a verificação anti-robô e a chave da operação. Repetir uma tentativa do mesmo pagamento mantém a chave. A seleção fica bloqueada durante o envio. O pagamento por cartão usa o endpoint existente e redireciona ao checkout Asaas; o site não coleta número do cartão ou código de segurança.
 
 Os títulos dos cartões foram reduzidos de 31 px para 21–25 px, com maior espaçamento entre linhas. Também foram reduzidos o texto de capa dos itens sem foto e os nomes no detalhe e no resumo do checkout. A fonte original e os títulos gerais das páginas foram preservados.
 
@@ -120,3 +120,22 @@ Os títulos dos cartões foram reduzidos de 31 px para 21–25 px, com maior esp
 Esta restauração exige publicar somente o frontend, sem migration nova ou mudança no backend.
 
 Validação da restauração e tipografia: 33 testes frontend, build e 22 cenários no navegador aprovados. Os testes simulam Pix com confirmação, cartão com redirecionamento e repetição após falha preservando a chave de idempotência, nas larguras de 390 e 1440 px. Também verificam a tipografia menor sem ultrapassar a largura da tela.
+
+## InfinitePay principal e preço com taxas — V34/V35
+
+Os presentes online já cadastrados usam InfinitePay sem recadastro. O formulário
+administra o **valor base**; o backend calcula o preço público e o checkout.
+Com a configuração inicial, R$ 420,00 vira **R$ 460,61 no cartão**, em até **6x sem
+juros**, ou **R$ 420,00 no Pix**, mantendo o valor base. O acréscimo não é salvo de volta
+no valor base e não se acumula ao editar.
+
+Em **Conteúdo do site**, podem ser alterados taxa, parcelas sem juros e modo de
+cálculo. O desconto Pix é calculado automaticamente para chegar ao valor base. A alternativa de compensação da taxa sobre o preço final gera
+R$ 464,96 no cartão para uma base de R$ 420,00, antes de descontos adicionais.
+As listas externas Havan/Magalu mantêm seu próprio checkout. Pedidos anteriores
+não são recalculados. O valor efetivamente pago é usado no painel e no e-mail.
+
+É necessário publicar primeiro o backend com as migrations V34/V35 e as credenciais
+InfinitePay; depois o frontend. Veja [a configuração do backend](../../Site-Casamento-Beckend/docs/INFINITEPAY.md).
+Validação: 36 testes frontend e 27 cenários de navegador com API local; 131 testes
+Java e 3 testes do preflight. Nenhum pagamento real foi realizado.

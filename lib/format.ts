@@ -49,7 +49,7 @@ export const normalizeTime = (value: string) => value.slice(0, 5);
 
 export const statusLabel: Record<string, string> = {
   CREATING: "Criando",
-  PENDING: "Aguardando Pix",
+  PENDING: "Aguardando pagamento",
   PAID: "Pago",
   FAILED: "Falhou",
   EXPIRED: "Expirado",

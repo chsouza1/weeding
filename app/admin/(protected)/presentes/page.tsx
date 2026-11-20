@@ -5,6 +5,9 @@ import { allowedMediaUrl } from "@/lib/media-url";
 import { adminApiFetch } from "@/lib/api";
 import { type PrepareResponse, compressPhoto, declaration, sendToStorage } from "@/lib/direct-upload";
 import { formatCurrency, formatPriceInput, parsePriceInput } from "@/lib/format";
+import { useEventSettings } from "@/components/site/EventProvider";
+import { GiftPaymentDetails } from "@/components/site/GiftPaymentDetails";
+import { defaultGiftPricing, quoteGiftPrice } from "@/lib/gift-pricing";
 import type { Gift, MediaUpload, PartnerStore } from "@/lib/types";
 import {
   Gift as GiftIcon,
@@ -73,6 +76,7 @@ const toForm = (gift: Gift): GiftForm => ({
 });
 
 export default function AdminGiftsPage() {
+  const { settings } = useEventSettings();
   const [gifts, setGifts] = useState<Gift[]>([]);
   const [form, setForm] = useState<GiftForm | null>(null);
   const [imageInputMode, setImageInputMode] =
@@ -84,6 +88,13 @@ export default function AdminGiftsPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const pricePreview = (() => {
+    if (!form || form.receiptType === "LOJA_EXTERNA") return null;
+    try {
+      const base = parsePriceInput(form.price);
+      return base === null ? null : quoteGiftPrice(base, settings?.giftPricing ?? defaultGiftPricing);
+    } catch { return null; }
+  })();
 
   async function loadGifts() {
     setLoading(true);
@@ -321,7 +332,7 @@ export default function AdminGiftsPage() {
               </small>
             </label>
             <div className="admin-field">
-              <label htmlFor="gift-price">{form.receiptType === "LOJA_EXTERNA" ? "Valor de referência (opcional)" : "Valor"}</label>
+              <label htmlFor="gift-price">{form.receiptType === "LOJA_EXTERNA" ? "Valor de referência (opcional)" : "Valor base"}</label>
               <input
                 id="gift-price"
                 aria-describedby="gift-price-hint"
@@ -336,8 +347,13 @@ export default function AdminGiftsPage() {
                 placeholder="Ex.: 5.000,90"
               />
               <small id="gift-price-hint">Aceita 5.000 ou 5.000,90.
+                {form.receiptType === "PIX" && " Informe o valor sem acrescentar taxas. O preço do site é calculado automaticamente."}
                 {form.receiptType === "LOJA_EXTERNA" && " O valor é opcional: o convidado consulta a lista e finaliza a compra diretamente na loja."}
               </small>
+              {pricePreview && <div className="admin-price-preview">
+                <small>Preço no site: <strong>{formatCurrency(pricePreview.cardPrice)}</strong></small>
+                <GiftPaymentDetails pricing={pricePreview} />
+              </div>}
             </div>
             <label className="admin-field">
               Ordem de exibição
@@ -541,7 +557,7 @@ export default function AdminGiftsPage() {
                 <thead>
                   <tr>
                     <th>Presente</th>
-                    <th>Valor</th>
+                    <th>Valor base</th>
                     <th>Ordem</th>
                     <th>Categoria</th>
                     <th>Estoque</th>

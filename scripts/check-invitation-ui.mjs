@@ -13,6 +13,7 @@ await mkdir(output, { recursive: true });
 const map = "https://www.google.com/maps/place/Ch%C3%A1cara+Armin/@-25.8639955,-49.3194227,17z/data=!3m1!4b1!4m6!3m5!1s0x94dc4d001c1e2bad:0xd9d0744ecddf490c!8m2!3d-25.8640003!4d-49.3168478!16s%2Fg%2F11zd5jjpxn";
 const settings = {
   paymentProvider: "ASAAS",
+  giftPricing: { cardFeePercent: 0, pixDiscountPercent: 10, interestFreeInstallments: 6, calculation: "MARKUP" },
   version: 1, brideName: "Annelise", groomName: "Carlos", eventDate: "2027-04-10", eventTime: "16:00:00",
   ceremonyLocation: "Paróquia São Pedro em Rua Nicola Pellanda, nº 5000, Bairro Umbará, Curitiba-PR",
   receptionLocation: "Chácara dos Armin – Mandirituba/PR", receptionMapUrl: map,
@@ -37,6 +38,13 @@ const event = { version: 0, slug: "annelise-e-carlos-2027", name: "Annelise e Ca
 const photos = [{ id: "photo1", version: 0, imageUrl: "/images/paroquia-sao-pedro-umbara-hd.png", width: 1122, height: 1402, images: [], author: { id: "author", displayName: "Maria", avatarUrl: null }, likes: 1, comments: 0, status: "PENDING", createdAt: "2026-11-01T12:00:00Z", displayOrder: 0 }];
 const transaction = { id: "payment", giftName: "Jantar", guestName: "Maria", guestEmail: "maria@example.com", guestMessage: "Felicidades aos noivos!", amount: 100, paymentMethod: "PIX", status: "PAID", createdAt: "2026-11-01T12:00:00Z" };
 const uiGifts = [{ id: "gift1", version: 0, name: "Jantar", price: 100, description: "Celebração", imageUrl: null, active: true, quantity: 5, giftedQuantity: 1, remainingQuantity: 4, category: "TRADICIONAL", receiptType: "PIX", displayOrder: 0 }];
+function publicGift(gift) {
+  if (gift.receiptType === "LOJA_EXTERNA" || settings.paymentProvider !== "INFINITEPAY") return gift;
+  const p = settings.giftPricing;
+  const cardPrice = Math.round((p.calculation === "COVER_FEE" ? gift.price / (1 - p.cardFeePercent / 100) : gift.price * (1 + p.cardFeePercent / 100)) * 100) / 100;
+  return { ...gift, price: cardPrice, pricing: { cardPrice, pixPrice: p.pixAtBase === false ? Math.round(cardPrice * (1 - p.pixDiscountPercent / 100) * 100) / 100 : gift.price,
+    interestFreeInstallments: p.interestFreeInstallments, pixDiscountPercent: (cardPrice - gift.price) / cardPrice * 100 } };
+}
 let giftSaves = 0;
 let giftDeletes = 0;
 let externalRefunds = 0;
@@ -78,7 +86,7 @@ async function setup(context, { login = false, mockPayments = false, infinitePay
       assert.equal("amount" in input, false); assert.equal("guestCpfCnpj" in input, false);
       assert.equal("apiKey" in input, false); assert.equal("handle" in input, false);
       paymentRequests.push({ path, key, input });
-      return route.fulfill({ status: 201, json: { transactionId: "local-infinitepay", status: "PENDING", amount: 100, checkoutUrl: "https://checkout.infinitepay.io/local-test" } });
+      return route.fulfill({ status: 201, json: { transactionId: "local-infinitepay", status: "PENDING", amount: publicGift(uiGifts[0]).price, checkoutUrl: "https://checkout.infinitepay.io/local-test" } });
     }
     if (mockPayments && path === "checkout/local-infinitepay/infinitepay/confirm") {
       assert.equal(method, "POST");
@@ -148,9 +156,11 @@ async function setup(context, { login = false, mockPayments = false, infinitePay
       body = uiGifts[index] = { ...uiGifts[index], ...input, version: input.version + 1 };
       body.remainingQuantity = body.manuallyGifted ? 0 : Math.max(0, body.quantity - body.giftedQuantity);
       body.soldOut = body.remainingQuantity === 0;
-    } else if (path === "admin/gifts" || path === "public/gifts") body = uiGifts;
+    } else if (path === "admin/gifts") body = uiGifts;
+    else if (path === "public/gifts") body = uiGifts.map(publicGift);
     else if (path.startsWith("public/gifts/")) {
-      body = uiGifts.find((gift) => gift.id === path.split("/").at(-1));
+      const found = uiGifts.find((gift) => gift.id === path.split("/").at(-1));
+      body = found ? publicGift(found) : null;
       if (!body) return route.fulfill({ status: 404, json: { detail: "Presente não encontrado" } });
     }
     else if (path === "admin/dashboard/summary") body = { totalReceived: 100, paidTransactions: 1, pendingTransactions: 0, giftsAvailable: 4 };
@@ -337,6 +347,7 @@ try {
   const login = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: "dark" }); await setup(login, { login: true });
   const lp = await login.newPage(); await lp.goto("http://127.0.0.1:3018/admin/login"); await lp.getByLabel("E-mail", { exact: true }).waitFor();
   await controlContrast(lp, "login"); await noOverflow(lp, "login"); await textContrast(lp, "login"); passed.push("login escuro"); await login.close();
+  settings.paymentProvider = "ASAAS"; // Explicit legacy fixture; production defaults to InfinitePay.
   const shops = await browser.newContext({ viewport: { width: 390, height: 1000 } }); await setup(shops);
   const sp = await shops.newPage(); sp.on("pageerror", (e) => errors.push(e.message));
   const stores = [
@@ -347,7 +358,7 @@ try {
   for (const store of stores) {
     await sp.getByRole("button", { name: "Adicionar presente", exact: true }).click();
     await sp.getByRole("textbox", { name: "Nome do presente", exact: true }).fill(`Nossa lista ${store.label}`);
-    assert.equal(await sp.getByRole("textbox", { name: "Valor", exact: true }).getAttribute("required"), "");
+    assert.equal(await sp.getByRole("textbox", { name: "Valor base", exact: true }).getAttribute("required"), "");
     await sp.getByRole("combobox", { name: "Forma de recebimento", exact: true }).selectOption("LOJA_EXTERNA");
     assert.equal(await sp.getByRole("textbox", { name: /^Valor de referência/ }).getAttribute("required"), null);
     await sp.getByRole("combobox", { name: "Loja parceira", exact: true }).selectOption(store.value);
@@ -395,7 +406,7 @@ try {
     for (const [suffix, input, expected] of [["milhares", "5.000", 5000], ["centavos", "5.000,90", 5000.9]]) {
       await sp.getByRole("button", { name: "Adicionar presente", exact: true }).click();
       await sp.getByRole("textbox", { name: "Nome do presente", exact: true }).fill(`Valor ${suffix} ${width}`);
-      const price = sp.getByRole("textbox", { name: "Valor", exact: true });
+      const price = sp.getByRole("textbox", { name: "Valor base", exact: true });
       assert.equal(await price.getAttribute("inputmode"), "decimal");
       await price.fill(input);
       await sp.getByRole("button", { name: "Salvar presente", exact: true }).click();
@@ -404,7 +415,7 @@ try {
     }
     const gift = uiGifts.at(-1);
     await sp.getByRole("button", { name: `Editar ${gift.name}`, exact: true }).click();
-    const price = sp.getByRole("textbox", { name: "Valor", exact: true });
+    const price = sp.getByRole("textbox", { name: "Valor base", exact: true });
     assert.equal(await price.inputValue(), "5.000,90");
     const savedBefore = giftSaves;
     await price.fill("5.00,90");
@@ -431,7 +442,7 @@ try {
   await sp.goto("http://127.0.0.1:3018/admin/presentes");
   await sp.getByRole("button", { name: "Adicionar presente", exact: true }).click();
   await sp.getByRole("textbox", { name: "Nome do presente", exact: true }).fill("Presente recebido por fora");
-  await sp.getByRole("textbox", { name: "Valor", exact: true }).fill("50,00");
+  await sp.getByRole("textbox", { name: "Valor base", exact: true }).fill("50,00");
   await sp.getByRole("spinbutton", { name: /^Quantidade de contribuições/ }).fill("3");
   await sp.getByRole("checkbox", { name: "Já presenteado", exact: true }).check();
   await sp.getByRole("button", { name: "Salvar presente", exact: true }).click();
@@ -532,6 +543,7 @@ try {
     settings.giftDelivery = { ...originalDelivery };
     passed.push(`endereço externo editável e ocultável ${width}px`); await context.close();
   }
+  settings.paymentProvider = "ASAAS"; // Keep coverage for historical Asaas flows.
   for (const width of [390, 1440]) {
     const context = await browser.newContext({ viewport: { width, height: 1000 } }); await setup(context, { mockPayments: true });
     const page = await context.newPage(); page.on("pageerror", (e) => errors.push(e.message));
@@ -584,11 +596,11 @@ try {
     await setup(context, { mockPayments: true });
     const page = await context.newPage(); page.on("pageerror", (e) => errors.push(e.message));
     await page.goto("http://127.0.0.1:3018/admin/site");
-    const selector = page.getByRole("combobox", { name: /^Provedor dos pagamentos no site/ });
-    await selector.locator('option[value="INFINITEPAY"]:not([disabled])').waitFor({ state: "attached" });
-    assert.equal(await selector.inputValue(), "ASAAS");
+    const selector = page.getByRole("textbox", { name: /^Provedor dos pagamentos no site/ });
+    await selector.waitFor();
+    assert.equal(await selector.inputValue(), "InfinitePay — Pix e cartão");
+    assert.equal(await selector.getAttribute("readonly"), "");
     const eventBefore = { eventTime: settings.eventTime, eventDate: settings.eventDate, receptionLocation: settings.receptionLocation };
-    await selector.selectOption("INFINITEPAY");
     await controlContrast(page, `provider admin ${width}`); await noOverflow(page, `provider admin ${width}`);
     await screenshot(page.locator(".admin-form-grid > label").first(), `provedor-admin-${width}.png`);
     await page.getByRole("button", { name: "Salvar alterações", exact: true }).click();
@@ -646,10 +658,50 @@ try {
   await setup(unconfigured, { infinitePayConfigured: false });
   const up = await unconfigured.newPage(); await up.goto("http://127.0.0.1:3018/admin/site");
   await up.getByText(/Para habilitar a InfinitePay, configure/).waitFor();
-  assert.equal(await up.locator('option[value="INFINITEPAY"]').evaluate((option) => option.disabled), true);
-  passed.push("InfinitePay indisponível para seleção quando falta configuração no servidor");
+  assert.equal(await up.getByRole("textbox", { name: /^Provedor dos pagamentos no site/ }).inputValue(), "InfinitePay — Pix e cartão");
+  passed.push("InfinitePay principal com orientação quando falta configuração no servidor");
   await unconfigured.close();
   assert.equal(paymentRequests.filter((item) => item.path === "checkout/infinitepay").length, 2);
+  settings.paymentProvider = "INFINITEPAY";
+  settings.giftPricing = { cardFeePercent: 9.67, pixDiscountPercent: 10, interestFreeInstallments: 6, calculation: "MARKUP" };
+  const originalGiftPrice = uiGifts[0].price;
+  uiGifts[0].price = 420;
+  for (const width of [390, 1440]) {
+    const context = await browser.newContext({ viewport: { width, height: 1000 }, colorScheme: "dark" }); await setup(context);
+    const page = await context.newPage(); page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto("http://127.0.0.1:3018/presentes");
+    const card = page.locator(".gift-card").filter({ has: page.getByRole("heading", { name: "Jantar", exact: true }) });
+    await card.waitFor();
+    assert.match(await card.innerText(), /460,61/);
+    assert.match(await card.innerText(), /420,00 no Pix/);
+    assert.match(await card.innerText(), /6x de R\$\s*76,77 sem juros/);
+    await noOverflow(page, `card pricing ${width}`);
+    await card.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(900);
+    await screenshot(card, `presente-taxas-${width}.png`);
+    await page.goto("http://127.0.0.1:3018/checkout/gift1");
+    await page.locator(".gift-detail-purchase strong").waitFor();
+    assert.match(await page.locator(".gift-detail-content").innerText(), /460,61/);
+    assert.match(await page.locator(".gift-payment-details").innerText(), /420,00/);
+    await page.goto("http://127.0.0.1:3018/admin/presentes");
+    await page.getByRole("button", { name: "Editar Jantar", exact: true }).click();
+    assert.equal(await page.getByRole("textbox", { name: "Valor base", exact: true }).inputValue(), "420,00");
+    assert.match(await page.locator(".admin-price-preview").innerText(), /460,61/);
+    await noOverflow(page, `admin price preview ${width}`);
+    await controlContrast(page, `admin price preview ${width}`);
+    await page.goto("http://127.0.0.1:3018/admin/site");
+    await page.getByRole("combobox", { name: /^Cálculo do preço do cartão/ }).selectOption("COVER_FEE");
+    await page.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+    await page.getByText("Conteúdo atualizado. As mudanças já estão no site.", { exact: true }).waitFor();
+    await page.goto("http://127.0.0.1:3018/presentes");
+    await card.waitFor();
+    assert.match(await card.innerText(), /464,96/);
+    assert.equal(uiGifts[0].price, 420);
+    settings.giftPricing.calculation = "MARKUP";
+    passed.push(`preço base preservado no Pix, 9,67% incluído no cartão, 6x sem juros e cálculo editável ${width}px`);
+    await context.close();
+  }
+  uiGifts[0].price = originalGiftPrice;
   const titleGift = { ...uiGifts[0], id: "long-title", name: "Jogo de panelas para a nossa casa", manuallyGifted: false, soldOut: false };
   uiGifts.push(titleGift);
   for (const width of [390, 1440]) {

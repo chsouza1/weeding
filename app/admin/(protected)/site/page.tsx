@@ -3,6 +3,8 @@
 import { useEventSettings } from "@/components/site/EventProvider";
 import { guideCopyFields, guideLink, guideSections, invitationGuide } from "@/lib/invitation-guide";
 import { allowedReceptionMapUrl } from "@/lib/event-settings";
+import { defaultGiftPricing, quoteGiftPrice } from "@/lib/gift-pricing";
+import { formatCurrency } from "@/lib/format";
 import { adminApiFetch } from "@/lib/api";
 import { MAX_PHOTO_BYTES, type PrepareResponse, compressPhoto, declaration, sendToStorage } from "@/lib/direct-upload";
 import type { GiftDelivery, InvitationGuide, MediaUpload, SiteSettings } from "@/lib/types";
@@ -115,6 +117,8 @@ export default function AdminSitePage() {
   }
 
   const guide = invitationGuide(form);
+  const pricing = form.giftPricing ?? defaultGiftPricing;
+  const pricingExample = quoteGiftPrice(420, pricing);
   function updateGuide(change: Partial<InvitationGuide>) {
     setForm((current) => ({ ...current, invitationGuide: { ...invitationGuide(current), ...change } }));
   }
@@ -149,7 +153,8 @@ export default function AdminSitePage() {
           notices: form.notices || null,
           invitationGuide: guide,
           giftDelivery: form.giftDelivery ?? undefined,
-          paymentProvider: form.paymentProvider ?? "ASAAS",
+          paymentProvider: "INFINITEPAY",
+          giftPricing: { ...pricing, pixAtBase: true },
           heroImageUrl: form.heroImageUrl || null,
           welcomeImageUrl: form.welcomeImageUrl || null,
           closingImageUrl: form.closingImageUrl || null,
@@ -207,15 +212,36 @@ export default function AdminSitePage() {
         <div className="admin-form-grid">
           <label className="admin-field admin-field--wide">
             Provedor dos pagamentos no site
-            <select value={form.paymentProvider ?? "ASAAS"}
-              onChange={(event) => setForm({ ...form, paymentProvider: event.target.value as "ASAAS" | "INFINITEPAY" })}>
-              <option value="ASAAS">Asaas — Pix no site e cartão no checkout Asaas</option>
-              <option value="INFINITEPAY" disabled={infinitePayConfigured !== true}>InfinitePay — Pix e cartão no checkout InfinitePay</option>
-            </select>
+            <input value="InfinitePay — Pix e cartão" readOnly />
             <small>A seleção vale para novos pagamentos. Cobranças anteriores continuam no provedor original.</small>
             {infinitePayConfigured === false && <small>Para habilitar a InfinitePay, configure INFINITEPAY_HANDLE, INFINITEPAY_API_KEY e INFINITEPAY_WEBHOOK_BASE_URL no servidor e ative o Checkout Integrado na conta InfinitePay.</small>}
             {infinitePayConfigured === null && <small>Não foi possível confirmar a configuração da InfinitePay. Recarregue esta página para verificar.</small>}
-            {form.paymentProvider === "INFINITEPAY" && <small>Parcelamento, taxas e prazo de recebimento seguem as configurações da sua conta InfinitePay. Cancelamentos e estornos são feitos no app ou na Conta Web InfinitePay.</small>}
+            <small>A InfinitePay é o provedor principal. Até o número de parcelas definido abaixo, as taxas ficam incluídas no preço. Os prazos de recebimento e descontos adicionais de cartão seguem a conta InfinitePay.</small>
+          </label>
+          <label className="admin-field">
+            Taxa incluída no preço (%)
+            <input type="number" required min="0" max="99" step="0.01" value={pricing.cardFeePercent}
+              onChange={(event) => setForm({ ...form, giftPricing: { ...pricing, cardFeePercent: Math.min(99, Math.max(0, Number(event.target.value))) } })} />
+            <small>9,67% corresponde à taxa de 6x informada por vocês.</small>
+          </label>
+          <label className="admin-field">
+            Preço no Pix
+            <input readOnly value="Igual ao valor base do presente" />
+            <small>O desconto é calculado automaticamente para remover o acréscimo do cartão.</small>
+          </label>
+          <label className="admin-field">
+            Parcelas sem juros
+            <input type="number" required min="1" max="12" step="1" value={pricing.interestFreeInstallments}
+              onChange={(event) => setForm({ ...form, giftPricing: { ...pricing, interestFreeInstallments: Math.min(12, Math.max(1, Math.round(Number(event.target.value)))) } })} />
+            <small>A InfinitePay pode oferecer mais parcelas com acréscimo no checkout.</small>
+          </label>
+          <label className="admin-field">
+            Cálculo do preço do cartão
+            <select value={pricing.calculation} onChange={(event) => setForm({ ...form, giftPricing: { ...pricing, calculation: event.target.value as "MARKUP" | "COVER_FEE" } })}>
+              <option value="MARKUP">Somar a porcentagem ao valor base</option>
+              <option value="COVER_FEE">Compensar a taxa sobre o preço final</option>
+            </select>
+            <small>Exemplo com valor base de R$ 420,00: cartão {formatCurrency(pricingExample.cardPrice)}; Pix {formatCurrency(pricingExample.pixPrice)}. Os valores base dos presentes continuam preservados.</small>
           </label>
           <label className="admin-field">
             Nome da noiva

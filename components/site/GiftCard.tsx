@@ -3,6 +3,7 @@ import type { Gift } from "@/lib/types";
 import { formatCurrency } from "@/lib/format";
 import Link from "next/link";
 import { GiftDescription } from "./GiftDescription";
+import { GiftPaymentDetails } from "./GiftPaymentDetails";
 
 export function GiftCard({ gift }: { gift: Gift }) {
   const isExternalGift = gift.receiptType === "LOJA_EXTERNA";
@@ -44,6 +45,7 @@ export function GiftCard({ gift }: { gift: Gift }) {
                 : "Presentear"}
           </span>
         </div>
+        {!isExternalGift && <GiftPaymentDetails pricing={gift.pricing} />}
       </div>
     </>
   );

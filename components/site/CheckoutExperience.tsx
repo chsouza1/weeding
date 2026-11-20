@@ -28,6 +28,7 @@ import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { GiftDescription } from "./GiftDescription";
 import { useEventSettings } from "./EventProvider";
+import { GiftPaymentDetails } from "./GiftPaymentDetails";
 
 type FormData = {
   guestName: string;
@@ -71,7 +72,7 @@ const formatCountdown = (totalSeconds: number) => {
 
 export function CheckoutExperience({ giftId }: { giftId: string }) {
   const { settings } = useEventSettings();
-  const infinitePay = settings?.paymentProvider === "INFINITEPAY";
+  const infinitePay = (settings?.paymentProvider ?? "INFINITEPAY") === "INFINITEPAY";
   const providerName = infinitePay ? "InfinitePay" : "Asaas";
   const [gift, setGift] = useState<Gift | null>(null);
   const [giftLoading, setGiftLoading] = useState(true);
@@ -381,6 +382,7 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
                   Presentear este item <ArrowRight size={16} />
                 </button>
               </div>
+              <GiftPaymentDetails pricing={gift.pricing} />
               <p className="gift-detail-security">
                 <LockKeyhole size={15} /> Pagamento seguro por Pix ou cartão,
                 processado pelo {providerName}.
@@ -522,6 +524,7 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
             <GiftDescription description={gift?.description ?? null} />
             <p>Presente simbólico: receberemos o valor da sua contribuição por Pix ou cartão.</p>
             <strong>{gift ? formatCurrency(Number(gift.price)) : "—"}</strong>
+            <GiftPaymentDetails pricing={gift.pricing} />
             <div>
               <LockKeyhole size={15} />
               Pagamento seguro por Pix ou cartão, processado pelo {providerName}.
