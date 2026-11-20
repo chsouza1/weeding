@@ -11,9 +11,11 @@ import { useEffect, useState } from "react";
 type PaymentReturnProps = {
   transactionId?: string;
   result?: string;
+  infinitePaySlug?: string;
+  infinitePayNsu?: string;
 };
 
-export function PaymentReturn({ transactionId, result }: PaymentReturnProps) {
+export function PaymentReturn({ transactionId, result, infinitePaySlug, infinitePayNsu }: PaymentReturnProps) {
   const { settings } = useEventSettings();
   const [stopped, setStopped] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -24,12 +26,16 @@ export function PaymentReturn({ transactionId, result }: PaymentReturnProps) {
     if (!transactionId || result !== "sucesso") return;
 
     return watchPayment(
-      (signal) => apiFetch<CheckoutStatus>(`checkout/${transactionId}/status`, { signal }),
+      (signal) => infinitePaySlug && infinitePayNsu
+        ? apiFetch<CheckoutStatus>(`checkout/${transactionId}/infinitepay/confirm`, {
+          method: "POST", signal, body: JSON.stringify({ slug: infinitePaySlug, transactionNsu: infinitePayNsu }),
+        })
+        : apiFetch<CheckoutStatus>(`checkout/${transactionId}/status`, { signal }),
       (response) => { setStatus(response); setError(""); },
       () => setError("Não foi possível consultar o pagamento agora. Estamos tentando novamente."),
       () => { setStopped(true); setError(""); },
     );
-  }, [result, transactionId, retry]);
+  }, [result, transactionId, retry, infinitePaySlug, infinitePayNsu]);
 
   const cancelled = result === "cancelado" || result === "expirado" || ["CANCELLED", "EXPIRED", "REFUNDED"].includes(status?.status ?? "");
   const waiting = !!transactionId && result === "sucesso" && !stopped;
@@ -60,7 +66,7 @@ export function PaymentReturn({ transactionId, result }: PaymentReturnProps) {
             ? "Você pode voltar à lista e tentar novamente quando quiser."
             : paid
               ? "Obrigado por fazer parte deste momento tão especial."
-              : waiting ? "A confirmação segura chega pelo Asaas. Esta tela será atualizada automaticamente." : "A consulta automática terminou sem confirmação. Verifique novamente antes de iniciar outro pagamento."}
+              : waiting ? "Estamos consultando a confirmação segura do pagamento. Esta tela será atualizada automaticamente." : "A consulta automática terminou sem confirmação. Verifique novamente antes de iniciar outro pagamento."}
         </p>
         {!cancelled && !paid && waiting && !error && (
           <div className="return-waiting">

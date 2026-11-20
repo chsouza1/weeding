@@ -9,8 +9,8 @@ export const metadata: Metadata = {
 export default async function CheckoutReturnPage({
   searchParams,
 }: {
-  searchParams: Promise<{ transactionId?: string; resultado?: string }>;
+  searchParams: Promise<{ transactionId?: string; resultado?: string; slug?: string; transaction_nsu?: string }>;
 }) {
-  const { transactionId, resultado } = await searchParams;
-  return <PaymentReturn transactionId={transactionId} result={resultado} />;
+  const { transactionId, resultado, slug, transaction_nsu } = await searchParams;
+  return <PaymentReturn transactionId={transactionId} result={resultado} infinitePaySlug={slug} infinitePayNsu={transaction_nsu} />;
 }

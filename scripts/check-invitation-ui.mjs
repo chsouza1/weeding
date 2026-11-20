@@ -12,6 +12,7 @@ const output = new URL("../outputs/invitation-ui/", import.meta.url);
 await mkdir(output, { recursive: true });
 const map = "https://www.google.com/maps/place/Ch%C3%A1cara+Armin/@-25.8639955,-49.3194227,17z/data=!3m1!4b1!4m6!3m5!1s0x94dc4d001c1e2bad:0xd9d0744ecddf490c!8m2!3d-25.8640003!4d-49.3168478!16s%2Fg%2F11zd5jjpxn";
 const settings = {
+  paymentProvider: "ASAAS",
   version: 1, brideName: "Annelise", groomName: "Carlos", eventDate: "2027-04-10", eventTime: "16:00:00",
   ceremonyLocation: "Paróquia São Pedro em Rua Nicola Pellanda, nº 5000, Bairro Umbará, Curitiba-PR",
   receptionLocation: "Chácara dos Armin – Mandirituba/PR", receptionMapUrl: map,
@@ -38,6 +39,7 @@ const transaction = { id: "payment", giftName: "Jantar", guestName: "Maria", gue
 const uiGifts = [{ id: "gift1", version: 0, name: "Jantar", price: 100, description: "Celebração", imageUrl: null, active: true, quantity: 5, giftedQuantity: 1, remainingQuantity: 4, category: "TRADICIONAL", receiptType: "PIX", displayOrder: 0 }];
 let giftSaves = 0;
 let giftDeletes = 0;
+let externalRefunds = 0;
 const paymentRequests = [];
 const failedCardKeys = new Set();
 const errors = [];
@@ -53,7 +55,7 @@ const fixture = createServer((req, res) => {
   else { res.statusCode = 404; res.end("{}"); }
 });
 
-async function setup(context, { login = false, mockPayments = false } = {}) {
+async function setup(context, { login = false, mockPayments = false, infinitePayConfigured = true } = {}) {
   await context.addInitScript(() => {
     sessionStorage.setItem("wedding_invite_code", "TEST0000");
     if (!localStorage.getItem("wedding_theme")) localStorage.setItem("wedding_theme", "dark");
@@ -65,6 +67,24 @@ async function setup(context, { login = false, mockPayments = false } = {}) {
     const path = url.pathname.replace("/api/backend/", "");
     const method = route.request().method();
     let body;
+    if (mockPayments && path === "checkout/infinitepay") {
+      assert.equal(method, "POST");
+      const input = route.request().postDataJSON();
+      const key = route.request().headers()["idempotency-key"];
+      assert.match(key, /^[0-9a-f-]{36}$/i);
+      assert.equal(settings.paymentProvider, "INFINITEPAY");
+      assert.equal(input.giftId, "gift1");
+      assert.equal(input.turnstileToken, "local-captcha-token");
+      assert.equal("amount" in input, false); assert.equal("guestCpfCnpj" in input, false);
+      assert.equal("apiKey" in input, false); assert.equal("handle" in input, false);
+      paymentRequests.push({ path, key, input });
+      return route.fulfill({ status: 201, json: { transactionId: "local-infinitepay", status: "PENDING", amount: 100, checkoutUrl: "https://checkout.infinitepay.io/local-test" } });
+    }
+    if (mockPayments && path === "checkout/local-infinitepay/infinitepay/confirm") {
+      assert.equal(method, "POST");
+      assert.deepEqual(route.request().postDataJSON(), { slug: "test-invoice", transactionNsu: "test-nsu" });
+      return route.fulfill({ status: 200, json: { transactionId: "local-infinitepay", status: "PAID", paymentMethod: "PIX", paymentProvider: "INFINITEPAY", amount: 100, giftName: "Jantar", paidAt: new Date().toISOString() } });
+    }
     if (mockPayments && (path === "checkout/pix" || path === "checkout/card")) {
       assert.equal(method, "POST");
       const input = route.request().postDataJSON();
@@ -86,7 +106,8 @@ async function setup(context, { login = false, mockPayments = false } = {}) {
     if (mockPayments && /^checkout\/local-pix-.*\/status$/.test(path)) {
       return route.fulfill({ status: 200, json: { transactionId: path.split("/")[1], status: "PAID", paymentMethod: "PIX", amount: 100, giftName: "Jantar", paidAt: new Date().toISOString() } });
     }
-    if (path === "admin/site-settings" && method === "PUT") {
+    if (path === "admin/site-settings/payment-providers") body = { infinitePayConfigured };
+    else if (path === "admin/site-settings" && method === "PUT") {
       const input = route.request().postDataJSON();
       assert.equal(input.version, settings.version);
       Object.assign(settings, input, { version: settings.version + 1, eventTime: input.eventTime.length === 5 ? `${input.eventTime}:00` : input.eventTime });
@@ -133,6 +154,14 @@ async function setup(context, { login = false, mockPayments = false } = {}) {
       if (!body) return route.fulfill({ status: 404, json: { detail: "Presente não encontrado" } });
     }
     else if (path === "admin/dashboard/summary") body = { totalReceived: 100, paidTransactions: 1, pendingTransactions: 0, giftsAvailable: 4 };
+    else if (path === "admin/dashboard/transactions/payment/confirm-external-refund") {
+      assert.equal(method, "POST");
+      assert.deepEqual(route.request().postDataJSON(), { refundedAtProvider: true });
+      assert.equal(transaction.paymentProvider, "INFINITEPAY");
+      externalRefunds++;
+      transaction.status = "REFUNDED";
+      body = transaction;
+    }
     else if (path.startsWith("admin/dashboard/transactions") || path === "admin/dashboard/messages") body = paged([transaction]);
     else if (path.endsWith("/summary")) body = { event, pendingPhotos: 1, pendingComments: 0, totalLikes: 1, totalComments: 0 };
     else if (path.endsWith("/photos")) body = paged(photos);
@@ -148,6 +177,7 @@ async function setup(context, { login = false, mockPayments = false } = {}) {
     ? r.fulfill({ status: 200, contentType: "application/javascript", body: 'window.turnstile = { render(container, options) { window.__checkoutTurnstile = options; container.textContent = "Verificação local simulada"; return "local-widget"; }, remove() {}, reset() { window.__checkoutResetCount = (window.__checkoutResetCount || 0) + 1; } };' })
     : r.abort());
   if (mockPayments) await context.route("https://payment.test/**", (r) => r.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: "<h1>Checkout de cartão simulado</h1>" }));
+  if (mockPayments) await context.route("https://checkout.infinitepay.io/**", (r) => r.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: "<h1>Checkout InfinitePay simulado</h1>" }));
 }
 async function noOverflow(page, label) {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `overflow ${label}`);
@@ -549,6 +579,77 @@ try {
     passed.push(`Pix confirmado, cartão com redirecionamento, anti-robô e chave preservada na nova tentativa ${width}px`);
     await context.close();
   }
+  for (const width of [390, 1440]) {
+    const context = await browser.newContext({ viewport: { width, height: 1000 }, colorScheme: "dark" });
+    await setup(context, { mockPayments: true });
+    const page = await context.newPage(); page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto("http://127.0.0.1:3018/admin/site");
+    const selector = page.getByRole("combobox", { name: /^Provedor dos pagamentos no site/ });
+    await selector.locator('option[value="INFINITEPAY"]:not([disabled])').waitFor({ state: "attached" });
+    assert.equal(await selector.inputValue(), "ASAAS");
+    const eventBefore = { eventTime: settings.eventTime, eventDate: settings.eventDate, receptionLocation: settings.receptionLocation };
+    await selector.selectOption("INFINITEPAY");
+    await controlContrast(page, `provider admin ${width}`); await noOverflow(page, `provider admin ${width}`);
+    await screenshot(page.locator(".admin-form-grid > label").first(), `provedor-admin-${width}.png`);
+    await page.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+    await page.getByText("Conteúdo atualizado. As mudanças já estão no site.", { exact: true }).waitFor();
+    assert.equal(settings.paymentProvider, "INFINITEPAY");
+    assert.deepEqual({ eventTime: settings.eventTime, eventDate: settings.eventDate, receptionLocation: settings.receptionLocation }, eventBefore);
+    await page.goto("http://127.0.0.1:3018/checkout/gift1");
+    await page.getByRole("button", { name: /Presentear este item/ }).click();
+    await page.waitForFunction(() => !!window.__checkoutTurnstile);
+    assert.equal(await page.getByRole("textbox", { name: /^CPF ou CNPJ/ }).count(), 0);
+    assert.equal(await page.locator(".payment-methods").count(), 0);
+    await page.getByRole("textbox", { name: "Seu nome", exact: true }).fill("Convidado de teste");
+    await page.getByRole("textbox", { name: "Seu e-mail", exact: true }).fill("convidado@example.com");
+    const pay = page.getByRole("button", { name: "Continuar para a InfinitePay", exact: true });
+    assert.equal(await pay.isDisabled(), true);
+    await page.evaluate(() => window.__checkoutTurnstile.callback("local-captcha-token"));
+    await noOverflow(page, `checkout infinitepay ${width}`);
+    await textContrast(page, `checkout infinitepay ${width}`, ".checkout-form input, .checkout-form textarea");
+    await screenshot(page, `checkout-infinitepay-${width}.png`);
+    await pay.click();
+    await page.getByRole("heading", { name: "Checkout InfinitePay simulado", exact: true }).waitFor();
+    assert.equal(page.url(), "https://checkout.infinitepay.io/local-test");
+    // Switching back must not change the provider used to confirm an older payment.
+    settings.paymentProvider = "ASAAS";
+    await page.goto("http://127.0.0.1:3018/checkout/retorno?transactionId=local-infinitepay&resultado=sucesso&slug=test-invoice&transaction_nsu=test-nsu");
+    await page.getByRole("heading", { name: "Recebemos seu presente.", exact: true }).waitFor();
+    await noOverflow(page, `infinitepay return ${width}`);
+    transaction.paymentProvider = "INFINITEPAY";
+    transaction.paymentMethod = "CREDIT_CARD";
+    transaction.status = "PAID";
+    await page.goto("http://127.0.0.1:3018/admin");
+    const refund = page.getByRole("button", { name: "Registrar estorno já realizado", exact: true });
+    await refund.waitFor();
+    const beforeRefund = externalRefunds;
+    page.once("dialog", (dialog) => dialog.dismiss());
+    await refund.click();
+    assert.equal(externalRefunds, beforeRefund);
+    page.once("dialog", (dialog) => {
+      assert.match(dialog.message(), /não devolve o dinheiro/);
+      return dialog.accept();
+    });
+    await refund.click();
+    await page.getByText("Estorno realizado na InfinitePay registrado. A unidade voltou à disponibilidade.", { exact: true }).waitFor();
+    assert.equal(externalRefunds, beforeRefund + 1);
+    assert.equal(transaction.status, "REFUNDED");
+    assert.equal(await refund.count(), 0);
+    await noOverflow(page, `infinitepay refund ${width}`);
+    delete transaction.paymentProvider;
+    transaction.paymentMethod = "PIX";
+    transaction.status = "PAID";
+    passed.push(`seleção admin InfinitePay, redirecionamento, confirmação após troca e registro explícito de estorno ${width}px`);
+    await context.close();
+  }
+  const unconfigured = await browser.newContext({ viewport: { width: 390, height: 1000 } });
+  await setup(unconfigured, { infinitePayConfigured: false });
+  const up = await unconfigured.newPage(); await up.goto("http://127.0.0.1:3018/admin/site");
+  await up.getByText(/Para habilitar a InfinitePay, configure/).waitFor();
+  assert.equal(await up.locator('option[value="INFINITEPAY"]').evaluate((option) => option.disabled), true);
+  passed.push("InfinitePay indisponível para seleção quando falta configuração no servidor");
+  await unconfigured.close();
+  assert.equal(paymentRequests.filter((item) => item.path === "checkout/infinitepay").length, 2);
   const titleGift = { ...uiGifts[0], id: "long-title", name: "Jogo de panelas para a nossa casa", manuallyGifted: false, soldOut: false };
   uiGifts.push(titleGift);
   for (const width of [390, 1440]) {

@@ -19,6 +19,7 @@ export type GiftDelivery = {
 };
 
 export type SiteSettings = {
+  paymentProvider?: "ASAAS" | "INFINITEPAY";
   version: number;
   brideName: string;
   groomName: string;
@@ -135,7 +136,8 @@ export type CardCheckout = {
 export type CheckoutStatus = {
   transactionId: string;
   status: TransactionStatus;
-  paymentMethod: "PIX" | "CREDIT_CARD";
+  paymentMethod: "PIX" | "CREDIT_CARD" | "HOSTED";
+  paymentProvider?: "ASAAS" | "INFINITEPAY";
   giftName: string;
   amount: number;
   paidAt: string | null;
@@ -157,7 +159,8 @@ export type GiftTransaction = {
   guestEmail: string;
   guestMessage: string | null;
   amount: number;
-  paymentMethod: "PIX" | "CREDIT_CARD";
+  paymentMethod: "PIX" | "CREDIT_CARD" | "HOSTED";
+  paymentProvider?: "ASAAS" | "INFINITEPAY";
   status: TransactionStatus;
   asaasPaymentId: string | null;
   paidAt: string | null;

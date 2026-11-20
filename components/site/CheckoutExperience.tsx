@@ -27,6 +27,7 @@ import {
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { GiftDescription } from "./GiftDescription";
+import { useEventSettings } from "./EventProvider";
 
 type FormData = {
   guestName: string;
@@ -69,6 +70,9 @@ const formatCountdown = (totalSeconds: number) => {
 };
 
 export function CheckoutExperience({ giftId }: { giftId: string }) {
+  const { settings } = useEventSettings();
+  const infinitePay = settings?.paymentProvider === "INFINITEPAY";
+  const providerName = infinitePay ? "InfinitePay" : "Asaas";
   const [gift, setGift] = useState<Gift | null>(null);
   const [giftLoading, setGiftLoading] = useState(true);
   const [showPayment, setShowPayment] = useState(false);
@@ -184,9 +188,9 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
         guestMessage: form.guestMessage || null,
         turnstileToken,
       };
-      const path = paymentMethod === "pix" ? "checkout/pix" : "checkout/card";
+      const path = infinitePay ? "checkout/infinitepay" : paymentMethod === "pix" ? "checkout/pix" : "checkout/card";
 
-      if (paymentMethod === "pix") {
+      if (!infinitePay && paymentMethod === "pix") {
         const result = await apiFetch<PixCheckout>(path, {
           method: "POST",
           headers: { "Idempotency-Key": idempotencyKey.current },
@@ -208,7 +212,7 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
         const result = await apiFetch<CardCheckout>(path, {
           method: "POST",
           headers: { "Idempotency-Key": idempotencyKey.current },
-          body: JSON.stringify(payload),
+          body: JSON.stringify(infinitePay ? { ...payload, guestCpfCnpj: undefined } : payload),
         });
         window.location.assign(result.checkoutUrl);
       }
@@ -379,7 +383,7 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
               </div>
               <p className="gift-detail-security">
                 <LockKeyhole size={15} /> Pagamento seguro por Pix ou cartão,
-                processado pelo Asaas.
+                processado pelo {providerName}.
               </p>
             </div>
           </article>
@@ -520,7 +524,7 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
             <strong>{gift ? formatCurrency(Number(gift.price)) : "—"}</strong>
             <div>
               <LockKeyhole size={15} />
-              Pagamento seguro por Pix ou cartão, processado pelo Asaas.
+              Pagamento seguro por Pix ou cartão, processado pelo {providerName}.
             </div>
           </aside>
 
@@ -529,7 +533,7 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
               <p className="eyebrow">seu presente</p>
               <h2>Conte para nós quem está presenteando.</h2>
             </div>
-            <fieldset className="payment-methods">
+            {infinitePay ? <p>Escolha Pix ou cartão de crédito na página segura da InfinitePay. Você voltará ao site após concluir o pagamento.</p> : <fieldset className="payment-methods">
               <legend>Forma de pagamento</legend>
               <button
                 type="button"
@@ -553,7 +557,7 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
                 <span><strong>Cartão de crédito</strong><small>Cartão e endereço no ambiente seguro Asaas</small></span>
                 <i>{paymentMethod === "card" && <Check />}</i>
               </button>
-            </fieldset>
+            </fieldset>}
             <label>
               Seu nome
               <input
@@ -579,7 +583,7 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
                 placeholder="Para enviarmos a confirmação"
               />
             </label>
-            <label>
+            {!infinitePay && <label>
               CPF ou CNPJ
               <input
                 required
@@ -594,7 +598,7 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
                 placeholder="Somente para gerar a cobrança"
               />
               <small>O documento é enviado ao Asaas e não fica salvo no site.</small>
-            </label>
+            </label>}
             <label>
               Uma mensagem para os noivos
               <textarea
@@ -616,11 +620,12 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
             <button
               className="button"
               type="submit"
-              disabled={loading || !gift || !turnstileToken}
+              disabled={loading || !gift || !settings || !turnstileToken}
             >
               {loading ? <LoaderCircle className="spin" /> : null}
               {loading
                 ? "Preparando pagamento..."
+                : infinitePay ? "Continuar para a InfinitePay"
                 : paymentMethod === "pix"
                   ? "Gerar QR Code Pix"
                   : "Ir para o pagamento seguro"}

@@ -65,7 +65,7 @@ export default function AdminMessagesPage() {
                   {transaction.giftName} · {formatCurrency(Number(transaction.amount))}
                 </small>
                 <small>
-                  {transaction.paymentMethod === "CREDIT_CARD" ? "Cartão" : "Pix"} ·{" "}
+                  {transaction.paymentMethod === "CREDIT_CARD" ? "Cartão" : transaction.paymentMethod === "HOSTED" ? "Pix ou cartão" : "Pix"} ·{" "}
                   {statusLabel[transaction.status] ?? transaction.status} ·{" "}
                   {formatDateTime(transaction.createdAt)}
                 </small>

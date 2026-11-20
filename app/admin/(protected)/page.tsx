@@ -110,7 +110,9 @@ export default function AdminDashboardPage() {
       await loadDashboard();
       setNotice(
         result.status === "CANCELLED"
-          ? "Pagamento cancelado no Asaas. Agora ele pode ser removido da lista."
+          ? result.paymentProvider === "INFINITEPAY"
+            ? "A reserva foi encerrada após a expiração do link InfinitePay. Agora o pedido pode ser removido da lista."
+            : "Pagamento cancelado no Asaas. Agora ele pode ser removido da lista."
           : result.status === "EXPIRED"
             ? "Este pagamento já expirou. Agora ele pode ser removido da lista."
             : "O estado mudou durante o cancelamento. O painel foi atualizado.",
@@ -151,6 +153,22 @@ export default function AdminDashboardPage() {
     } finally {
       setWorkingId(null);
     }
+  }
+
+  async function confirmInfinitePayRefund(transaction: GiftTransaction) {
+    if (!window.confirm(`Você já realizou o estorno integral de ${formatCurrency(Number(transaction.amount))} de ${transaction.guestName} no app ou na Conta Web InfinitePay? Este botão apenas registra o estorno e devolve a unidade à lista; ele não devolve o dinheiro.`)) return;
+    setWorkingId(transaction.id);
+    setError("");
+    setNotice("");
+    try {
+      await adminApiFetch<GiftTransaction>(`admin/dashboard/transactions/${transaction.id}/confirm-external-refund`, {
+        method: "POST", body: JSON.stringify({ refundedAtProvider: true }),
+      });
+      await loadDashboard();
+      setNotice("Estorno realizado na InfinitePay registrado. A unidade voltou à disponibilidade.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Não foi possível registrar o estorno.");
+    } finally { setWorkingId(null); }
   }
 
   const guestList = guests ?? [];
@@ -342,7 +360,8 @@ export default function AdminDashboardPage() {
                     <td>
                       {transaction.paymentMethod === "CREDIT_CARD"
                         ? "Cartão"
-                        : "Pix"}
+                        : transaction.paymentMethod === "HOSTED" ? "Pix ou cartão" : "Pix"}
+                      <small>{transaction.paymentProvider === "INFINITEPAY" ? "InfinitePay" : "Asaas"}</small>
                     </td>
                     <td>
                       <span
@@ -355,6 +374,9 @@ export default function AdminDashboardPage() {
                     <td>
                       <div className="transaction-actions">
                         {["CREATING", "PENDING"].includes(transaction.status) ? (
+                          transaction.paymentProvider === "INFINITEPAY" ? (
+                            <small>Link com expiração automática. Cancelamentos e estornos no app InfinitePay.</small>
+                          ) : (
                           <button
                             type="button"
                             className="transaction-action transaction-action--cancel"
@@ -368,6 +390,7 @@ export default function AdminDashboardPage() {
                             )}
                             Cancelar
                           </button>
+                          )
                         ) : (
                           <button
                             type="button"
@@ -381,6 +404,12 @@ export default function AdminDashboardPage() {
                               <Trash2 />
                             )}
                             Remover
+                          </button>
+                        )}
+                        {transaction.paymentProvider === "INFINITEPAY" && transaction.status === "PAID" && (
+                          <button type="button" className="transaction-action" disabled={workingId === transaction.id}
+                            onClick={() => void confirmInfinitePayRefund(transaction)}>
+                            Registrar estorno já realizado
                           </button>
                         )}
                       </div>

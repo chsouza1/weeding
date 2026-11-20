@@ -43,8 +43,12 @@ export default function AdminSitePage() {
   const [pendingImageKeys, setPendingImageKeys] = useState<Partial<Record<ImageField, string>>>({});
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [infinitePayConfigured, setInfinitePayConfigured] = useState<boolean | null>(null);
 
   useEffect(() => {
+    adminApiFetch<{ infinitePayConfigured: boolean }>("admin/site-settings/payment-providers")
+      .then((data) => setInfinitePayConfigured(data.infinitePayConfigured))
+      .catch(() => setInfinitePayConfigured(null));
     adminApiFetch<SiteSettings>("admin/site-settings")
       .then((data) => {
         setForm(data);
@@ -145,6 +149,7 @@ export default function AdminSitePage() {
           notices: form.notices || null,
           invitationGuide: guide,
           giftDelivery: form.giftDelivery ?? undefined,
+          paymentProvider: form.paymentProvider ?? "ASAAS",
           heroImageUrl: form.heroImageUrl || null,
           welcomeImageUrl: form.welcomeImageUrl || null,
           closingImageUrl: form.closingImageUrl || null,
@@ -200,6 +205,18 @@ export default function AdminSitePage() {
 
       <form className="admin-form-panel" onSubmit={save}>
         <div className="admin-form-grid">
+          <label className="admin-field admin-field--wide">
+            Provedor dos pagamentos no site
+            <select value={form.paymentProvider ?? "ASAAS"}
+              onChange={(event) => setForm({ ...form, paymentProvider: event.target.value as "ASAAS" | "INFINITEPAY" })}>
+              <option value="ASAAS">Asaas — Pix no site e cartão no checkout Asaas</option>
+              <option value="INFINITEPAY" disabled={infinitePayConfigured !== true}>InfinitePay — Pix e cartão no checkout InfinitePay</option>
+            </select>
+            <small>A seleção vale para novos pagamentos. Cobranças anteriores continuam no provedor original.</small>
+            {infinitePayConfigured === false && <small>Para habilitar a InfinitePay, configure INFINITEPAY_HANDLE, INFINITEPAY_API_KEY e INFINITEPAY_WEBHOOK_BASE_URL no servidor e ative o Checkout Integrado na conta InfinitePay.</small>}
+            {infinitePayConfigured === null && <small>Não foi possível confirmar a configuração da InfinitePay. Recarregue esta página para verificar.</small>}
+            {form.paymentProvider === "INFINITEPAY" && <small>Parcelamento, taxas e prazo de recebimento seguem as configurações da sua conta InfinitePay. Cancelamentos e estornos são feitos no app ou na Conta Web InfinitePay.</small>}
+          </label>
           <label className="admin-field">
             Nome da noiva
             <input
