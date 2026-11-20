@@ -4,7 +4,7 @@
 
 | Item | Status | Entrega |
 | --- | --- | --- |
-| Recepção e mapa | Corrigido | Chácara dos Armin – Mandirituba/PR; link exato configurável na home e no convite. O mapa interno e o Waze usam as coordenadas do destino. |
+| Recepção e mapa | Atualizado | Bostelmann Eventos – Unnamed Road, Mandirituba - PR, 83800-000. Home e convite usam a mesma configuração; Google Maps, mapa interno e Waze apontam para o novo endereço. |
 | Tipos de convite | Implementado | Convite Físico, Convite Virtual e Não definido; criação, edição individual, filtro, exportação e importação CSV. |
 | Papel do envelope | Implementado | Textura adamascada pérola champanhe, imagem local otimizada em WebP. |
 | Interior | Implementado | Texto e hierarquia do arquivo enviado pelo Drive, com quebras responsivas; nomes, data, horário e locais vêm da configuração do evento. |
@@ -14,6 +14,29 @@
 | Modo escuro | Corrigido | Campos de integrantes, selects, autofill, estados, filtros e ações do álbum administrativo e avisos do login. |
 
 ## Administração e publicação
+
+### Nova recepção — 20/11/2026
+
+Publicar o backend com **V36__reception_bostelmann_eventos.sql** e depois o frontend.
+A nova migration substitui somente a recepção antiga e o link do mapa, com
+incremento de versão para proteger edições concorrentes no painel. Preserva a
+igreja, data, horário, fotos, regras e demais configurações; não altera migrations
+existentes nem sobrescreve um local diferente que já tenha sido editado no admin.
+Reabra o painel após o deploy para carregar a versão atualizada.
+
+O endereço é o informado pelo casal. O link Google Maps busca **Bostelmann Eventos,
+Unnamed Road, Mandirituba - PR, 83800-000**; mapa interno e Waze usam o nome e o
+endereço atualizados, sem as coordenadas antigas. O link continua editável em
+**Conteúdo do site → Link da recepção** para receber um pin exato posteriormente.
+O convite usa a preposição neutra “em” antes do local para acompanhar essa edição.
+
+Validação da atualização: **137 testes Java, 43 testes frontend e 33 cenários
+no navegador** aprovados, com APIs simuladas. Home, convite, mapa interno e Waze
+foram conferidos em 320, 390 e 1440 px; data, horário e endereço da igreja foram
+preservados. A configuração pública em produção foi consultada somente para
+leitura; a troca efetiva ocorrerá ao publicar o backend com a V36.
+
+### Publicação original do convite
 
 1. Publicar o backend com a nova migration **V26__invitation_types_and_reception_route.sql**, junto com **InvitationType.java** e os demais arquivos alterados.
 2. Publicar o frontend, incluindo os três novos arquivos em public/images.

@@ -24,7 +24,7 @@ export function InvitationCard() {
       <p className="invitation-date"><time dateTime={`${settings.eventDate}T${normalizeTime(settings.eventTime)}`}>{date}, às {normalizeTime(settings.eventTime)}</time></p>
       <div className="invitation-locations">
         <p>Na {ceremony}.</p>
-        <p>Após a cerimônia, os convidados serão recepcionados na {reception}.</p>
+        <p>Após a cerimônia, os convidados serão recepcionados em {reception}.</p>
       </div>
     </article>
   );

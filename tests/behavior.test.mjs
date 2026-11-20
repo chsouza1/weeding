@@ -129,6 +129,15 @@ test("rota da recepção usa o destino exato e não o centro da câmera do Maps"
 });
 
 
+test("mapas do Bostelmann usam o endereço novo quando não há coordenadas de um pin", () => {
+  const receptionLocation = "Bostelmann Eventos – Unnamed Road, Mandirituba - PR, 83800-000";
+  const receptionMapUrl = "https://www.google.com/maps/search/?api=1&query=Bostelmann%20Eventos%2C%20Unnamed%20Road%2C%20Mandirituba%20-%20PR%2C%2083800-000";
+  assert.equal(allowedReceptionMapUrl(receptionMapUrl), true);
+  assert.equal(mapUrl(receptionLocation, receptionMapUrl), receptionMapUrl);
+  assert.equal(receptionMapQuery({ receptionLocation, receptionMapUrl }), receptionLocation);
+  assert.match(mapUrl(receptionLocation), /Bostelmann%20Eventos/);
+});
+
 test("convite antigo mantém as orientações atuais e uma lista apagada não reaparece", () => {
   assert.equal(invitationGuide({}).attireTitle, "Esporte fino");
   assert.equal(invitationGuide(null).rules.length, 2);

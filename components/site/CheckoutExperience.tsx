@@ -29,6 +29,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { GiftDescription } from "./GiftDescription";
 import { useEventSettings } from "./EventProvider";
 import { GiftPaymentDetails } from "./GiftPaymentDetails";
+import { giftAvailability } from "@/lib/gift-availability";
 
 type FormData = {
   guestName: string;
@@ -277,22 +278,22 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
     );
   }
 
-  if (
-    gift?.manuallyGifted || (gift?.receiptType !== "LOJA_EXTERNA" && (
-      (gift?.soldOut ?? gift?.gifted) ||
-      (gift?.remainingQuantity ?? 1) <= 0
-    ))
-  ) {
+  if (gift && giftAvailability(gift) !== "AVAILABLE") {
+    const reserved = giftAvailability(gift) === "RESERVED";
     return (
       <main className="checkout-page checkout-success">
-        <div className="success-card">
-          <span className="success-icon"><CheckCircle2 /></span>
-          <p className="eyebrow">presente já escolhido</p>
-          <h1>Este presente já foi presenteado.</h1>
-          <p>
+        <div className={`success-card${reserved ? " success-card--reserved" : ""}`}>
+          <span className="success-icon">{reserved ? <Clock3 /> : <CheckCircle2 />}</span>
+          <p className="eyebrow">{reserved ? "pagamento em andamento" : "presente já escolhido"}</p>
+          <h1>{reserved ? "Este presente está reservado temporariamente." : "Este presente já foi presenteado."}</h1>
+          {reserved ? <p>
+            Há um pagamento em andamento para este presente. Ele só será marcado como presenteado
+            depois da confirmação. Se o pagamento não for concluído, a reserva será liberada
+            automaticamente quando o prazo terminar.
+          </p> : <p>
             Alguém especial já escolheu este item. Veja a lista para encontrar
             outra opção para os noivos.
-          </p>
+          </p>}
           <Link href="/presentes" className="button">
             Escolher outro presente
           </Link>

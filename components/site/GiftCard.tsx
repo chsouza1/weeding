@@ -4,14 +4,15 @@ import { formatCurrency } from "@/lib/format";
 import Link from "next/link";
 import { GiftDescription } from "./GiftDescription";
 import { GiftPaymentDetails } from "./GiftPaymentDetails";
+import { giftAvailability } from "@/lib/gift-availability";
 
 export function GiftCard({ gift }: { gift: Gift }) {
   const isExternalGift = gift.receiptType === "LOJA_EXTERNA";
   const quantity = gift.quantity ?? 1;
   const remainingQuantity = gift.remainingQuantity ?? quantity;
-  const isSoldOut = Boolean(gift.manuallyGifted) || (!isExternalGift && (
-    Boolean(gift.soldOut ?? gift.gifted) || remainingQuantity <= 0
-  ));
+  const availability = giftAvailability(gift);
+  const isSoldOut = availability !== "AVAILABLE";
+  const unavailableLabel = availability === "RESERVED" ? "Reservado temporariamente" : "Já presenteado";
   const remainingLabel = `${remainingQuantity} ${
     remainingQuantity === 1 ? "restante" : "restantes"
   }`;
@@ -27,7 +28,7 @@ export function GiftCard({ gift }: { gift: Gift }) {
           <span className="gift-visual-title">{gift.name}</span>
         )}
         {isSoldOut ? (
-          <div className="gift-stock-badge is-sold-out">Já presenteado</div>
+          <div className="gift-stock-badge is-sold-out">{unavailableLabel}</div>
         ) : !isExternalGift && quantity > 1 ? (
           <div className="gift-stock-badge">{remainingLabel}</div>
         ) : null}
@@ -39,7 +40,7 @@ export function GiftCard({ gift }: { gift: Gift }) {
           <strong>{gift.receiptType === "LOJA_EXTERNA" ? "Consultar preço na loja" : formatCurrency(Number(gift.price))}</strong>
           <span className={`gift-card-action ${isSoldOut ? "is-sold-out" : ""}`}>
             {isSoldOut
-              ? "Já presenteado"
+              ? unavailableLabel
               : isExternalGift
                 ? store.action
                 : "Presentear"}
@@ -53,7 +54,7 @@ export function GiftCard({ gift }: { gift: Gift }) {
   return (
     <article
       className={`gift-card ${isSoldOut ? "gift-card--sold-out" : ""}`}
-      aria-label={isSoldOut ? `${gift.name}, já presenteado` : undefined}
+      aria-label={isSoldOut ? `${gift.name}, ${unavailableLabel.toLocaleLowerCase("pt-BR")}` : undefined}
     >
       {isSoldOut ? (
         <div className="gift-card-link">{content}</div>

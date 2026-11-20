@@ -4,7 +4,7 @@ import test from "node:test";
 
 const event = {
   version: 0, brideName: "Annelise", groomName: "Carlos", eventDate: "2027-04-10", eventTime: "16:00:00",
-  ceremonyLocation: "Paróquia São Pedro do Umbará", receptionLocation: "Chácara Armin, Mandirituba",
+  ceremonyLocation: "Paróquia São Pedro do Umbará", receptionLocation: "Bostelmann Eventos – Unnamed Road, Mandirituba - PR, 83800-000",
   welcomeMessage: "Venha celebrar conosco", coupleStory: null, notices: null, heroImageUrl: null, contactEmail: null,
 };
 
@@ -144,11 +144,14 @@ test("backend indisponível não faz o HTML anunciar uma data de outro evento", 
 
 
 test("home mostra a recepção e mantém o link exato definido no painel", async (t) => {
-  const receptionMapUrl = "https://www.google.com/maps/place/Ch%C3%A1cara+Armin/";
-  const response = await render(t, "/", { ...event, receptionLocation: "Chácara dos Armin – Mandirituba/PR", receptionMapUrl });
+  const receptionMapUrl = "https://www.google.com/maps/search/?api=1&query=Bostelmann%20Eventos%2C%20Unnamed%20Road%2C%20Mandirituba%20-%20PR%2C%2083800-000";
+  const response = await render(t, "/", { ...event, receptionMapUrl });
   const html = await response.text();
-  assert.match(html, /Chácara dos Armin – Mandirituba\/PR/);
-  assert.ok(html.includes(`href="${receptionMapUrl}"`));
+  assert.match(html, /Bostelmann Eventos – Unnamed Road, Mandirituba - PR, 83800-000/);
+  assert.ok(html.includes(`href="${receptionMapUrl.replaceAll("&", "&amp;")}"`));
+  assert.doesNotMatch(html, /Armin|-25\.8640003|-49\.3168478/i);
+  assert.match(html, /Cerimônia às <!-- -->16:00/);
+  assert.match(html, /Paróquia São Pedro do Umbará/);
 });
 
 

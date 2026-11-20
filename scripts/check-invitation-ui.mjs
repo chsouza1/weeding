@@ -10,13 +10,14 @@ import assert from "node:assert/strict";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const output = new URL("../outputs/invitation-ui/", import.meta.url);
 await mkdir(output, { recursive: true });
-const map = "https://www.google.com/maps/place/Ch%C3%A1cara+Armin/@-25.8639955,-49.3194227,17z/data=!3m1!4b1!4m6!3m5!1s0x94dc4d001c1e2bad:0xd9d0744ecddf490c!8m2!3d-25.8640003!4d-49.3168478!16s%2Fg%2F11zd5jjpxn";
+const reception = "Bostelmann Eventos – Unnamed Road, Mandirituba - PR, 83800-000";
+const map = "https://www.google.com/maps/search/?api=1&query=Bostelmann%20Eventos%2C%20Unnamed%20Road%2C%20Mandirituba%20-%20PR%2C%2083800-000";
 const settings = {
   paymentProvider: "ASAAS",
   giftPricing: { cardFeePercent: 0, pixDiscountPercent: 10, interestFreeInstallments: 6, calculation: "MARKUP" },
   version: 1, brideName: "Annelise", groomName: "Carlos", eventDate: "2027-04-10", eventTime: "16:00:00",
   ceremonyLocation: "Paróquia São Pedro em Rua Nicola Pellanda, nº 5000, Bairro Umbará, Curitiba-PR",
-  receptionLocation: "Chácara dos Armin – Mandirituba/PR", receptionMapUrl: map,
+  receptionLocation: reception, receptionMapUrl: map,
   welcomeMessage: "Estamos muito felizes em celebrar este momento com você.",
   coupleStory: null, notices: null, heroImageUrl: null, welcomeImageUrl: null, closingImageUrl: null, contactEmail: null,
 };
@@ -234,11 +235,16 @@ try {
     await page.getByRole("button", { name: "Abrir o convite", exact: true }).click(); await page.waitForTimeout(2400);
     assert.match(await page.locator(".invitation-art").innerText(), /Com a benção de Deus e de seus pais/);
     assert.match(await page.locator(".invitation-date").innerText(), /10 de Abril de 2027, às 16:00/);
-    assert.match(await page.locator(".invitation-locations").innerText(), /Chácara dos Armin, Mandirituba-PR/);
+    assert.match(await page.locator(".invitation-locations").innerText(), /Bostelmann Eventos, Unnamed Road, Mandirituba - PR, 83800-000/);
+    assert.doesNotMatch(await page.locator(".invitation-art").innerText(), /Armin/i);
     await noOverflow(page, `open ${width}`); await screenshot(page.locator(".invitation-paper-wrap"), `convite-${width}.png`);
     await page.locator(".guide-destination").nth(1).click();
     assert.equal(await page.getByRole("link", { name: "Google Maps", exact: true }).getAttribute("href"), map);
-    assert.match(await page.locator(".guide-map iframe").getAttribute("src"), /-25.8640003%2C-49.3168478/);
+    const embeddedMap = new URL(await page.locator(".guide-map iframe").getAttribute("src"));
+    assert.equal(embeddedMap.searchParams.get("q"), reception);
+    const waze = new URL(await page.getByRole("link", { name: `Waze: ${reception}`, exact: true }).getAttribute("href"));
+    assert.equal(waze.searchParams.get("q"), reception);
+    assert.doesNotMatch(embeddedMap.href + waze.href, /Armin|-25\.8640003|-49\.3168478/i);
     await page.getByRole("button", { name: "Confirmar presença", exact: true }).click();
     await page.getByText("Sua presença está confirmada", { exact: true }).waitFor(); assert.equal(await page.locator(".rsvp-module").count(), 0);
     assert.deepEqual(await page.evaluate(() => window.__violations), []);
@@ -654,6 +660,40 @@ try {
     passed.push(`seleção admin InfinitePay, redirecionamento, confirmação após troca e registro explícito de estorno ${width}px`);
     await context.close();
   }
+  const originalAvailability = { ...uiGifts[0] };
+  for (const width of [320, 390, 1440]) {
+    const context = await browser.newContext({ viewport: { width, height: 1000 } }); await setup(context);
+    const page = await context.newPage(); page.on("pageerror", (e) => errors.push(e.message));
+    Object.assign(uiGifts[0], { quantity: 1, giftedQuantity: 0, remainingQuantity: 0, soldOut: true, manuallyGifted: false });
+    await page.goto("http://127.0.0.1:3018/presentes");
+    const card = page.locator(".gift-card").filter({ has: page.getByRole("heading", { name: "Jantar", exact: true }) });
+    await card.locator(".gift-stock-badge").getByText("Reservado temporariamente", { exact: true }).waitFor();
+    assert.doesNotMatch(await card.innerText(), /Já presenteado/i);
+    assert.equal(await card.getByRole("link").count(), 0);
+    await card.scrollIntoViewIfNeeded(); await page.waitForTimeout(900);
+    await noOverflow(page, `gift reserved ${width}`);
+    await screenshot(card, `presente-reservado-${width}.png`);
+    await page.goto("http://127.0.0.1:3018/checkout/gift1");
+    await page.getByRole("heading", { name: "Este presente está reservado temporariamente.", exact: true }).waitFor();
+    await page.getByText(/depois da confirmação/).waitFor();
+    assert.equal(await page.getByRole("button", { name: /Presentear este item/ }).count(), 0);
+    await noOverflow(page, `gift reserved detail ${width}`);
+    await screenshot(page, `presente-reservado-detalhe-${width}.png`);
+    // Only a confirmed paid count changes the public label to gifted.
+    uiGifts[0].giftedQuantity = 1;
+    await page.goto("http://127.0.0.1:3018/presentes");
+    await card.locator(".gift-stock-badge").getByText("Já presenteado", { exact: true }).waitFor();
+    assert.doesNotMatch(await card.innerText(), /Reservado temporariamente/i);
+    // An expired, unpaid reservation makes the item selectable again.
+    Object.assign(uiGifts[0], { giftedQuantity: 0, remainingQuantity: 1, soldOut: false });
+    await page.reload();
+    await card.getByRole("link", { name: "Ver Jantar", exact: true }).waitFor();
+    assert.equal(await card.locator(".gift-stock-badge").count(), 0);
+    assert.doesNotMatch(await card.innerText(), /Já presenteado|Reservado temporariamente/i);
+    passed.push(`reserva pendente distinta de pagamento confirmado e liberação após expiração ${width}px`);
+    await context.close();
+  }
+  Object.assign(uiGifts[0], originalAvailability);
   const unconfigured = await browser.newContext({ viewport: { width: 390, height: 1000 } });
   await setup(unconfigured, { infinitePayConfigured: false });
   const up = await unconfigured.newPage(); await up.goto("http://127.0.0.1:3018/admin/site");
@@ -720,8 +760,19 @@ try {
   }
   assert.equal(paymentRequests.filter((item) => item.path === "checkout/pix").length, 2);
   assert.equal(paymentRequests.filter((item) => item.path === "checkout/card").length, 4);
-  const home = await browser.newContext({ viewport: { width: 1440, height: 1000 } }); await setup(home);
-  const hp = await home.newPage(); await hp.goto("http://127.0.0.1:3018/"); assert.ok(await hp.locator(`a[href="${map}"]`).count()); await noOverflow(hp, "home"); await home.close();
+  for (const width of [320, 390, 1440]) {
+    const home = await browser.newContext({ viewport: { width, height: 1000 } }); await setup(home);
+    const hp = await home.newPage(); await hp.goto("http://127.0.0.1:3018/");
+    await hp.locator(".event-section").getByText(reception, { exact: true }).waitFor();
+    assert.ok(await hp.locator(`a[href="${map}"]`).count());
+    assert.match(await hp.locator(".event-section").innerText(), /16:00/);
+    assert.doesNotMatch(await hp.locator(".event-section").innerText(), /Armin/i);
+    await noOverflow(hp, `home Bostelmann ${width}`);
+    await hp.locator(".event-section").scrollIntoViewIfNeeded(); await hp.waitForTimeout(900);
+    await screenshot(hp.locator(".event-section"), `home-recepcao-${width}.png`);
+    passed.push(`home com recepção Bostelmann, novo mapa e horário preservado ${width}px`);
+    await home.close();
+  }
   const result = { passed, errors, contrastIssues, liveWrites: false, screenshots: fileURLToPath(output) };
   await writeFile(new URL("result.json", output), JSON.stringify(result, null, 2)); console.log(JSON.stringify(result, null, 2));
   assert.deepEqual(errors, []); assert.deepEqual(contrastIssues, []); assert.equal(rsvpSaves, 3);
