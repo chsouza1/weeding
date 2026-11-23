@@ -6220,6 +6220,7 @@ img {
   }
 
   .album-comments-panel {
+    grid-row: 2;
     min-height: 0;
     margin: 0;
     border-radius: 18px 18px 0 0;
@@ -7496,10 +7497,10 @@ img {
 .guide-date { display: grid; gap: 8px; max-width: 390px; padding-bottom: 5px; text-align: right; }
 .guide-date time { font: 500 clamp(24px, 3vw, 32px)/1.15 var(--font-display), serif; }
 .guide-date span { color: var(--ink-soft); font-size: 12px; }
-.guide-photo { display: grid; grid-template-columns: .8fr 1.2fr; align-items: center; margin: 0; overflow: hidden; border-radius: 4px; background: #274c3d; }
+.guide-photo { display: grid; grid-template-columns: .8fr 1.2fr; align-items: center; margin: 0; overflow: hidden; border-radius: 4px; background: #eee3cf; }
 .guide-photo:not(:has(figcaption)) { grid-template-columns: 1fr; }
 .guide-photo img { width: 100%; height: 420px; object-fit: cover; object-position: center 35%; }
-.guide-photo figcaption { max-width: 540px; padding: 40px clamp(28px, 6vw, 78px); color: #fbfaf5; font: 400 clamp(36px, 4.5vw, 58px)/1.08 var(--font-display), serif; }
+.guide-photo figcaption { max-width: 540px; padding: 40px clamp(28px, 6vw, 78px); color: #67523f; font: 400 clamp(36px, 4.5vw, 58px)/1.08 var(--font-display), serif; }
 .guide-journey { display: grid; grid-template-columns: 1fr 1.12fr; align-items: start; gap: clamp(28px, 5vw, 68px); padding: 58px 0; scroll-margin-top: 96px; }
 .guide-rules-intro { color: var(--ink-soft); white-space: pre-line; overflow-wrap: anywhere; }
 .guide-rule-link { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 18px; color: var(--forest); text-decoration: underline; overflow-wrap: anywhere; font-size: 14px; }
