@@ -1,20 +1,24 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useCeremonial } from "@/components/cerimonial/CeremonialShell";
 import { GuestEditor } from "@/components/cerimonial/GuestEditor";
 import { RsvpEditor } from "@/components/cerimonial/RsvpEditor";
 import { ErrorNotice, Heading, Pager } from "@/components/cerimonial/Controls";
-import { ceremonialApi, confirmed, dateTime, filteredGuests, invitationLabels, rsvpLabels, whatsapp, type CeremonyGuest } from "@/lib/ceremonial";
+import { ceremonialApi, confirmed, dateTime, filteredGuests, invitationLabels, rsvpLabels, rsvpReminder, whatsapp, type CeremonyGuest } from "@/lib/ceremonial";
 import { useEventSettings } from "@/components/site/EventProvider";
 import { coupleNames } from "@/lib/event-settings";
 export default function Guests() {
   const { data, reload } = useCeremonial(), { settings } = useEventSettings();
   const [query, setQuery] = useState(""), [status, setStatus] = useState("TODOS"), [sort, setSort] = useState("name"), [page, setPage] = useState(0), [error, setError] = useState(""), [notice, setNotice] = useState("");
   const [editing, setEditing] = useState<CeremonyGuest | null | undefined>(), [rsvp, setRsvp] = useState<CeremonyGuest | null>(null);
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("status");
+    if (requested && requested in rsvpLabels) setStatus(requested);
+  }, []);
   if (!data) return null;
   const visible = filteredGuests(data.guests, query, status, sort), current = Math.min(page, Math.max(0, Math.ceil(visible.length / 25) - 1));
   async function remove(guest: CeremonyGuest) { if (!window.confirm(`Excluir o convite de ${guest.name} e seus integrantes?`)) return; try { await ceremonialApi(`guests/${guest.id}?version=${guest.version}`, { method: "DELETE" }); await reload(); } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível excluir."); } }
-  function reminder(g: CeremonyGuest) { return `Olá, ${g.name}! Estamos organizando o casamento de ${coupleNames(settings)}. Você pode confirmar sua presença em ${window.location.origin}/rsvp com o código ${g.inviteCode}? Agradecemos seu retorno!`; }
+  function reminder(g: CeremonyGuest) { return rsvpReminder(g, coupleNames(settings), window.location.origin); }
   async function copy(g: CeremonyGuest) { try { await navigator.clipboard.writeText(reminder(g)); setNotice(`Lembrete de ${g.name} copiado.`); } catch { setError("Não foi possível copiar. Verifique a permissão da área de transferência."); } }
   return <><Heading title="Convidados e RSVP" description="Convites, famílias, respostas e cuidados especiais."><button className="button" onClick={() => setEditing(null)}>Cadastrar convidado</button></Heading><ErrorNotice error={error} />{notice && <p role="status" className="admin-alert admin-alert--success">{notice}</p>}
     <section className="admin-panel cer-panel"><div className="cer-filters"><label>Buscar nome, família ou código<input value={query} onChange={e => { setQuery(e.target.value); setPage(0); }} /></label><label>Status do RSVP<select value={status} onChange={e => { setStatus(e.target.value); setPage(0); }}><option value="TODOS">Todos</option>{Object.entries(rsvpLabels).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label><label>Organizar por<select value={sort} onChange={e => { setSort(e.target.value); setPage(0); }}><option value="name">Ordem alfabética</option><option value="family">Grupo familiar</option></select></label></div>

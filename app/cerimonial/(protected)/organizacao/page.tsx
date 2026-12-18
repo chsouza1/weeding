@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useCeremonial } from "@/components/cerimonial/CeremonialShell";
 import { Dialog, ErrorNotice, Field, Heading } from "@/components/cerimonial/Controls";
 import { ceremonialApi, whatsapp, type CeremonyItem } from "@/lib/ceremonial";
@@ -9,6 +9,10 @@ const clock = (value: string | null) => value ? `${value.slice(8, 10)}/${value.s
 export default function Organization() {
   const { data, reload } = useCeremonial();
   const [kind, setKind] = useState<CeremonyItem["kind"]>("FORNECEDOR"), [filter, setFilter] = useState("TODOS"), [editing, setEditing] = useState<CeremonyItem | null | undefined>(), [error, setError] = useState("");
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("aba");
+    if (requested && requested in kinds) setKind(requested as CeremonyItem["kind"]);
+  }, []);
   if (!data) return null;
   async function remove(item: CeremonyItem) { if (!window.confirm(`Excluir ${item.title}?`)) return; try { await ceremonialApi(`items/${item.id}?version=${item.version}`, { method: "DELETE" }); await reload(); } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível excluir."); } }
   async function complete(item: CeremonyItem) { try { await ceremonialApi(`items/${item.id}`, { method: "PUT", body: JSON.stringify({ ...item, status: item.status === "CONCLUIDO" ? "PENDENTE" : "CONCLUIDO" }) }); await reload(); } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível atualizar."); } }

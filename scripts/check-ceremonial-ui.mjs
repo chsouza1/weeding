@@ -85,9 +85,14 @@ try {
     await noOverflow(page, `tables ${width}`); await contrast(page, `tables ${width}`); await picture(page, `mesas-${width}.png`); passed.push(`planta persistente, capacidade, bloqueio de excesso e transferência ${width}px`);
 
     await page.goto(`${base}/cerimonial/presenca`); await page.getByLabel("Buscar na lista de presença", { exact: true }).fill(child);
-    await page.getByRole("button", { name: `Registrar chegada de ${child}`, exact: true }).click(); await page.getByRole("button", { name: `Desfazer chegada de ${child}`, exact: true }).waitFor();
+    assert.equal(await page.getByLabel("Filtrar chegadas", { exact: true }).inputValue(), "AGUARDANDO");
+    await page.getByRole("button", { name: `Registrar chegada de ${child}`, exact: true }).click();
+    await page.getByRole("button", { name: `Registrar chegada de ${child}`, exact: true }).waitFor({ state: "hidden" });
     assert.equal((await latestGuest(context, name)).members.filter(p => p.checkedInAt).length, 1);
-    await page.getByRole("button", { name: "Registrar chegada da família", exact: true }).click(); await page.getByText("2 de 2 pessoas confirmadas já chegaram.", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Registrar chegada da família", exact: true }).click();
+    await page.getByRole("heading", { name, exact: true }).waitFor({ state: "hidden" });
+    await page.getByLabel("Filtrar chegadas", { exact: true }).selectOption("PRESENTES");
+    await page.getByText("2 de 2 pessoas confirmadas já chegaram.", { exact: true }).waitFor();
     page.once("dialog", d => d.accept()); await page.getByRole("button", { name: `Desfazer chegada de ${child}`, exact: true }).click(); await page.getByText("1 de 2 pessoas confirmadas já chegaram.", { exact: true }).waitFor();
     await noOverflow(page, `attendance ${width}`); await contrast(page, `attendance ${width}`); await picture(page, `presenca-${width}.png`); passed.push(`busca por acompanhante, check-in individual/familiar e reversão ${width}px`);
 

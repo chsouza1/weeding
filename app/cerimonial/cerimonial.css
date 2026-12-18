@@ -53,6 +53,17 @@
 .cer-donut strong { font-family:var(--font-display),serif; font-size:38px; }
 .cer-legend { margin:0; padding-left:18px; }
 .cer-panel progress { display:block; width:100%; height:16px; accent-color:var(--forest); margin:18px 0; }
+.cer-queue-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:8px; }
+.cer-queue-head h2 { margin:0; }
+.cer-queue-head p { margin:6px 0 0; color:var(--ink-soft); }
+.cer-queue-count { font-family:var(--font-display),serif; font-size:40px; line-height:1; font-weight:500; }
+.cer-queue-list { list-style:none; margin:8px 0 16px; padding:0; }
+.cer-metrics--summary { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.cer-queue-list li { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:12px 20px; align-items:center; padding:14px 0; border-bottom:1px solid var(--line); }
+.cer-queue-list .cer-actions { justify-content:flex-end; }
+.cer-queue-list li > div { min-width:0; overflow-wrap:anywhere; }
+.cer-queue-list small { display:block; margin-top:4px; color:var(--ink-soft); line-height:1.5; }
+.cer-queue-empty { color:var(--ink-soft); }
 .cer-history { list-style:none; margin:0; padding:0; }
 .cer-history li { display:grid; gap:4px; padding:16px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
 .cer-history span,.cer-history small { color:var(--ink-soft); }
@@ -74,7 +85,7 @@
 .cer-table-label { color:var(--forest); font-family:var(--font-display),serif; font-size:27px; }
 .cer-person-check { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:16px 0; border-bottom:1px solid var(--line); }
 .cer-person-check > div { min-width:0; }
-.cer-person-check .button { font-size:9px; flex-shrink:0; max-width:45%; overflow-wrap:anywhere; }
+.cer-person-check .button,.cer-actions .cer-arrive { font-size:13px; flex-shrink:0; min-height:44px; padding:12px 18px; max-width:none; overflow-wrap:anywhere; }
 .cer-attendance-card > .cer-actions { margin-top:18px; }
 .cer-note { color:var(--ink-soft); padding:12px 0; }
 .cer-tabs { margin:22px 0; gap:8px; }
@@ -110,7 +121,10 @@
  .cer-table tbody tr { padding:14px 0; border-bottom:1px solid var(--line); }
  .cer-table td { padding:8px 0; border:0; }
  .cer-table td:first-child,.cer-table td:last-child { min-width:0; max-width:none; }
+ .cer-queue-list li,.cer-queue-list .cer-actions { grid-template-columns:minmax(0,1fr); justify-content:flex-start; }
  .cer-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+ .cer-metrics--summary { grid-template-columns:repeat(3,minmax(0,1fr)); }
+ .cer-metrics--summary strong { font-size:26px; }
  .cer-metrics article { padding:16px; }
  .cer-metrics strong { font-size:32px; }
  .cer-metrics span { font-size:11px; }

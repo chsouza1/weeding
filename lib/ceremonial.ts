@@ -5,7 +5,7 @@ export type CeremonyTable = { id: string; name: string; capacity: number | null;
 export type CeremonyItem = { id: string; kind: "FORNECEDOR" | "CRONOGRAMA" | "TAREFA" | "OCORRENCIA"; title: string; description: string; contactName: string; phone: string; responsible: string; startsAt: string | null; endsAt: string | null; status: "PENDENTE" | "EM_ANDAMENTO" | "CONCLUIDO"; priority: "BAIXA" | "MEDIA" | "ALTA"; version: number };
 export type CeremonyAudit = { id: string; actor: string; action: string; entityId: string | null; entityLabel: string; createdAt: string };
 export type CeremonySnapshot = { settings: { seatPolicy: "RESERVE_ALLOWED" | "CONFIRMED_ONLY" | null; version: number; revision: number }; stats: Record<string, number | null>; guests: CeremonyGuest[]; tables: CeremonyTable[]; items: CeremonyItem[]; audit: CeremonyAudit[]; updatedAt: string };
-export { rsvpLabels, invitationLabels, confirmed, arrived, dateTime, whatsapp, searchText, filteredGuests } from "./ceremonial-utils";
+export { rsvpLabels, invitationLabels, confirmed, arrived, dateTime, whatsapp, searchText, filteredGuests, rsvpReminder, pendingGuests, confirmedWithoutTable, careNotes, tableIssues, eventClock, eventRange, nextScheduleItem } from "./ceremonial-utils";
 export async function ceremonialApi<T>(path: string, init?: RequestInit) {
   try { return await apiFetch<T>(`cerimonial/${path}`, { ...init, cache: "no-store" }); }
   catch (e) { if (e instanceof ApiError && e.status === 401 && typeof window !== "undefined") window.location.assign("/cerimonial/login"); throw e; }
