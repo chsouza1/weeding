@@ -4,7 +4,6 @@ import type { Gift } from "@/lib/types";
 import { useBackendQuery } from "@/lib/use-backend-query";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
 import { BackendWait } from "./BackendWait";
 import { GiftCard } from "./GiftCard";
 import { SiteFooter } from "./SiteFooter";
@@ -16,18 +15,12 @@ export function GiftCatalog() {
   const { settings } = useEventSettings();
   const delivery = settings?.giftDelivery;
   const { data, waiting } = useBackendQuery<Gift[]>("public/gifts");
-  const gifts = (data ?? []).filter((gift) => gift.receiptType !== "LOJA_EXTERNA");
-  const externalLists = (data ?? []).filter((gift) => gift.receiptType === "LOJA_EXTERNA");
-  const [activeCategory, setActiveCategory] = useState<Gift["category"]>(
-    "TRADICIONAL",
+  const gifts = (data ?? []).filter(
+    (gift) => gift.receiptType !== "LOJA_EXTERNA" && gift.category !== "DIVERTIDO",
   );
-
-  const traditionalGifts = gifts.filter(
-    (gift) => (gift.category ?? "TRADICIONAL") === "TRADICIONAL",
+  const externalLists = (data ?? []).filter(
+    (gift) => gift.receiptType === "LOJA_EXTERNA" && gift.category !== "DIVERTIDO",
   );
-  const funGifts = gifts.filter((gift) => gift.category === "DIVERTIDO");
-  const visibleGifts =
-    activeCategory === "DIVERTIDO" ? funGifts : traditionalGifts;
 
   return (
     <main className="inner-page">
@@ -53,44 +46,13 @@ export function GiftCatalog() {
           <BackendWait compact />
         ) : (
         <>
-        <div className="catalog-tabs" aria-label="Categorias de presentes">
-          <button
-            type="button"
-            className={activeCategory === "TRADICIONAL" ? "is-active" : ""}
-            aria-pressed={activeCategory === "TRADICIONAL"}
-            onClick={() => setActiveCategory("TRADICIONAL")}
-          >
-            <span>
-              <strong>Lista de presentes</strong>
-              <small>Contribuições para o nosso lar</small>
-            </span>
-            <b>{traditionalGifts.length}</b>
-          </button>
-          <button
-            type="button"
-            className={activeCategory === "DIVERTIDO" ? "is-active" : ""}
-            aria-pressed={activeCategory === "DIVERTIDO"}
-            onClick={() => setActiveCategory("DIVERTIDO")}
-          >
-            <span>
-              <strong>Presentes divertidos</strong>
-              <small>Brincadeiras para entrar no clima</small>
-            </span>
-            <b>{funGifts.length}</b>
-          </button>
-        </div>
-        {visibleGifts.length ? (
+        {gifts.length ? (
           <div className="gifts-grid gifts-grid--catalog">
-            {visibleGifts.map((gift, index) => (
+            {gifts.map((gift, index) => (
               <Reveal delay={Math.min(index, 5) * 70} key={gift.id}>
                 <GiftCard gift={gift} />
               </Reveal>
             ))}
-          </div>
-        ) : activeCategory === "DIVERTIDO" ? (
-          <div className="catalog-empty">
-            <h2>Os presentes divertidos estão chegando.</h2>
-            <p>Em breve teremos algumas ideias bem-humoradas por aqui.</p>
           </div>
         ) : (
           <div className="catalog-empty">

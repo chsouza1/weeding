@@ -217,7 +217,7 @@ export default function AdminGiftsPage() {
         active: form.active,
         manuallyGifted: form.manuallyGifted,
         displayOrder: Number(form.displayOrder),
-        category: form.category,
+        category: form.id ? form.category : "TRADICIONAL",
         quantity: Number(form.quantity),
         receiptType: form.receiptType,
         externalUrl: form.receiptType === "LOJA_EXTERNA" ? form.externalUrl : null,
@@ -368,21 +368,11 @@ export default function AdminGiftsPage() {
                 }
               />
             </label>
-            <label className="admin-field">
-              Categoria
-              <select
-                value={form.category}
-                onChange={(event) =>
-                  setForm({
-                    ...form,
-                    category: event.target.value as GiftForm["category"],
-                  })
-                }
-              >
-                <option value="TRADICIONAL">Lista de presentes</option>
-                <option value="DIVERTIDO">Presentes divertidos</option>
-              </select>
-            </label>
+            {form.category === "DIVERTIDO" && (
+              <p className="admin-field">
+                <small>Este item era um presente divertido e continua oculto na lista pública.</small>
+              </p>
+            )}
             <label className="admin-field">
               {form.receiptType === "LOJA_EXTERNA" ? "Quantidade cadastrada" : "Quantidade de contribuições"}
               <input

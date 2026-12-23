@@ -306,11 +306,11 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
     return (
       <main className="checkout-page checkout-success">
         <div className="success-card">
-          <span className="success-icon">
-            {giftLoading ? <LoaderCircle className="spin" /> : <CircleX />}
+          <span className="success-icon" role={giftLoading ? "status" : undefined} aria-label={giftLoading ? "Carregando" : undefined}>
+            {giftLoading ? <LoaderCircle className="spin" aria-hidden="true" /> : <CircleX />}
           </span>
           {!giftLoading && <p className="eyebrow">presente indisponível</p>}
-          <h1>{giftLoading ? "Aguardando resposta do backend..." : "Não encontramos este presente."}</h1>
+          {!giftLoading && <h1>Não encontramos este presente.</h1>}
           {!giftLoading && (
             <Link href="/presentes" className="button">
               Voltar para os presentes
@@ -354,11 +354,7 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
               )}
             </div>
             <div className="gift-detail-content">
-              <p className="eyebrow">
-                {gift.category === "DIVERTIDO"
-                  ? "presente divertido"
-                  : "lista de presentes"}
-              </p>
+              <p className="eyebrow">lista de presentes</p>
               <h1>{gift.name}</h1>
               <GiftDescription description={gift.description} />
               <p>Este presente é simbólico. Sua contribuição nos ajudará a montar nosso lar.</p>

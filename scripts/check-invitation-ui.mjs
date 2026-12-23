@@ -386,7 +386,8 @@ try {
     }
     assert.equal(await lists.locator(".gift-stock-badge").count(), 0);
     assert.doesNotMatch(await lists.innerText(), /R\$/);
-    assert.match(await sp.locator(".catalog-tabs button").first().innerText(), /1/);
+    assert.equal(await sp.locator(".catalog-tabs").count(), 0);
+    assert.equal(await sp.getByText("Presentes divertidos").count(), 0);
     assert.match(await sp.locator(".gift-card").filter({ has: sp.getByRole("heading", { name: "Jantar", exact: true }) }).innerText(), /R\$\s*100,00/);
     await lists.scrollIntoViewIfNeeded(); await noOverflow(sp, `external wedding lists ${width}`);
     await screenshot(lists, `listas-havan-magalu-${width}.png`);
