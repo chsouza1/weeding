@@ -359,9 +359,15 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
               <GiftDescription description={gift.description} />
               <p>Este presente é simbólico. Sua contribuição nos ajudará a montar nosso lar.</p>
               <div className="gift-detail-purchase">
-                <div>
-                  <span>Valor da contribuição</span>
-                  <strong>{formatCurrency(Number(gift.price))}</strong>
+                <div className="gift-detail-price">
+                  {gift.pricing ? (
+                    <GiftPaymentDetails pricing={gift.pricing} />
+                  ) : (
+                    <>
+                      <span>Valor da contribuição</span>
+                      <strong>{formatCurrency(Number(gift.price))}</strong>
+                    </>
+                  )}
                   {(gift.quantity ?? 1) > 1 && (
                     <small>
                       {remainingQuantity} {remainingQuantity === 1 ? "contribuição disponível" : "contribuições disponíveis"}
@@ -379,7 +385,6 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
                   Presentear este item <ArrowRight size={16} />
                 </button>
               </div>
-              <GiftPaymentDetails pricing={gift.pricing} />
               <p className="gift-detail-security">
                 <LockKeyhole size={15} /> Pagamento seguro por Pix ou cartão,
                 processado pelo {providerName}.
@@ -520,8 +525,11 @@ export function CheckoutExperience({ giftId }: { giftId: string }) {
             <h1>{gift?.name ?? "Presente"}</h1>
             <GiftDescription description={gift?.description ?? null} />
             <p>Presente simbólico: receberemos o valor da sua contribuição por Pix ou cartão.</p>
-            <strong>{gift ? formatCurrency(Number(gift.price)) : "—"}</strong>
-            <GiftPaymentDetails pricing={gift.pricing} />
+            {gift?.pricing ? (
+              <GiftPaymentDetails pricing={gift.pricing} />
+            ) : (
+              <strong>{gift ? formatCurrency(Number(gift.price)) : "—"}</strong>
+            )}
             <div>
               <LockKeyhole size={15} />
               Pagamento seguro por Pix ou cartão, processado pelo {providerName}.

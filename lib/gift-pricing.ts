@@ -8,6 +8,30 @@ export const defaultGiftPricing: GiftPricing = {
   calculation: "MARKUP",
 };
 
+/** InfinitePay Checkout accepts at most 12 card installments. */
+export const CARD_INSTALLMENT_CEILING = 12;
+
+/**
+ * Gifts whose card charge reaches this amount may use every installment the
+ * checkout already accepts. Cheaper gifts keep the interest-free count.
+ */
+export const EXTENDED_INSTALLMENT_CARD_PRICE = 1000;
+
+export function cardInstallmentPlan(cardPrice: number, interestFreeInstallments: number) {
+  const interestFree = Math.min(
+    CARD_INSTALLMENT_CEILING,
+    Math.max(1, Math.trunc(Number(interestFreeInstallments)) || 1),
+  );
+  const qualifies = Number.isFinite(cardPrice) && cardPrice >= EXTENDED_INSTALLMENT_CARD_PRICE;
+  const maxInstallments = qualifies ? CARD_INSTALLMENT_CEILING : interestFree;
+  return {
+    interestFree,
+    interestFreeAmount: cardPrice / interestFree,
+    maxInstallments,
+    interestFromInstallment: qualifies && maxInstallments > interestFree ? interestFree + 1 : null,
+  };
+}
+
 // Admin preview only. Public prices and checkout amounts are calculated by the backend.
 export function quoteGiftPrice(base: number, pricing: GiftPricing): GiftPricingQuote {
   const cents = BigInt(Math.round(base * 100));

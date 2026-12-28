@@ -6,7 +6,7 @@ import { GiftDescription } from "./GiftDescription";
 import { GiftPaymentDetails } from "./GiftPaymentDetails";
 import { giftAvailability } from "@/lib/gift-availability";
 
-export function GiftCard({ gift }: { gift: Gift }) {
+export function GiftCard({ gift, layout = "preview" }: { gift: Gift; layout?: "preview" | "catalog" }) {
   const isExternalGift = gift.receiptType === "LOJA_EXTERNA";
   const quantity = gift.quantity ?? 1;
   const remainingQuantity = gift.remainingQuantity ?? quantity;
@@ -23,7 +23,7 @@ export function GiftCard({ gift }: { gift: Gift }) {
     <>
       <div className={`gift-visual ${gift.imageUrl ? "" : "gift-visual--paper"}`}>
         {gift.imageUrl ? (
-          <img src={gift.imageUrl} alt="" />
+          <img src={gift.imageUrl} alt="" loading={layout === "catalog" ? "lazy" : undefined} decoding="async" />
         ) : (
           <span className="gift-visual-title">{gift.name}</span>
         )}
@@ -36,8 +36,14 @@ export function GiftCard({ gift }: { gift: Gift }) {
       <div className="gift-content">
         <h3>{gift.name}</h3>
         <GiftDescription description={gift.description} />
+        {isExternalGift ? (
+          <strong className="gift-store-price">Consultar preço na loja</strong>
+        ) : gift.pricing ? (
+          <GiftPaymentDetails pricing={gift.pricing} />
+        ) : (
+          <strong className="gift-store-price">{formatCurrency(Number(gift.price))}</strong>
+        )}
         <div className="gift-card-footer">
-          <strong>{gift.receiptType === "LOJA_EXTERNA" ? "Consultar preço na loja" : formatCurrency(Number(gift.price))}</strong>
           <span className={`gift-card-action ${isSoldOut ? "is-sold-out" : ""}`}>
             {isSoldOut
               ? unavailableLabel
@@ -46,14 +52,13 @@ export function GiftCard({ gift }: { gift: Gift }) {
                 : "Presentear"}
           </span>
         </div>
-        {!isExternalGift && <GiftPaymentDetails pricing={gift.pricing} />}
       </div>
     </>
   );
 
   return (
     <article
-      className={`gift-card ${isSoldOut ? "gift-card--sold-out" : ""}`}
+      className={`gift-card ${layout === "catalog" ? "gift-card--catalog" : ""} ${isSoldOut ? "gift-card--sold-out" : ""}`}
       aria-label={isSoldOut ? `${gift.name}, ${unavailableLabel.toLocaleLowerCase("pt-BR")}` : undefined}
     >
       {isSoldOut ? (

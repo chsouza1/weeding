@@ -713,9 +713,11 @@ try {
     await page.goto("http://127.0.0.1:3018/presentes");
     const card = page.locator(".gift-card").filter({ has: page.getByRole("heading", { name: "Jantar", exact: true }) });
     await card.waitFor();
-    assert.match(await card.innerText(), /460,61/);
-    assert.match(await card.innerText(), /420,00 no Pix/);
-    assert.match(await card.innerText(), /6x de R\$\s*76,77 sem juros/);
+    const priceText = await card.innerText();
+    assert.match(priceText, /460,61/);
+    assert.match(priceText, /Pix[\s\S]*420,00/);
+    assert.match(priceText, /6x de R\$\s*76,77 sem juros/);
+    assert.doesNotMatch(priceText, /12x/);
     await noOverflow(page, `card pricing ${width}`);
     await card.scrollIntoViewIfNeeded();
     await page.waitForTimeout(900);
